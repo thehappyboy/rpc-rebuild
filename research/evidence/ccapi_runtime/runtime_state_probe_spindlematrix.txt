@@ -1,0 +1,889 @@
+time=2026-12-22T09:32:47.3606994+08:00
+Simulation = True
+--- station summary ---
+ApplicationType = Control
+LoadState = Ready
+TestState = Stop
+RequestedTestState = Stop
+ProgramState = Stop
+ProgramStateParameter = Stop|Hold|Run
+TestStateParameter = Run|Stop|Hold|Starting|Stopping|Holding|Resuming
+RequestedTestStateParameter = Run|Stop|Hold|Starting|Stopping|Holding|Resuming
+ControllingApplicationParameter = Station Manager
+MinHydraulicPowerState = Off
+MaxHydraulicPowerState = Off
+MinPowerStateParameter = Off|Pilot|Low|High
+MaxPowerStateParameter = Off|Pilot|Low|High
+TestControlChangeLock = False
+CStopsEnabled = False
+LocalControlEnableParm.State = True
+PowerInterlock = state=True override=False signal=1
+ProgramStopInterlock = state=False override=False signal=0
+ProgramHoldInterlock = state=False override=False signal=0
+GateInterlock = <null>
+MainPower = <null>
+MasterSpan = target=
+CStopInterlocks = state=False,override=False,signal=0
+--- objects total=1296 ---
+CHANNEL key=Ch 5 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 5.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 5.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 5.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 5.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 5.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 2 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 2.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 2.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 2.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 2.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 2.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 1 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 1.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 1.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False
+  Ch 1.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 1.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 1.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 3 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 3.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 3.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 3.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 3.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 3.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 6 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 6.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 6.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 6.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 6.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 6.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 4 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 4.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 4.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 4.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 4.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 4.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 11 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 11.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 11.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 11.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 11.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 11.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 8 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 8.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 8.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Force:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 8.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 8.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 8.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 7 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 7.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 7.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False
+  Ch 7.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 7.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 7.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 9 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 9.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 9.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 9.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 9.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 9.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 12 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 12.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 12.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 12.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 12.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 12.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 10 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 10.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 10.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 10.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 10.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 10.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 25 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 25.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 25.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Force:RControlMode:modeId=1:sp=0:span=1:locked=False/False; Force 2:RControlMode:modeId=2:sp=0:span=1:locked=False/False
+  Ch 25.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 25.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 25.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 23 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 23.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 23.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Force:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 23.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 23.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 23.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 14 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 14.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 14.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 14.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 14.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 14.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 13 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 13.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 13.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False
+  Ch 13.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 13.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 13.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 15 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 15.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 15.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 15.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 15.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 15.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 18 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 18.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 18.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 18.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 18.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 18.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 16 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 16.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 16.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 16.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 16.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 16.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 17 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 17.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 17.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 17.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 17.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 17.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 20 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 20.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 20.ControlModes = Angle:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Moment:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 20.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 20.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 20.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 19 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 19.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 19.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False
+  Ch 19.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 19.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 19.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 21 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 21.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 21.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 21.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 21.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 21.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 24 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 24.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 24.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 24.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 24.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 24.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 22 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 22.ActiveMode = name=MTS.Core.Parameters.Text modeId=1 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 22.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Displacement:RControlMode:modeId=1:sp=0:span=1:locked=False/False
+  Ch 22.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 22.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 22.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 26 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 26.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 26.ControlModes = Displacement:RControlMode:modeId=0:sp=0:span=1:locked=False/False; Force:RControlMode:modeId=1:sp=0:span=1:locked=False/False; Force 2:RControlMode:modeId=2:sp=0:span=1:locked=False/False
+  Ch 26.LocalPower = type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 26.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 26.SetpointIsLocked/SpanIsLocked = sp=False span=False
+LOCALPOWER key=HSM 1 LF type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+LOCALPOWER key=HSM 2 RF type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+LOCALPOWER key=HSM 3 LR type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+LOCALPOWER key=HSM 4 RR type=RHsm readonly=False numStates=3 powerType=HSM connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+INTERLOCK key=Interlock 1 type=RInterlock state=True override=False signal=1
+INTERLOCK key=Program Interlock 1 type=RInterlock state=False override=False signal=0
+INTERLOCK key=Program Hold Interlock 1 type=RInterlock state=False override=False signal=0
+INTERLOCK key=C-Stop_1 Interlock 1 type=RInterlock state=False override=False signal=0
+INTERLOCK key=C-Stop_2 Interlock 1 type=RInterlock state=False override=False signal=
+INTERLOCK key=C-Stop_3 Interlock 1 type=RInterlock state=False override=False signal=
+--- signals (name = value) ---
+  System Tick Count = 2753
+  High Speed System Tick Count = 1884480
+  Station Program State = 0
+  Interlock = 1
+  Interlock Reset = 1
+  Run/Stop = 0
+  Hold = 0
+  Program Interlock = 0
+  Program Hold Interlock = 0
+  Ch 5 Segment Integer Count = 0
+  Ch 5 Active Mode ID = 1
+  HSM 1 LF On = 0
+  HSM 1 LF High = 0
+  Ch 2 Segment Integer Count = 0
+  Ch 2 Active Mode ID = 1
+  Ch 1 Segment Integer Count = 0
+  Ch 1 Active Mode ID = 0
+  Ch 3 Segment Integer Count = 0
+  Ch 3 Active Mode ID = 1
+  Ch 6 Segment Integer Count = 0
+  Ch 6 Active Mode ID = 1
+  Ch 4 Segment Integer Count = 0
+  Ch 4 Active Mode ID = 1
+  Ch 11 Segment Integer Count = 0
+  Ch 11 Active Mode ID = 1
+  HSM 2 RF On = 0
+  HSM 2 RF High = 0
+  Ch 8 Segment Integer Count = 0
+  Ch 8 Active Mode ID = 0
+  Ch 7 Segment Integer Count = 0
+  Ch 7 Active Mode ID = 0
+  Ch 9 Segment Integer Count = 0
+  Ch 9 Active Mode ID = 1
+  Ch 12 Segment Integer Count = 0
+  Ch 12 Active Mode ID = 1
+  Ch 10 Segment Integer Count = 0
+  Ch 10 Active Mode ID = 1
+  Ch 25 Segment Integer Count = 0
+  Ch 25 Active Mode ID = 0
+  Ch 23 Segment Integer Count = 0
+  Ch 23 Active Mode ID = 0
+  Ch 14 Segment Integer Count = 0
+  Ch 14 Active Mode ID = 1
+  HSM 3 LR On = 0
+  HSM 3 LR High = 0
+  Ch 13 Segment Integer Count = 0
+  Ch 13 Active Mode ID = 0
+  Ch 15 Segment Integer Count = 0
+  Ch 15 Active Mode ID = 1
+  Ch 18 Segment Integer Count = 0
+  Ch 18 Active Mode ID = 1
+  Ch 16 Segment Integer Count = 0
+  Ch 16 Active Mode ID = 1
+  Ch 17 Segment Integer Count = 0
+  Ch 17 Active Mode ID = 1
+  Ch 20 Segment Integer Count = 0
+  Ch 20 Active Mode ID = 0
+  Ch 19 Segment Integer Count = 0
+  Ch 19 Active Mode ID = 0
+  HSM 4 RR On = 0
+  HSM 4 RR High = 0
+  Ch 21 Segment Integer Count = 0
+  Ch 21 Active Mode ID = 1
+  Ch 24 Segment Integer Count = 0
+  Ch 24 Active Mode ID = 1
+  Ch 22 Segment Integer Count = 0
+  Ch 22 Active Mode ID = 1
+  Ch 26 Segment Integer Count = 0
+  Ch 26 Active Mode ID = 0
+  Digital Input 1 = 0
+  Digital Input 1 Ldt Out = 0
+  Second Digital Input 1 Ldt Out = 0
+  Brake RQST = 0
+  Brake RQST Ldt Out = 0
+  Second Brake RQST Ldt Out = 0
+  Brake OFF/ON = 0
+  Digital Output 1 = 0
+  Digital Output 3 = 0
+  Digital Output 4 = 0
+  Digital Output 5 = 0
+  Station Wide Signal Status = 3145729
+  C-Stop Interlock = 0
+  Ch 5 Output = 0
+  Ch 5 Displacement = 0
+  Ch 5 Force = 0
+  Ch 5 Segment Count = 0
+  Ch 5 Command Frequency = 0
+  Ch 5 Segment Trace = 0
+  Ch 5 Command = 0
+  Ch 5 Compensated Command = 0
+  Ch 5 Error = 0
+  Ch 5 Active Feedback = 0
+  Ch 5 Force Command = 0
+  Ch 5 Force Error = 0
+  Ch 5 Force Absolute Error = 0
+  Ch 5 Displacement Command = 0
+  Ch 5 Displacement Error = 0
+  Ch 5 Displacement Absolute Error = 0
+  Ch 2 Output = 0
+  Ch 2 Displacement = 0
+  Ch 2 Force = 0
+  Ch 2 Segment Count = 0
+  Ch 2 Command Frequency = 0
+  Ch 2 Segment Trace = 0
+  Ch 2 Command = 0
+  Ch 2 Compensated Command = 0
+  Ch 2 Error = 0
+  Ch 2 Active Feedback = 0
+  Ch 2 Force Command = 0
+  Ch 2 Force Error = 0
+  Ch 2 Force Absolute Error = 0
+  Ch 2 Displacement Command = 0
+  Ch 2 Displacement Error = 0
+  Ch 2 Displacement Absolute Error = 0
+  Ch 1 Output = 0
+  Ch 1 Displacement = 0
+  Ch 1 dP = 0
+  Ch 1 Displacement Stabil. = 0
+  Ch 1 Segment Count = 0
+  Ch 1 Command Frequency = 0
+  Ch 1 Segment Trace = 0
+  Ch 1 Command = 0
+  Ch 1 Compensated Command = 0
+  Ch 1 Error = 0
+  Ch 1 Active Feedback = 0
+  Ch 1 Displacement Command = 0
+  Ch 1 Displacement Error = 0
+  Ch 1 Displacement Absolute Error = 0
+  Ch 1 Active Stabil. = 0
+  Ch 3 Output = 0
+  Ch 3 Displacement = 0
+  Ch 3 Force = 0
+  Ch 3 Segment Count = 0
+  Ch 3 Command Frequency = 0
+  Ch 3 Segment Trace = 0
+  Ch 3 Command = 0
+  Ch 3 Compensated Command = 0
+  Ch 3 Error = 0
+  Ch 3 Active Feedback = 0
+  Ch 3 Force Command = 0
+  Ch 3 Force Error = 0
+  Ch 3 Force Absolute Error = 0
+  Ch 3 Displacement Command = 0
+  Ch 3 Displacement Error = 0
+  Ch 3 Displacement Absolute Error = 0
+  Ch 6 Output = 0
+  Ch 6 Displacement = 0
+  Ch 6 Force = 0
+  Ch 6 Segment Count = 0
+  Ch 6 Command Frequency = 0
+  Ch 6 Segment Trace = 0
+  Ch 6 Command = 0
+  Ch 6 Compensated Command = 0
+  Ch 6 Error = 0
+  Ch 6 Active Feedback = 0
+  Ch 6 Force Command = 0
+  Ch 6 Force Error = 0
+  Ch 6 Force Absolute Error = 0
+  Ch 6 Displacement Command = 0
+  Ch 6 Displacement Error = 0
+  Ch 6 Displacement Absolute Error = 0
+  Ch 4 Output = 0
+  Ch 4 Displacement = 0
+  Ch 4 Force = 0
+  Ch 4 Segment Count = 0
+  Ch 4 Command Frequency = 0
+  Ch 4 Segment Trace = 0
+  Ch 4 Command = 0
+  Ch 4 Compensated Command = 0
+  Ch 4 Error = 0
+  Ch 4 Active Feedback = 0
+  Ch 4 Force Command = 0
+  Ch 4 Force Error = 0
+  Ch 4 Force Absolute Error = 0
+  Ch 4 Displacement Command = 0
+  Ch 4 Displacement Error = 0
+  Ch 4 Displacement Absolute Error = 0
+  Ch 11 Output = 0
+  Ch 11 Displacement = 0
+  Ch 11 Force = 0
+  Ch 11 Segment Count = 0
+  Ch 11 Command Frequency = 0
+  Ch 11 Segment Trace = 0
+  Ch 11 Command = 0
+  Ch 11 Compensated Command = 0
+  Ch 11 Error = 0
+  Ch 11 Active Feedback = 0
+  Ch 11 Force Command = 0
+  Ch 11 Force Error = 0
+  Ch 11 Force Absolute Error = 0
+  Ch 11 Displacement Command = 0
+  Ch 11 Displacement Error = 0
+  Ch 11 Displacement Absolute Error = 0
+  Ch 8 Output = 0
+  Ch 8 Displacement = 0
+  Ch 8 Force = 0
+  Ch 8 Segment Count = 0
+  Ch 8 Command Frequency = 0
+  Ch 8 Segment Trace = 0
+  Ch 8 Command = 0
+  Ch 8 Compensated Command = 0
+  Ch 8 Error = 0
+  Ch 8 Active Feedback = 0
+  Ch 8 Displacement Command = 0
+  Ch 8 Displacement Error = 0
+  Ch 8 Displacement Absolute Error = 0
+  Ch 8 Force Command = 0
+  Ch 8 Force Error = 0
+  Ch 8 Force Absolute Error = 0
+  Ch 7 Output = 0
+  Ch 7 Displacement = 0
+  Ch 7 dP = 0
+  Ch 7 Displacement Stabil. = 0
+  Ch 7 Segment Count = 0
+  Ch 7 Command Frequency = 0
+  Ch 7 Segment Trace = 0
+  Ch 7 Command = 0
+  Ch 7 Compensated Command = 0
+  Ch 7 Error = 0
+  Ch 7 Active Feedback = 0
+  Ch 7 Displacement Command = 0
+  Ch 7 Displacement Error = 0
+  Ch 7 Displacement Absolute Error = 0
+  Ch 7 Active Stabil. = 0
+  Ch 9 Output = 0
+  Ch 9 Displacement = 0
+  Ch 9 Force = 0
+  Ch 9 Segment Count = 0
+  Ch 9 Command Frequency = 0
+  Ch 9 Segment Trace = 0
+  Ch 9 Command = 0
+  Ch 9 Compensated Command = 0
+  Ch 9 Error = 0
+  Ch 9 Active Feedback = 0
+  Ch 9 Force Command = 0
+  Ch 9 Force Error = 0
+  Ch 9 Force Absolute Error = 0
+  Ch 9 Displacement Command = 0
+  Ch 9 Displacement Error = 0
+  Ch 9 Displacement Absolute Error = 0
+  Ch 12 Output = 0
+  Ch 12 Displacement = 0
+  Ch 12 Force = 0
+  Ch 12 Segment Count = 0
+  Ch 12 Command Frequency = 0
+  Ch 12 Segment Trace = 0
+  Ch 12 Command = 0
+  Ch 12 Compensated Command = 0
+  Ch 12 Error = 0
+  Ch 12 Active Feedback = 0
+  Ch 12 Force Command = 0
+  Ch 12 Force Error = 0
+  Ch 12 Force Absolute Error = 0
+  Ch 12 Displacement Command = 0
+  Ch 12 Displacement Error = 0
+  Ch 12 Displacement Absolute Error = 0
+  Ch 10 Output = 0
+  Ch 10 Displacement = 0
+  Ch 10 Force = 0
+  Ch 10 Segment Count = 0
+  Ch 10 Command Frequency = 0
+  Ch 10 Segment Trace = 0
+  Ch 10 Command = 0
+  Ch 10 Compensated Command = 0
+  Ch 10 Error = 0
+  Ch 10 Active Feedback = 0
+  Ch 10 Force Command = 0
+  Ch 10 Force Error = 0
+  Ch 10 Force Absolute Error = 0
+  Ch 10 Displacement Command = 0
+  Ch 10 Displacement Error = 0
+  Ch 10 Displacement Absolute Error = 0
+  Ch 25 Output = 0
+  Ch 25 Displacement = 0
+  Ch 25 Force = 0
+  Ch 25 Force 2 = 0
+  Ch 25 Segment Count = 0
+  Ch 25 Command Frequency = 0
+  Ch 25 Segment Trace = 0
+  Ch 25 Command = 0
+  Ch 25 Compensated Command = 0
+  Ch 25 Error = 0
+  Ch 25 Active Feedback = 0
+  Ch 25 Displacement Command = 0
+  Ch 25 Displacement Error = 0
+  Ch 25 Displacement Absolute Error = 0
+  Ch 25 Force Command = 0
+  Ch 25 Force Error = 0
+  Ch 25 Force Absolute Error = 0
+  Ch 25 Force 2 Command = 0
+  Ch 25 Force 2 Error = 0
+  Ch 25 Force 2 Absolute Error = 0
+  Ch 23 Output = 0
+  Ch 23 Displacement = 0
+  Ch 23 Force = 0
+  Ch 23 Segment Count = 0
+  Ch 23 Command Frequency = 0
+  Ch 23 Segment Trace = 0
+  Ch 23 Command = 0
+  Ch 23 Compensated Command = 0
+  Ch 23 Error = 0
+  Ch 23 Active Feedback = 0
+  Ch 23 Displacement Command = 0
+  Ch 23 Displacement Error = 0
+  Ch 23 Displacement Absolute Error = 0
+  Ch 23 Force Command = 0
+  Ch 23 Force Error = 0
+  Ch 23 Force Absolute Error = 0
+  Ch 14 Output = 0
+  Ch 14 Displacement = 0
+  Ch 14 Force = 0
+  Ch 14 Segment Count = 0
+  Ch 14 Command Frequency = 0
+  Ch 14 Segment Trace = 0
+  Ch 14 Command = 0
+  Ch 14 Compensated Command = 0
+  Ch 14 Error = 0
+  Ch 14 Active Feedback = 0
+  Ch 14 Force Command = 0
+  Ch 14 Force Error = 0
+  Ch 14 Force Absolute Error = 0
+  Ch 14 Displacement Command = 0
+  Ch 14 Displacement Error = 0
+  Ch 14 Displacement Absolute Error = 0
+  Ch 13 Output = 0
+  Ch 13 Displacement = 0
+  Ch 13 dP = 0
+  Ch 13 Displacement Stabil. = 0
+  Ch 13 Segment Count = 0
+  Ch 13 Command Frequency = 0
+  Ch 13 Segment Trace = 0
+  Ch 13 Command = 0
+  Ch 13 Compensated Command = 0
+  Ch 13 Error = 0
+  Ch 13 Active Feedback = 0
+  Ch 13 Displacement Command = 0
+  Ch 13 Displacement Error = 0
+  Ch 13 Displacement Absolute Error = 0
+  Ch 13 Active Stabil. = 0
+  Ch 15 Output = 0
+  Ch 15 Displacement = 0
+  Ch 15 Force = 0
+  Ch 15 Segment Count = 0
+  Ch 15 Command Frequency = 0
+  Ch 15 Segment Trace = 0
+  Ch 15 Command = 0
+  Ch 15 Compensated Command = 0
+  Ch 15 Error = 0
+  Ch 15 Active Feedback = 0
+  Ch 15 Force Command = 0
+  Ch 15 Force Error = 0
+  Ch 15 Force Absolute Error = 0
+  Ch 15 Displacement Command = 0
+  Ch 15 Displacement Error = 0
+  Ch 15 Displacement Absolute Error = 0
+  Ch 18 Output = 0
+  Ch 18 Displacement = 0
+  Ch 18 Force = 0
+  Ch 18 Segment Count = 0
+  Ch 18 Command Frequency = 0
+  Ch 18 Segment Trace = 0
+  Ch 18 Command = 0
+  Ch 18 Compensated Command = 0
+  Ch 18 Error = 0
+  Ch 18 Active Feedback = 0
+  Ch 18 Force Command = 0
+  Ch 18 Force Error = 0
+  Ch 18 Force Absolute Error = 0
+  Ch 18 Displacement Command = 0
+  Ch 18 Displacement Error = 0
+  Ch 18 Displacement Absolute Error = 0
+  Ch 16 Output = 0
+  Ch 16 Displacement = 0
+  Ch 16 Force = 0
+  Ch 16 Segment Count = 0
+  Ch 16 Command Frequency = 0
+  Ch 16 Segment Trace = 0
+  Ch 16 Command = 0
+  Ch 16 Compensated Command = 0
+  Ch 16 Error = 0
+  Ch 16 Active Feedback = 0
+  Ch 16 Force Command = 0
+  Ch 16 Force Error = 0
+  Ch 16 Force Absolute Error = 0
+  Ch 16 Displacement Command = 0
+  Ch 16 Displacement Error = 0
+  Ch 16 Displacement Absolute Error = 0
+  Ch 17 Output = 0
+  Ch 17 Displacement = 0
+  Ch 17 Force = 0
+  Ch 17 Segment Count = 0
+  Ch 17 Command Frequency = 0
+  Ch 17 Segment Trace = 0
+  Ch 17 Command = 0
+  Ch 17 Compensated Command = 0
+  Ch 17 Error = 0
+  Ch 17 Active Feedback = 0
+  Ch 17 Force Command = 0
+  Ch 17 Force Error = 0
+  Ch 17 Force Absolute Error = 0
+  Ch 17 Displacement Command = 0
+  Ch 17 Displacement Error = 0
+  Ch 17 Displacement Absolute Error = 0
+  Ch 20 Output = 0
+  Ch 20 Angle = 0
+  Ch 20 Moment = 0
+  Ch 20 Segment Count = 0
+  Ch 20 Command Frequency = 0
+  Ch 20 Segment Trace = 0
+  Ch 20 Command = 0
+  Ch 20 Compensated Command = 0
+  Ch 20 Error = 0
+  Ch 20 Active Feedback = 0
+  Ch 20 Angle Command = 0
+  Ch 20 Angle Error = 0
+  Ch 20 Angle Absolute Error = 0
+  Ch 20 Moment Command = 0
+  Ch 20 Moment Error = 0
+  Ch 20 Moment Absolute Error = 0
+  Ch 19 Output = 0
+  Ch 19 Displacement = 0
+  Ch 19 dP = 0
+  Ch 19 Displacement Stabil. = 0
+  Ch 19 Segment Count = 0
+  Ch 19 Command Frequency = 0
+  Ch 19 Segment Trace = 0
+  Ch 19 Command = 0
+  Ch 19 Compensated Command = 0
+  Ch 19 Error = 0
+  Ch 19 Active Feedback = 0
+  Ch 19 Displacement Command = 0
+  Ch 19 Displacement Error = 0
+  Ch 19 Displacement Absolute Error = 0
+  Ch 19 Active Stabil. = 0
+  Ch 21 Output = 0
+  Ch 21 Displacement = 0
+  Ch 21 Force = 0
+  Ch 21 Segment Count = 0
+  Ch 21 Command Frequency = 0
+  Ch 21 Segment Trace = 0
+  Ch 21 Command = 0
+  Ch 21 Compensated Command = 0
+  Ch 21 Error = 0
+  Ch 21 Active Feedback = 0
+  Ch 21 Force Command = 0
+  Ch 21 Force Error = 0
+  Ch 21 Force Absolute Error = 0
+  Ch 21 Displacement Command = 0
+  Ch 21 Displacement Error = 0
+  Ch 21 Displacement Absolute Error = 0
+  Ch 24 Output = 0
+  Ch 24 Displacement = 0
+  Ch 24 Force = 0
+  Ch 24 Segment Count = 0
+  Ch 24 Command Frequency = 0
+  Ch 24 Segment Trace = 0
+  Ch 24 Command = 0
+  Ch 24 Compensated Command = 0
+  Ch 24 Error = 0
+  Ch 24 Active Feedback = 0
+  Ch 24 Force Command = 0
+  Ch 24 Force Error = 0
+  Ch 24 Force Absolute Error = 0
+  Ch 24 Displacement Command = 0
+  Ch 24 Displacement Error = 0
+  Ch 24 Displacement Absolute Error = 0
+  Ch 22 Output = 0
+  Ch 22 Displacement = 0
+  Ch 22 Force = 0
+  Ch 22 Segment Count = 0
+  Ch 22 Command Frequency = 0
+  Ch 22 Segment Trace = 0
+  Ch 22 Command = 0
+  Ch 22 Compensated Command = 0
+  Ch 22 Error = 0
+  Ch 22 Active Feedback = 0
+  Ch 22 Force Command = 0
+  Ch 22 Force Error = 0
+  Ch 22 Force Absolute Error = 0
+  Ch 22 Displacement Command = 0
+  Ch 22 Displacement Error = 0
+  Ch 22 Displacement Absolute Error = 0
+  Ch 26 Output = 0
+  Ch 26 Displacement = 0
+  Ch 26 Force = 0
+  Ch 26 Force 2 = 0
+  Ch 26 Segment Count = 0
+  Ch 26 Command Frequency = 0
+  Ch 26 Segment Trace = 0
+  Ch 26 Command = 0
+  Ch 26 Compensated Command = 0
+  Ch 26 Error = 0
+  Ch 26 Active Feedback = 0
+  Ch 26 Displacement Command = 0
+  Ch 26 Displacement Error = 0
+  Ch 26 Displacement Absolute Error = 0
+  Ch 26 Force Command = 0
+  Ch 26 Force Error = 0
+  Ch 26 Force Absolute Error = 0
+  Ch 26 Force 2 Command = 0
+  Ch 26 Force 2 Error = 0
+  Ch 26 Force 2 Absolute Error = 0
+  Aux Input 5 = 0
+  Aux Input 2 = 0
+  Aux Input 3 = 0
+  Aux Input 4 = 0
+  Aux Input 1 = 0
+  Aux Input 6 = 0
+  Aux Input 11 = 0
+  Aux Input 8 = 0
+  Aux Input 9 = 0
+  Aux Input 10 = 0
+  Aux Input 7 = 0
+  Aux Input 12 = 0
+  Aux Input 17 = 0
+  Aux Input 14 = 0
+  Aux Input 15 = 0
+  Aux Input 16 = 0
+  Aux Input 13 = 0
+  Aux Input 18 = 0
+  Aux Input 23 = 0
+  Aux Input 20 = 0
+  Aux Input 21 = 0
+  Aux Input 22 = 0
+  Aux Input 19 = 0
+  Aux Input 24 = 0
+  Aux Input 122 = 0
+  Aux Input 123 = 0
+  Aux Input 29 = 0
+  Aux Input 26 = 0
+  Aux Input 27 = 0
+  Aux Input 28 = 0
+  Aux Input 25 = 0
+  Aux Input 30 = 0
+  Aux Input 35 = 0
+  Aux Input 32 = 0
+  Aux Input 33 = 0
+  Aux Input 34 = 0
+  Aux Input 31 = 0
+  Aux Input 36 = 0
+  Aux Input 40 = 0
+  Aux Input 38 = 0
+  Aux Input 39 = 0
+  Aux Input 96 = 0
+  Aux Input 37 = 0
+  Aux Input 41 = 0
+  Aux Input 46 = 0
+  Aux Input 43 = 0
+  Aux Input 44 = 0
+  Aux Input 45 = 0
+  Aux Input 42 = 0
+  Aux Input 47 = 0
+  Aux Input 124 = 0
+  Aux Input 125 = 0
+  Aux Input 48 = 0
+  Aux Input 49 = 0
+  Aux Input 50 = 0
+  Aux Input 51 = 0
+  Aux Input 52 = 0
+  Aux Input 53 = 0
+  Aux Input 54 = 0
+  Aux Input 55 = 0
+  Aux Input 56 = 0
+  Aux Input 57 = 0
+  Aux Input 58 = 0
+  Aux Input 59 = 0
+  Aux Input 60 = 0
+  Aux Input 61 = 0
+  Aux Input 62 = 0
+  Aux Input 63 = 0
+  Aux Input 64 = 0
+  Aux Input 65 = 0
+  Aux Input 67 = 0
+  Aux Input 68 = 0
+  Aux Input 69 = 0
+  Aux Input 70 = 0
+  Aux Input 71 = 0
+  Aux Input 72 = 0
+  Aux Input 73 = 0
+  Aux Input 74 = 0
+  Aux Input 75 = 0
+  Aux Input 76 = 0
+  Aux Input 77 = 0
+  Aux Input 66 = 0
+  Aux Input 78 = 0
+  Aux Input 79 = 0
+  Aux Input 80 = 0
+  Aux Input 81 = 0
+  Aux Input 82 = 0
+  Aux Input 83 = 0
+  Aux Input 84 = 0
+  Aux Input 85 = 0
+  Aux Input 86 = 0
+  Aux Input 87 = 0
+  Aux Input 88 = 0
+  Aux Input 89 = 0
+  Aux Input 90 = 0
+  Aux Input 91 = 0
+  Aux Input 92 = 0
+  Aux Input 93 = 0
+  Aux Input 94 = 0
+  Aux Input 95 = 0
+  Aux Input 97 = 0
+  Aux Input 98 = 0
+  Aux Input 99 = 0
+  Aux Input 100 = 0
+  Aux Input 101 = 0
+  Aux Input 102 = 0
+  Aux Input 103 = 0
+  Aux Input 104 = 0
+  Aux Input 105 = 0
+  Aux Input 106 = 0
+  Aux Input 107 = 0
+  Aux Input 108 = 0
+  Aux Input 109 = 0
+  Aux Input 110 = 0
+  Aux Input 111 = 0
+  Aux Input 112 = 0
+  Aux Input 113 = 0
+  Aux Input 114 = 0
+  Aux Input 115 = 0
+  Aux Input 116 = 0
+  Aux Input 117 = 0
+  Aux Input 118 = 0
+  Aux Input 119 = 0
+  Aux Input 120 = 0
+  Aux Input 146 = 0
+  Aux Input 147 = 0
+  Aux Input 148 = 0
+  Aux Input 149 = 0
+  Aux Input 121 = 0
+  Calc Output 5 = 0
+  Calc Output 2 = 0
+  Calc Output 3 = 0
+  Calc Output 4 = 0
+  Calc Output 1 = 0
+  Calc Output 1 Spool Position = 0
+  Calc Output 6 = 0
+  Calc Output 11 = 0
+  Calc Output 8 = 0
+  Calc Output 9 = 0
+  Calc Output 10 = 0
+  Calc Output 7 = 0
+  Calc Output 7 Spool Position = 0
+  Calc Output 12 = 0
+  Calc Output 17 = 0
+  Calc Output 14 = 0
+  Calc Output 15 = 0
+  Calc Output 16 = 0
+  Calc Output 13 = 0
+  Calc Output 13 Spool Position = 0
+  Calc Output 18 = 0
+  Calc Output 23 = 0
+  Calc Output 20 = 0
+  Calc Output 21 = 0
+  Calc Output 22 = 0
+  Calc Output 19 = 0
+  Calc Output 19 Spool Position = 0
+  Calc Output 24 = 0
+  Calc Output 25 = 0
+  Calc Output 26 = 0
+  Time = 2.775390625
+  Hourly Rollover Time = 2.775390625
+  Minute Rollover Time = 2.77539086341858
+  Running Time = 0
+  Hourly Rollover Running Time = 0
+  Date = 4007059200
+  Time Of Day = 34364.7751808167
+  Valve Coeff Lat 1_3 Camber = 0.100000001490116
+  Valve Coeff Lat 2 Compression = 0.600000023841858
+  Valve Coeff Lat 2 Translation = 1.10000002384186
+  Valve Coeff Lat 1_3 Rack = 0.100000001490116
+  Valve Coeff Lat 1 Yaw = 0.800000011920929
+  Valve Coeff Lat 2 Yaw = 1
+  Valve Coeff Lat 3 Yaw = 1
+  Variable 1 = 0.657999992370605
+  Variable 2 = 2.2039999961853
+  Variable 3 = 0.275000005960464
+  Variable 4 = 0.813000023365021
+  Variable 5 = 1
+  Variable 6 = 1.23300004005432
+  Variable 7 = 0.546999990940094
+  Variable 8 = 0.003284
+  Variable 9 = 2.5
+  Variable 10 = 0.346899993896484
+  Variable 11 = 0.0770240020751953
+  Variable 12 = 331.000000238419
+  Variable 13 = 0.203999996185303
+  Variable 14 = 0.344377990722656
+  Variable 15 = 0.0623289985656738
+  Variable 16 = 165.999993681908
+  Variable 17 = 0.211667007446289
+  Variable 18 = 0
+  Variable 19 = 195.999994874001
+DISCONNECT_OK

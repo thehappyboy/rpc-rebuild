@@ -1,0 +1,59 @@
+time=2026-12-22T09:21:11.6867535+08:00
+Simulation = True
+Found station: True initial ApplicationType=Control
+Chosen channel: Master Span type=RChannel
+=== set ApplicationType Monitor (4) ===
+set_ApplicationType = ok
+get_ApplicationType = Monitor
+IsConnected = True
+LoadState = Ready
+TestState = Stop
+ProgramState = Stop
+ActiveMode.Setpoint = 0
+ActiveMode.Span = 1
+ActiveMode.SpLocked/SpanLocked = sp=False span=False
+Command.Value = 0
+JamSetpointToValue(0.0) [current value] = NoError
+Setpoint after jam = 0
+JamSpanToValue(1.0) [current value] = returned
+Span after jam = 1
+Signal Ch 1 Command = 0
+GetHighCommand on LocalPower = MTS.Core.Parameters.Text type=RCommand
+=== set ApplicationType Summary (8) ===
+set_ApplicationType = ok
+get_ApplicationType = Summary
+IsConnected = True
+LoadState = Ready
+TestState = Stop
+ProgramState = Stop
+ActiveMode.Setpoint = 0
+ActiveMode.Span = 1
+ActiveMode.SpLocked/SpanLocked = sp=False span=False
+Command.Value = 0
+JamSetpointToValue(0.0) [current value] = NoError
+Setpoint after jam = 0
+JamSpanToValue(1.0) [current value] = returned
+Span after jam = 1
+Signal Ch 1 Command = 0
+GetHighCommand on LocalPower = MTS.Core.Parameters.Text type=RCommand
+=== set ApplicationType Control (2) ===
+set_ApplicationType = ok
+get_ApplicationType = Control
+IsConnected = True
+LoadState = Ready
+TestState = Stop
+ProgramState = Stop
+ActiveMode.Setpoint = 0
+ActiveMode.Span = 1
+ActiveMode.SpLocked/SpanLocked = sp=False span=False
+Command.Value = 0
+JamSetpointToValue(0.0) [current value] = NoError
+Setpoint after jam = 0
+JamSpanToValue(1.0) [current value] = returned
+Span after jam = 1
+Signal Ch 1 Command = 0
+GetHighCommand on LocalPower = MTS.Core.Parameters.Text type=RCommand
+=== restore ApplicationType Control ===
+set Control = ok
+get_ApplicationType = Control
+DISCONNECT_OK

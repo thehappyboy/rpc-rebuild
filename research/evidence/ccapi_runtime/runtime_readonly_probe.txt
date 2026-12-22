@@ -1,0 +1,52 @@
+time=2026-12-22T09:20:16.2740532+08:00 target=127.0.0.1
+IsConnected = True
+Simulation = True
+UniqueID = O-70-08-10-FE-9F-16
+StationCount=1 Stations=demo.cfg
+Found station object for: demo.cfg (type=MTS.Controller.CCAPI.Oliver.RStation)
+--- station identity / state ---
+StationName !! MethodInvocationException: 使用“0”个参数调用“get_StationName”时发生异常:“The method or operation is not implemented.”
+ApplicationName = 
+ApplicationType = Control
+LoadState = Ready
+TestState = Stop
+RequestedTestState = Stop
+ProgramState = Stop
+ProgramStateParameter = Name=MTS.Core.Parameters.Text Count=3 Keys=Stop|Hold|Run Values=Stop|Hold|Run
+TestStateParameter = Name=MTS.Core.Parameters.Text Count=7 Keys=Run|Stop|Hold|Starting|Stopping|Holding|Resuming Values=Run|Stop|Hold|Starting|Stopping|Holding|Resuming
+RequestedTestStateParameter = Name=MTS.Core.Parameters.Text Count=7 Keys=Run|Stop|Hold|Starting|Stopping|Holding|Resuming Values=Run|Stop|Hold|Starting|Stopping|Holding|Resuming
+ControllingApplicationParameter = Name=MTS.Core.Parameters.Text Count=1 Keys=Station Manager Values=Station Manager
+MinHydraulicPowerState = Off
+MaxHydraulicPowerState = Off
+MinPowerStateParameter = Name=MTS.Core.Parameters.Text Count=4 Keys=Off|Pilot|Low|High Values=Off|Pilot|Low|High
+MaxPowerStateParameter = Name=MTS.Core.Parameters.Text Count=4 Keys=Off|Pilot|Low|High Values=Off|Pilot|Low|High
+TestControlChangeLock = False
+OverrunCount = 0
+CStopsEnabled = False
+CStopInterlocks.Count = 1
+MasterSpan.Target = <null>
+LocalControlEnableParm.State = True
+PowerInterlock.StateParameter.State = True
+ProgramStopInterlock.StateParameter.State = False
+ProgramHoldInterlock.StateParameter.State = False
+GateInterlock.StateParameter.State !! RuntimeException: 不能对 Null 值表达式调用方法。
+--- main power ---
+MainPower.Type !! RuntimeException: 不能对 Null 值表达式调用方法。
+MainPower.Name = <null>
+MainPower.IsReadOnly !! RuntimeException: 不能对 Null 值表达式调用方法。
+MainPower.NumStates !! RuntimeException: 不能对 Null 值表达式调用方法。
+MainPower.PowerType !! RuntimeException: 不能对 Null 值表达式调用方法。
+MainPower.StateParameter !! RuntimeException: 不能对 Null 值表达式调用方法。
+MainPower.IsConnectedToMainPower !! RuntimeException: 不能对 Null 值表达式调用方法。
+MainPower.Properties !! RuntimeException: 不能对 Null 值表达式调用方法。
+--- objects / signals ---
+Signals.Count = 50
+Signals.Keys(first 40) = Ch 1 Output,Ch 1 Spool Position,Ch 1 Force,Ch 1 Segment Count,Ch 1 Command Frequency,Ch 1 Segment Trace,Ch 1 Command,Ch 1 Compensated Command,Ch 1 Error,Ch 1 Active Feedback,Ch 1 Force Command,Ch 1 Force Error,Ch 1 Force Absolute Error,Ch 2 Output,Ch 2 Spool Position,Ch 2 Force,Ch 2 Segment Count,Ch 2 Command Frequency,Ch 2 Segment Trace,Ch 2 Command,Ch 2 Compensated Command,Ch 2 Error,Ch 2 Active Feedback,Ch 2 Force Command,Ch 2 Force Error,Ch 2 Force Absolute Error,Time,Hourly Rollover Time,Minute Rollover Time,Running Time,Hourly Rollover Running Time,Date,Time Of Day,System Tick Count,High Speed System Tick Count,Station Program State,Interlock,Interlock Reset,Run/Stop,Hold
+Channels.Total !! MethodException: 找不到“GetAllObjects”的重载，参数计数为:“1”。
+ControlModes.Total !! MethodException: 找不到“GetAllObjects”的重载，参数计数为:“1”。
+SetpointGroups.Total !! MethodException: 找不到“GetAllObjects”的重载，参数计数为:“1”。
+Powers.Total !! MethodException: 找不到“GetAllObjects”的重载，参数计数为:“1”。
+Interlocks.Total !! MethodException: 找不到“GetAllObjects”的重载，参数计数为:“1”。
+  channel enum !! 找不到“GetAllObjects”的重载，参数计数为:“1”。
+  controlmode enum !! 找不到“GetAllObjects”的重载，参数计数为:“1”。
+DISCONNECT_OK

@@ -1,0 +1,72 @@
+Library: RPCAOMHANDLERLib  version 1.0  guid={61A33145-A6DF-4C22-AA1B-7B9456452544}  (9 types)  file=C:/Program Files (x86)/MTS Systems Corporation/RPCPro/Bin/RPCAomHandler.dll
+
+[alias] SomatChanProp  guid={165912D6-103A-4161-AE51-E75B91E611B3}
+    doc: Somat Channel Properties
+
+[enum] __MIDL___MIDL_itf_RPCAomHandler_0000_0004_0001  guid={00000000-0000-0000-0000-000000000000}
+    doc: Somat Channel Properties
+    somID = 0
+    somUnits = 1
+    somConnector = 2
+    somScale = 3
+    somOffset = 4
+    somEng_FSMin = 5
+    somEng_FSMax = 6
+    somVolts_FSMin = 7
+    somVolts_FSMax = 8
+    somTotal = 9
+
+[coclass] RPCAomFileIO  guid={572D6F9E-83BA-403E-B222-CB885A3358E5}
+    doc: RPCAomFileIO Class
+    implements: IRPCAomFileIO  (flags=0x1)
+    implements: _IRPCAomFileIOEvents  (flags=0x3)
+
+[dispatch] IRPCAomFileIO  guid={673944C4-5873-4596-8366-BA2A4BC02C99}
+    doc: IRPCAomFileIO Interface
+    BSTR Filename()  [memid=1 get dispatch oVft=56]
+    IRPCAomChannels* Channels()  [memid=3 get dispatch oVft=80]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void Filename(BSTR )  [memid=1 put dispatch oVft=64]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]
+    void load(VARIANT )  [memid=2 func dispatch oVft=72]
+
+[dispatch] IRPCAomChannels  guid={91F574A2-2C97-408F-A1B2-DBE33EBFDBB0}
+    doc: IRPCAomChannels Interface
+    IUnknown* _NewEnum()  [memid=-4 get dispatch oVft=72]
+    VARIANT Item(VARIANT )  [memid=0 func dispatch oVft=56]
+    long Count()  [memid=1 get dispatch oVft=64]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]
+
+[dispatch] _IRPCAomFileIOEvents  guid={91496744-99C9-4EDB-9317-9DD94FD155C5}
+    doc: _IRPCAomFileIOEvents Interface
+
+[coclass] AomChannel  guid={0539D97D-6477-4A07-B308-760940D50321}
+    doc: AomChannel Class
+    implements: IRPCAomChannel  (flags=0x1)
+
+[dispatch] IRPCAomChannel  guid={3D1B25B4-145E-4172-B1DE-94875AC15CE9}
+    doc: IRPCAomChannel Interface
+    BSTR Item(VARIANT )  [memid=2 func dispatch oVft=64]
+    BSTR Name()  [memid=1 get dispatch oVft=56]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]
+
+[coclass] AomChannels  guid={E5CA9AA4-F53E-4222-96F2-F4ADF7F0ECEC}
+    doc: AomChannels Class
+    implements: IRPCAomChannels  (flags=0x1)

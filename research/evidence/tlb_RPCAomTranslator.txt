@@ -1,0 +1,24 @@
+Library: RPCAOMTRANSLATORLib  version 1.0  guid={5419854F-EDF9-46C2-8384-E054D23346AD}  (3 types)  file=C:/Program Files (x86)/MTS Systems Corporation/RPCPro/Bin/RPCAomTranslator.dll
+
+[dispatch] _IAomXlatorEvents  guid={C90C6C30-7C63-4FBB-9246-49D66B91168A}
+    doc: _IAomXlatorEvents Interface
+
+[coclass] RPCAomXlator  guid={2EEF86A6-53DE-4D26-B5EF-16016BE8DCA1}
+    doc: RPCAomXlator Class
+    implements: IAomXlator  (flags=0x1)
+    implements: _IAomXlatorEvents  (flags=0x3)
+
+[dispatch] IAomXlator  guid={E849E4AB-15D0-44D3-94C7-5A47113A170D}
+    doc: IAomXlator Interface
+    BSTR Filename()  [memid=1 get dispatch oVft=56]
+    IDispatch* Config()  [memid=3 func dispatch oVft=80]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void ConfigFile(BSTR )  [memid=4 func dispatch oVft=88]
+    void Filename(BSTR )  [memid=1 put dispatch oVft=64]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void Load(VARIANT )  [memid=2 func dispatch oVft=72]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]

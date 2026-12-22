@@ -1,0 +1,1982 @@
+
+[pic] 793.00 Platform Software Group
+
+
+
+
+
+
+
+
+           Integrating Applications with MTS Model 793.00 Software
+
+                        Last Modified August 2, 2006
+                         Document Revision Level 2.0
+
+
+
+                                  Abstract
+
+          This document describes how application programs designed
+          for the MTS Model 793.00 platform can be integrated with
+            Station Manager and other system tools. This includes
+          embedding control panels, automatic shutdown and restart,
+             and more. The reader should be familiar with COM to
+                      understand this entire document.
+
+The information and design disclosed herein were originated by and  are  the
+property of MTS Systems Corporation, and may not be reproduced or  disclosed
+in any form without the written consent  of  MTS  Systems  Corporation.  MTS
+Systems   Corporation   reserves   all    patent,    proprietary,    design,
+manufacturing, reproduction, use and sales rights hereto and to any  article
+disclosed herein, except to the  extent  rights  are  expressly  granted  to
+others.
+
+     Copyright © 2000-2006 MTS Systems Corporation. All rights reserved.
+
+
+
+                               Change History
+
+|Who  |Date        |Revis|Change                                   |
+|     |            |ion  |                                         |
+|JJK  |May 15, 2000|1.0  |First version                            |
+|JJK  |July 12,    |1.1  |Incorporated feedback from D. Tillman    |
+|     |2000        |     |                                         |
+|JJK  |Mar 28, 2001|1.2  |Minor changes in window title format for |
+|     |            |     |SDO and use of clearAppInterface()       |
+|JJK  |April 5,    |1.3  |Fixed broken cross-references. No content|
+|     |2001        |     |change.                                  |
+|JJK  |July 16,    |1.4  |Fixed version-specific references. No    |
+|     |2001        |     |content change.                          |
+|DMT  |January 16, |1.5  |Added Project Manager enhancements       |
+|     |2006        |     |                                         |
+|DMT  |August 2,   |2.0  |Cleaned up, and added setting context    |
+|     |2006        |     |access.                                  |
+
+
+                            Maintenance Schedule
+
+
+This document should be reviewed after each major 793 System Software
+release.
+
+                              Table of Contents
+
+
+1.    Overview   5
+   1.1      Station Manager  5
+   1.2      Station Desktop Organizer   5
+   1.3      Project Manager  5
+   1.4      Multi-purpose TestWare      6
+
+2.    Extending the application menus   7
+   2.1      System Settings locations   7
+   2.2      Menu Entry format     7
+   2.3      Examples   9
+
+3.    Window management with Station Desktop Organizer   10
+   3.1      An alternative way to mark windows     10
+
+4.    Adding Settings to Project Manager Settings Editors     14
+   4.1      Settings Metadata File Format     14
+
+5.    File Viewers in Project Manager   17
+   5.1      IPrjMgrFileViewer interface 17
+   5.2      Registering the Project Manager File Viewer add-in 18
+
+6.    Inter-application communication   19
+   6.1      Components provided by Station Manager 19
+   6.2      Components provided by applications    20
+
+7.    Embedding control panels    21
+   7.1      Problems displaying modal windows 22
+   7.2      Problems integrating with SDO     23
+   7.3      Handling Station Manager crashes  23
+
+8.    Supporting automatic shutdown and restart    26
+
+9.    Accessing the shared message log viewer      29
+
+10.   Interface and function reference  31
+   10.1     Interfaces supported by Station Manager      31
+      10.1.1      IStationMgr      31
+      10.1.2      IApplication     32
+      10.1.3      INamed     32
+      10.1.4      IStationMgrMainWin    32
+      10.1.5      IDropInSite      32
+      10.1.6      IMsgLogManager   33
+      10.1.7      ISingleMsgLog    33
+   10.2     Interfaces supported by applications   34
+      10.2.1      IApplication     34
+      10.2.2      INamed     35
+      10.2.3      IDropInPanel     35
+      10.2.4      IObjectWithSite  37
+      10.2.5      ILogOptions      37
+
+11.   Defining settings at installation time 39
+   11.1     C-callable functions in msettings_inst_helpers.h   39
+   11.2     RegRead.exe      41
+
+
+
+Overview
+
+
+Several 793 applications can be extended by layered products to include
+additional capability. This document describes these extensions and the
+interfaces required to implement them. The 793 applications that currently
+support layered product extensions are:
+    • Station Manager,
+    • Station Desktop Organizer,
+    • Project Manager, and
+    • Multi-Purpose TestWare.
+
+These features are summarized here, and detailed in subsequent chapters.
+
+1 Station Manager
+
+
+There are several levels at which applications can interact with Station
+Manager. To some extent, the interactions are independent; applications
+need not support all of them just to use one. Station Manager supports the
+following features:
+
+ • Layered products can add their own applications to the Station Manager
+   “Applications” menu so the user can launch them from those menus (See
+   Chapter 2).
+
+ • Applications can embed a control panel that appears in the main Station
+   Manager window (See Chapters 6 and 7).
+
+ • Applications can support automatic shutdown and restart when the user
+   closes and opens a station (See Chapters 6 and 8).
+
+ • Applications can display their message log in the same “log viewer” used
+   by Station Manager and other 793 applications (See Chapters 6 and 9).
+
+2 Station Desktop Organizer
+
+
+Statation Desktop Organizer supports the following features:
+
+ • Layered products can add their own applications to the Station Desktop
+   Organizer “Start Application” menu so the user can launch them from those
+   menus (See Chapter 2).
+
+ • Applications can allow Station Desktop Organizer to manage the visibility
+   of their windows (See Chapter 3).
+
+Each of these items is described in more detail in this document. We have
+discussed other forms of integration, but at the present time, this is all
+that is implemented in Station Manager.
+
+3 Project Manager
+
+
+Project Manager supports the following features:
+
+ • Layered products can add their own applications to the Project Manager
+   “Applications” menu so the user can launch them from those menus (See
+   Chapter 2). This also adds them to the toolbar.
+
+ • Layered products can add their own applications to the Project Manager
+   “Open with (” context menu that is displayed when right-clicking on a
+   file (See Chapter 2).
+
+ • Layered products can add their own settings to the Project Managers two
+   settings editors: Project Settings and System Settings (See Chapter 4).
+
+ • Layered products can add additional file viewers for displaying a summary
+   of a file in the bottom-right panel in Project Manager (See Chapter 5)
+
+4 Multi-purpose TestWare
+
+
+Multi-purpose TestWare supports layered products adding additional process
+types to the palette of available process types. This capability is
+documented in the separate document MultiPurpose Testware (MPT) Programming
+Guide, so it is not discussed further in this document.
+
+
+
+Extending the application menus
+
+
+The 793 system software supports extensible menus for launching
+applications in several places:
+
+ • Station Manager Application menu
+
+ • Station Desktop Organizer Application menu
+
+ • Project Manager Application menu and toolbar
+
+ • Project Manager “Open with” submenu in the context menu for files.
+
+Layered products can add entries to these menus, allowing the operator to
+launch their applications. The syntax for initializing the menus is
+generally the same in all cases, but where the information is placed in the
+system settings will determine where it shows up.
+
+1 System Settings locations
+
+
+Once you have your string, you need to add it to the system settings. There
+are two questions to answer:
+
+1. Is this a station-based application? That is, will it be launched on the
+   station whose app menu the user is accessing?
+
+2. Do you want the menu in Station Manager, Desktop Organizer, or both?
+
+The strings are added to the system settings as follows:
+
+|Menu    |App type    |Setting location (constant to use  |
+|        |            |from profdef2.h)                   |
+|stmgr   |Station-spec|STMGR_STATIONAPPSMENU_SUBSECTION   |
+|        |ific        |                                   |
+|stmgr   |Generic     |STMGR_GENERICAPPSMENU_SUBSECTION   |
+|sdo     |Station-spec|SDO_STATIONAPPSMENU_SUBSECTION     |
+|        |ific        |                                   |
+|sdo     |Generic     |SDO_GENERICAPPSMENU_SUBSECTION     |
+|Prjmgr  |Generic     |PRJMGR_GENERICAPPSMENU_SUBSECTION  |
+|Prjmgr  |File-specifi|PRJMGR_SECTION + “.xxx”            |
+|        |c           |                                   |
+
+
+It is important to put your menus in the correct place, since several
+decisions are affected by whether it is station or generic. For example, if
+no station is loaded in a specific instance of Station Manager, all station
+apps are disabled in that window's app menu but generic apps can still be
+launched.
+
+Chapter 11 describes how to write system settings from installation
+programs.
+
+2 Menu Entry format
+
+
+To add a menu entry, you need to add a string to the system settings. The
+format of the string is as follows:
+
+The menu string has five fields. The fields are separated by pipe ("|")
+characters. The fields are:
+
+1. A boolean expression that determines if this entry should appear on the
+   menu. It can be:
+   T - always true
+   F - always false
+   Exists("<filename>") - true if the filename between the quotes exists
+   RegExists("hiveName", "keyPathName","ValueName") – true if the specified
+   registry key and/or value exists (the valueName may be blank). This is
+   often used to determine if an application is installed (e.g.,
+   RegExists("HKCR","Applications\Excel.exe\Shell","") ).
+
+2. Text that appears in the menu. If it is preceded by "=", it is the name
+   of an application that can then be inserted into other formatted strings
+   if/when necessary. If it does not start with "=", the string is always
+   used literally.
+
+   If the string is of the form “{filepath}keyName”, then the this is
+   interpreted as a reference to an LNG file. It will strip any extension
+   from the path, and look for a file of the form “filepath_XX.lng”, where
+   XX is a two or three character language specifier. It will look in this
+   file for the keyName, and use the resulting value for the text for the
+   “application name”.
+
+3. Name (with path) of the file to launch when this menu is selected. This
+   can be an executable or a document of any type that Windows knows about
+   (including URLs).
+
+4. Command line for application. Can be empty.
+
+5. Default directory to use when executing the command.
+
+Before the strings are used, there are a few text substitutions:
+
+ • Any %E will be replaced with the path to the ntbin directory with no
+   trailing \.
+
+ • Any %B will be replaced with the current controller name.
+
+ • Any %P will be replaced with the path for the current project. If there
+   is no current project, this will be replaced with an empty string.
+
+ • Any %S will be replaced with the station configuration name (not
+   including the path). This is only available with station-specific menu
+   entries.
+
+ • Any %F will be replaced with the current file specification. This is only
+   available for PrjMgr file-specific menus.
+
+The names of the system settings entries do not matter (although they need
+to be unique, of course, to avoid overwriting another entry).
+
+Menu "hot keys" (the underlined letters) are possible by adding ampersands
+in the display string (field 2). However, it makes little sense to use this
+for desktop organizer menu entries since it is mostly mouse-driven.
+
+If the display string (field 2) is prefaced by a “=”, then the string will
+sometimes be inserted into a formatted string. Some examples of this:
+
+ • The menu "hint" in StMgr that appears on the status bar is usually a
+   string like
+      Start the '%1' application
+   where %1 is replaced with your app name.
+
+ • In desktop organizer, station apps are added to the menu as
+      %1 using "%2"
+   where %1 is the app name and %2 is the station name.
+
+Again, this type of formatting will only happen if your display string
+field starts with “=”. The format string will use the current local
+language regardless of the language used for the display string in the
+system settings file.
+
+3 Examples
+
+
+Here are some sample strings:
+
+Exists("%E\btw.exe")|=&Basic TestWare|%E\btw.exe|/St "%S"|%E
+Exists("%E\mpt.exe")|=MultiPurpose &TestWare|%E\mpt.exe|/Station "%S"|%E
+Exists("%E\stbd.exe")|=&Station Builder|%E\stbd.exe||%E
+T|MTS Home Page|http://www.mts.com||c:\
+
+Applications shipped with 793 system software usually set up the system
+settings entries in the installation program. These entries are used every
+time a user pops up the menus, so it's easy to experiment by editing the
+registry and immediately seeing the effect on the menu.
+
+Window management with Station Desktop Organizer
+
+
+The Station Desktop Organizer is targeted at systems running multiple
+stations on a single PC. Its main purpose is to help the user manage the
+windows associated with each station, hiding and showing them at the user’s
+request. Applications must follow a simple rule so SDO can identify and
+manage their windows: At least one top-level window in the application must
+have both the station name, with a space before and after, and the
+application name as part of its title.[1] As long as one top-level window
+in an application follows this rule, all other top-level windows owned by
+that application will be included regardless of their titles. Station
+Manager is a good example of this; only the main window includes the
+application and station names in the title, but all the windows are managed
+by SDO. Figure 1 illustrates the MPT editor window with a title compatible
+with SDO. It includes the application name (MPT) and the station name with
+spaces around it ( rsp4_test.cfg ).
+
+                                    [pic]
+
+           Figure 1. Window title formatted for SDO compatibility.
+
+The application name should be the translated name registered with and as
+returned by the station. Applications should query the station for their
+application name after they connect by calling RtStation::getAppName(),
+since the station might modify the name to make it unique. The station name
+can be retrieved by calling RtStation::parmName().
+
+1 An alternative way to mark windows
+
+
+Some applications create windows that users would like hidden along with
+the station, even though the application itself is not attached to a
+station. Trend and Fatigue Monitoring are two examples of this. Still other
+applications may want to use a different window title that does not meet
+the requirements for SDO. In these cases, SDO has another method for
+detecting windows that does not use the window title. SDO will look for
+certain properties on a window (these are properties set by SetProp() and
+read by GetProp() in the Win32 API).
+
+To use this method, an application should set two properties named
+“C7D2AB17-CCF8-11d2-89BB-00A0C98DBB19” and “C7D2AB18-CCF8-11d2-89BB-
+00A0C98DBB19” on each window that it wants SDO to recognize. The values of
+these two properties should be global atoms set to the station name and the
+application name, respectively. Applications must clean up the properties
+and atoms as they close the window to prevent resource leaks. Global atoms
+will not be cleaned up automatically when the application shuts down.
+
+Unlike the normal window detection algorithm, this will result in only the
+marked windows being managed by SDO; any other top-level windows in the
+application will be ignored. An application can mark some of its windows
+for one station, other windows for another station, and leave still others
+unmarked and unrecognized. Trend and Fatigue Monitoring do this, since one
+instance of these applications can potentially be related to several
+stations.
+
+Here is sample source code for functions to mark and unmark windows,
+written in C so they can be compiled into a DLL as a .c file:
+
+#define STRICT
+#include <windows.h>
+
+#define EXPORT __declspec(dllexport)
+
+/* The following defined constants are the names of the two properties used
+ * to store the station name and the application name, respectively. These
+ * values were generated by the "Create GUID" utility from Microsoft. This
+ * ensures they will be unique and will not conflict with other
+applications.
+ */
+#define STANAME_PROPNAME    "C7D2AB17-CCF8-11d2-89BB-00A0C98DBB19"
+#define APPNAME_PROPNAME    "C7D2AB18-CCF8-11d2-89BB-00A0C98DBB19"
+
+EXPORT void __stdcall UnmarkWindowForDesktopOrganizer(HWND hwnd);
+
+
+/* Mark a window so the desktop organizer will recognize and manage it
+ * along with the other windows belonging to the specified station.
+ */
+EXPORT void __stdcall MarkWindowForDesktopOrganizer(HWND hwnd,
+                                                    char* stationName,
+                                                    char* appName,
+                                                    VARIANT_BOOL* success)
+{
+    ATOM a;
+    BOOL b;
+
+    // Unmark the window just in case, to prevent leaking system resources
+    UnmarkWindowForDesktopOrganizer(hwnd);
+
+    // set an error if we exit early
+    *success = VARIANT_FALSE;
+
+    a = GlobalAddAtom(stationName);
+    if (a == 0) return;
+    b = SetProp(hwnd, STANAME_PROPNAME, (HANDLE)a);
+    if (!b) return;
+
+    a = GlobalAddAtom(appName);
+    if (a == 0) return;
+    b = SetProp(hwnd, APPNAME_PROPNAME, (HANDLE)a);
+    if (!b) return;
+
+    // everything's okay, return "success"
+    *success = VARIANT_TRUE;
+}
+
+
+/* Find the properties containing the station name and application name
+ * attached to the specified window. Remove the properties from the window
+ * and delete the reference to the atoms stored in the values.
+ */
+EXPORT void __stdcall UnmarkWindowForDesktopOrganizer(HWND hwnd)
+{
+    ATOM a;
+
+    a = (ATOM)RemoveProp(hwnd, STANAME_PROPNAME);
+    if (a)
+        GlobalDeleteAtom(a);
+
+    a = (ATOM)RemoveProp(hwnd, APPNAME_PROPNAME);
+    if (a)
+        GlobalDeleteAtom(a);
+}
+
+Here is the source for the marking functions in Visual Basic, written so
+they can be included in a project as a module (.bas file):
+
+Option Explicit
+
+Declare Function SetProp Lib "user32" Alias "SetPropA" (ByVal hWnd As Long,
+_
+                         ByVal lpString As String, ByVal hData As Long) As
+Long
+Declare Function RemoveProp Lib "user32" Alias "RemovePropA" _
+                         (ByVal hWnd As Long, ByVal lpString As String) As
+Long
+Declare Function GlobalAddAtom Lib "kernel32" Alias "GlobalAddAtomA" _
+                         (ByVal lpString As String) As Integer
+Declare Function GlobalDeleteAtom Lib "kernel32" _
+                         (ByVal nAtom As Integer) As Integer
+
+' The following defined constants are the names of the two properties used
+' to store the station name and the application name, respectively. These
+' values were generated by the "Create GUID" utility from Microsoft. This
+' ensures they will be unique and will not conflict with other
+applications.
+' These cannot be changed unless the code in SDO is also changed!
+Const STANAME_PROPNAME = "C7D2AB17-CCF8-11d2-89BB-00A0C98DBB19"
+Const APPNAME_PROPNAME = "C7D2AB18-CCF8-11d2-89BB-00A0C98DBB19"
+
+
+' This function creates some global atoms to hold a station name and
+' application name. It then sets two properties for the specified window
+' to the newly created atoms.
+Public Function MarkWindowForDesktopOrganizer(hWnd As Long, _
+                 stationName As String, appName As String) As Boolean
+
+    Dim a As Integer        ' holds the atoms
+    Dim bResult As Long     ' holds the "BOOL" result from SetProp
+                            ' (a "C" BOOL, not VB Boolean)
+
+    ' If an application marks an already-marked window without
+    ' first unmarking it, some global atoms are left allocated
+    ' forever. So...let's unmark it just in case.
+    UnmarkWindowForDesktopOrganizer hWnd
+
+    ' Set our exit code for failure in case we exit early due to an error
+    MarkWindowForDesktopOrganizer = False
+
+    ' Create the atom for the station name
+    a = GlobalAddAtom(stationName)
+    If a = 0 Then Exit Function
+
+    ' Set the window property to hold the station name atom
+    bResult = SetProp(hWnd, STANAME_PROPNAME, a)
+    If bResult = 0 Then Exit Function
+
+    ' Create the atom for the application name
+    a = GlobalAddAtom(appName)
+    If a = 0 Then Exit Function
+
+    ' Set the window property to hold the app name atom
+    bResult = SetProp(hWnd, APPNAME_PROPNAME, a)
+    If bResult = 0 Then Exit Function
+
+    ' Everything's okay; indicate "success"!
+    MarkWindowForDesktopOrganizer = True
+
+End Function
+
+
+' Find the properties containing the station name and application name
+' attached to the specified window. Remove the properties from the window
+' and delete the reference to the atoms stored in the values.
+Public Sub UnmarkWindowForDesktopOrganizer(hWnd As Long)
+
+    Dim a As Integer        ' holds the atoms
+
+    ' Remove the property from the window; if it exists, the current
+    ' property value is returned.
+    a = RemoveProp(hWnd, STANAME_PROPNAME)
+    ' Check the return value to see if it existed; if so, delete the atom
+    If a <> 0 Then
+        GlobalDeleteAtom a
+    End If
+
+    ' Remove the property from the window; if it exists, the current
+    ' property value is returned.
+    a = RemoveProp(hWnd, APPNAME_PROPNAME)
+    ' Check the return value to see if it existed; if so, delete the atom
+    If a <> 0 Then
+        GlobalDeleteAtom a
+    End If
+
+End Sub
+
+Adding Settings to Project Manager Settings Editors
+
+
+                                    [pic]
+
+The Project Settings Editor and the System Settings Editor within Project
+Manager are extensible. They driven by a “metadata” file that specifies
+what settings are editable, and the other information that is associated
+with each setting. The metadata files are 793ProjectOptions.xml and
+793SystemOptions.xml respectively.
+
+Project Manager accesses these metadata files through two system settings
+groups:
+
+|Editor          |Setting location (constant to use   |
+|                |from profdef2.h)                    |
+|Project Settings|PRJMGR_PROJECT_METADATA_SUBSECTION  |
+|Editor          |                                    |
+|System Settings |PRJMGR_SYSTEM_METADATA_SUBSECTION   |
+|Editor          |                                    |
+
+
+The metadata files mentioned above are specified in these groups.
+
+Layered products may add additional metadata files to these settings
+groups. They will then be loaded when the respective settings editor is
+displayed.
+
+Chapter 11 describes how to write system settings from installation
+programs.
+
+1 Settings Metadata File Format
+
+
+These files are xml files, so they conform to standard xml syntax. The
+basic structure of a metadata file is something like:
+
+
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<m793_Prof>
+   <GRP name="..." label="..."  >
+      <KEY val="..." type="..." name="..." label="..." >
+         <OPT TYPE="..." ... />
+         <OPT TYPE="..." ... />
+         ...
+      </KEY>
+      <KEY val="..." type="..." name="..." label="..." >
+         <OPT TYPE="..." ... />
+         <OPT TYPE="..." ... />
+         ...
+      </KEY>
+      ...
+   </GRP>
+   ...
+</m793_Prof>
+
+The GRP, KEY and OPT elements each support a variety of other XML
+attributes (in addition to what is shown above, which are summarized below.
+
+LABEL attribute — This attribute applies in several places, it indicates a
+string that will appear in the user interface that is natural language
+specific. The value of the LABEL attribute is a key that is looked up in
+the LNG file corresponding to the current natural language. For a metadata
+file named abcdef.xml, the settings editor expects to find a file named
+abcdef_XX.xml, where XX is the two or three character abbreviation for the
+current language.
+
+The key string must not contain white-space.
+
+LIC attribute (GRP or KEY) — This attribute causes a GRP or KEY to only be
+included into the editor if a particular license or other installation
+option is enabled. The value of the attribute references a setting to to
+examine. This setting is typically in the 793 registry context or in the
+system context. The determination of whether or not to include the group or
+setting in the editor follows this algorithm,
+
+   1. If the setting is one which is known to the ::validateLicense()
+      function (defined in License.h), then use that return value to
+      determine whether or not to include it.
+
+   2. Else if specified setting doesn’t exist, or it exists and has one of
+      these values: "", "No", "False", "Disable", "Disabled" then exclude it
+      from the editor.
+
+   3. Else include it in the editor.
+
+KEY TYPE attribute — The type attribute on a KEY can be one of the
+following types. The KEY TYPE determines the type of data that the editor
+expects within the setting being edited. Each different KEY type has its
+own list of available OPT types.
+
+
+|Opt     |Applies to Key    |Description                            |
+|Types   |Types             |                                       |
+|DESC    |all               |Provides the long textual description  |
+|        |                  |that appears in the editor.            |
+|DEFAULT |all               |Provides a default value in the event  |
+|        |                  |that the setting doesn’t currently     |
+|        |                  |appear in the settings file.           |
+|MIN     |REAL, INT,        |Provides minimum value for numeric     |
+|        |MULTIINT,         |types.                                 |
+|        |MULTIREAL         |                                       |
+|MAX     |REAL, INT,        |Provides maximum value for numeric     |
+|        |MULTIINT,         |types.                                 |
+|        |MULTIREAL         |                                       |
+|OPTION  |STRINGENUM        |For enumerated values, this specifies  |
+|        |                  |one of the enumerations. There needs to|
+|        |                  |be one OPTION entry for each possible  |
+|        |                  |value of the enumeration.              |
+
+
+File Viewers in Project Manager
+
+
+The bottom-right panel in Project Manager is intended to display
+information about the currently-selected file or folder. The program itself
+contains logic to display files it determines are ASCII or UNICODE text. In
+addition, the program supports an in-process COM interface allowing other
+components to display file information. Any number of file viewer add-ins
+may be defined, and a file-viewer add-in may handle several different types
+of files and/or folders.
+
+When the operator selects a file or folder, Project Manager queries each
+available file-viewer until it finds one willing to accept the file. If
+none of the file-viewers accept the file, then the standard ASCII/UNICODE
+viewer is invoked.
+
+1 IPrjMgrFileViewer interface
+
+
+A Project Manager File Viewer add-in is a DLL that implements the COM
+IPrjMgrFileViewer interface, as shown below. This interface contains one
+method that takes parent window and a file specification, and returns a
+window handle or a text string.
+
+IDL declaration of IPrjMgrFileViewer:
+[
+    object, uuid(10077124-048A-4412-B8F1-E7EA342608B5),
+    helpstring("IPrjMgrFileViewer Interface"),
+    pointer_default(unique)
+]
+interface IPrjMgrFileViewer : IUnknown
+{
+    HRESULT DisplayFile([in] HWND hWndParent, [in] BSTR filePath,
+                        [out] HWND *phWndWindow, [out] BSTR *pRichText);
+};
+
+Every time a file or folder is selected by the operator, Project Manager
+call DisplayFile on each registered file viewer until it finds one that
+returns S_OK. A call to DisplayFile can react in one of three ways:
+
+   1. Return S_FALSE — This file viewer is not interested in the specified
+      file or folder. The output parameters are ignored.
+
+   2. Return S_OK, and a non-null window handle through phWndWindow — The
+      handle must reference a window that the add-in has created and
+      populated with the appropriate information about the file. The add-in
+      should keep track of this window, and use it on subsequent calls to
+      DisplayFile. Project Manager will only show, hide and resize this
+      window. It will not remember this handle once a different file is
+      selected.
+
+      The window should be created as a child of hWndParent.  It will only
+      be deleted as a side-effect or the main Project Manager being closed.
+      The variable hWndParent will always be the same.
+
+   3. Return S_OK, a null window handle, and a BSTR through pRichText —
+      Project Manager will display the text in its own window in the lower-
+      right panel.
+
+The third option can be used either to display an error message, or to
+display information about the file. It is preferred to display errors in
+this manner, rather than using popup message boxes.
+
+The add-in is free to return the same or different window on subsequent
+calls to DisplayFile. It is free to cache old information, or reparse the
+files on every call.
+
+It is typical to decide whether or not to accept a file based on its
+extension, but it may react to any file or folder that it chooses.
+
+2 Registering the Project Manager File Viewer add-in
+
+
+The COM object must registered, just as all COM objects are. This is
+usually accomplished by calling regsvr32.exe and specifying the DLL
+containing the objects.
+
+In addition, the file viewer add-in must be added to a 793 system setting
+so that Project Manager knows about it. The macro
+PRJMGR_FILE_VIEWERS_SUBSECTION references a section within the system
+settings that lists the known Project Manager File Viewers. An entry must
+be added to this group that specifies the ProgID or the GUID of this COM
+object.
+
+The names of the entries only used to determine the order the viewers are
+called. The list is sorted by these names before it is used. At the time of
+this writing, the registered file viewers were:
+
+
+|Name       |Value                              |
+|5-CALIB    |PrjMgrAddIn.ScfFileViewer          |
+|5-CONFIG   |PrjMgrAddIn.CfgFileViewer          |
+
+
+By prefixing the name with a smaller digit, add-ins can be made to be
+called before these are (thus taking precedence).
+
+Chapter 11 describes how to write system settings from installation
+programs.
+
+
+
+Inter-application communication
+
+
+Most of the following material is based on the idea that applications
+running on a 793 controller can communicate directly with one another,
+without involving the controller. This communication uses Microsoft’s COM
+standard. The 793 system software supports a set of COM interfaces that are
+implemented by several of the applications. More details about these
+interfaces are explained in other sections of this document.
+
+Applications need a “known location” from which they can establish the COM
+communication link with Station Manager or another application. We use the
+controller as this “known location.” The RT interface was extended with
+functions to store a COM interface pointer for the current application and
+a way to fetch a COM interface pointer for other applications. In the C++
+RT interface, an application manages its own COM interface pointer using
+these functions:
+
+void storeAppInterface(const IID& iid, IUnknown* pUnk, MStatus* s=0);
+void clearAppInterface(MStatus* s=0);
+void getAppInterface(const Text* appName, const IID& iid,
+                     void** ppv, MStatus* s=0) const;
+
+These are optional; an application is not required to support a COM
+interface. The standard interface used by most 793 applications is
+IApplication. When an application stores its interface with
+storeAppInterface(), a marshaled copy of the interface is stored in the
+controller as part of the station’s data. It will be released when the
+application destroys its connection to the station or calls
+clearAppInterface(). This marshaled copy of the interface holds a reference
+on the application object, so the application must destroy its connection
+to the station or call clearAppInterface() before destroying its
+application object. By calling getAppInterface(), any application can get a
+pointer to another application’s app object.[2]
+
+An application accesses Station Manager’s COM interface by calling:
+
+void getStmgrInterface(const IID& iid, void** ppv, MStatus* s=0) const;
+
+Usually an application starts by requesting the IStationMgr interface.
+
+The functions to store and retrieve application interfaces are part of the
+RtStation class, which is found in rstation.h. The COM interfaces are
+defined in appcomm.h. C++ applications will most likely  need to include
+appcomm_i.c and ocom_util_i.c in the project. For environments that need
+type libraries (such as Visual Basic), the COM interfaces are defined in
+appcomm.tlb.
+
+1 Components provided by Station Manager
+
+
+The component diagrams in Figure 2 (using the traditional COM “popsicle”
+notation) illustrate the components provided by Station Manager. Using
+these components is described in more detail throughout this document.
+
+                                    [pic]
+
+                Figure 2. COM Components in Station Manager.
+
+2 Components provided by applications
+
+
+The component diagrams in Figure 3 illustrate the components provided by
+applications. The use of these components is described in more detail
+throughout this document.
+
+                                    [pic]
+
+                  Figure 3. COM Components in applications.
+
+Embedding control panels
+
+
+Station Manager allows applications to display a control panel inside the
+Station Manager main window. Figure 4 shows how an embedded control panel
+appears in the Station Manager window. The application provides an icon
+that is displayed on the left edge, along with title text for the panel.
+Conceptually an embedded control panel represents an application that the
+user “runs” by hitting a run button on the pod or on the screen.
+Internally, this means the application must register itself as a controlApp
+(see the programming documentation for RtStation::find()). From the list of
+all applications of type controlApp, one of them is always the active
+controlling application. This is the application to which all run/stop/hold
+button events are routed. The controlling application is always visible in
+Station Manager. (If it does not have an embedded panel, then an empty
+panel is displayed rather than some other app’s panel.) When the station
+test state is anything other than “stopped,” the controlling application
+cannot be changed.
+
+                                    [pic]
+
+         Figure 4. Station Manager displaying Basic TestWare control
+                                   panel.
+
+An application connects with Station Manager and adds its control panel to
+the list. It does this by giving Station Manager an interface pointer to
+the application’s embedded panel (which is a COM component hosted inside
+the application). Through this interface pointer, Station Manager is able
+to get the information it needs to display the application’s control panel
+as one of its child windows. The steps to accomplish this are:
+
+1. The application must get a pointer to Station Manager’s IStationMgr
+   interface using RtStation::getStmgrInterface().
+
+2. The application should query whether it is possible to have Station
+   Manager display the application’s control panel. It may not be possible
+   if Station Manager is running on another computer in a PC per station
+   environment. An application uses IStationMgr::AreGUIExtensionsAvailable()
+   to detect whether Station Manager is able to display the application’s
+   control panel.
+
+3. The application needs to traverse the Station Manager “object hierarchy”
+   by a couple of levels to get to the control panel site. Do this using
+   IStationMgr::get_MainWindow() and
+   IStationMgrMainWin::get_ControlPanelSite(). After calling these
+   functions, the application will have a pointer to an IDropInSite
+   interface.
+
+4. The application calls IDropInSite::AddPanel() to embed its control
+   panel.
+
+An application detaches its control panel by releasing the IUnknown
+interface returned by IDropInSite::AddPanel(). Applications can dynamically
+embed and detach their control panels repeatedly. When the control panel is
+embedded, the window style is changed to remove borders, menus, and other
+non-child attributes. When the control panel is detached, the previous
+window styles are restored.
+
+Embedded control panels have properties that are used by Station Manager
+when displaying the panel. Some of the properties are used internally (for
+example, the window handle) while others are visible to the user (for
+example, the icon bitmap). Station Manager reads these properties via the
+embedded panel’s IDropInPanel interface. See the detailed documentation for
+the IDropInPanel interface in §10.2.3, IDropInPanel, for more information
+on the required properties.
+
+Whenever an embedded application changes a “visible” property, it should
+notify Station Manager by calling IDropInSite::RecalcDisplay(). This forces
+Station Manager to refresh its local copies of the panel’s properties and
+update the display accordingly.
+
+                                    Note:
+
+      In the current 793.00 release, RecalcDisplay() only updates the panel
+      size by calling IDropInPanel::GetMinSize() and the run/stop/hold
+      button enabled states by calling IDropInPanel::get_CmdsSupported(). No
+      other properties are updated. In the future, it may also be possible
+      to update other properties such as the title or icon.
+
+Whenever Station Manager embeds or detaches a control panel, it notifies
+the application of the progress by calling
+IDropInPanel::OnConnectionProgress(). An application may want to initialize
+internal bookkeeping when it receives these notifications. See the
+following sections for some examples of this.
+
+1 Problems displaying modal windows
+
+
+In our 793 software, when an application displays a modal window, it should
+disable input to all other windows in the application. This is normally
+accomplished by logic inside the Allegris class library that disables all
+top-level windows whenever a modal window is displayed. This algorithm
+fails when an application’s control panel is embedded in Station Manager’s
+window:
+
+1. The control panel is no longer a top-level window—it is now a child
+   window of Station Manager—so it is not disabled.
+
+2. The control panel’s parent top-level window does not belong to the
+   application, so the parent will not be disabled either.
+
+The result is that the embedded control panel will remain enabled when it
+should be disabled.
+
+The solution we devised for 793 applications was to create a hidden top-
+level window that “forwards” its enabled state to the control panel. Since
+it is a top-level window, it is enabled and disabled as expected when modal
+windows are open. The hidden window is created in the
+IDropInPanel::OnConnectionProgress(postConnect, …) event. It is destroyed
+in the IDropInPanel::OnConnectionProgress(preDisconnect, …) event. The
+class EmbeddedPanelMirrorWindow handles this “forwarding.” It can be found
+in EmbeddedMirrorWin.h.
+
+The following sample code from Basic TestWare demonstrates this solution.
+For information about the EmbeddedPanelMirrorWindow class, please see the
+header file.
+
+#include <embeddedmirrorwin.h>
+
+/// ... other code ...
+
+STDMETHODIMP CBasicTestWarePanel::OnConnectionProgress(enum ConnectOp what,
+                                                       HWND hostwin)
+{
+   switch (what) {
+   case postConnect:
+      {
+      topLevelMirror_ = new EmbeddedPanelMirrorWindow(cvwin_->hwnd());
+      CBasicTestWareApp* theApp = CBasicTestWareApp::theAppObj();
+      RtStation* stn = theApp->GetCurrentStation();
+      topLevelMirror_->setApplicationInfo(stn->parmName(), stn-
+>getAppName());
+      return S_OK;
+      }
+
+   case preDisconnect:
+      delete topLevelMirror_;
+      topLevelMirror_ = 0;
+      return S_OK;
+
+   default:
+      break;
+   }
+
+   return S_FALSE;
+}
+
+2 Problems integrating with SDO
+
+
+As described in §3, Window management with Station Desktop Organizer, the
+Station Desktop Organizer identifies windows belonging to each station by
+examining the titles of top-level windows. As long as one top-level window
+in an application has the proper title, all the windows in that application
+are associated with the proper station. In some cases, the window with the
+proper title is now an embedded control panel, so this algorithm fails. It
+is no longer a top-level window and SDO never finds it. The result is that
+various pop-up windows such as the Test Setup window in Basic TestWare are
+not recognized by SDO as part of a station.
+
+The solution we used in the 793 applications was to create a hidden top-
+level window with the proper title. SDO finds this window and assigns all
+other windows in the application to the correct station. The hidden window
+is created in the IDropInPanel::OnConnectionProgress(postConnect, …) event.
+It is destroyed in the IDropInPanel::OnConnectionProgress(preDisconnect, …)
+event. The class EmbeddedPanelMirrorWindow is the hidden titled window. It
+can be found in EmbeddedMirrorWin.h.
+
+3 Handling Station Manager crashes
+
+
+                                    Note:
+
+      This section is very dependent on the internal implementation of the
+      793 applications. You may find it easier to understand some of the
+      details after reading other sections of this document about the
+      embedding protocol and perhaps after starting the implementation of an
+      embedded control panel.
+
+If Station Manager crashes when an application is running with an embedded
+panel, it can be tricky for the application to clean up properly. The first
+problem is, how do applications detect when Station Manager crashes? The
+only reliable method we have found that does not involve polling is to
+watch for the WM_NCDESTROY message coming to the embedded window. This is
+the only message we ever observed coming to an embedded panel when a crash
+occurred.
+
+The second problem is, once your application detects the crash, how can it
+clean up reliably? The embedded window is gone, because Station Manager was
+the owner, even though the application still has a handle for it. There are
+potentially a few dangling references to COM objects in Station Manager.
+Furthermore, COM references can cause crashes at application shutdown if
+not cleaned up properly. The cleanup sequence on which we finally settled
+was:
+
+1. Reset the local window handle to 0 since it is no longer valid.
+
+2. Call SetSite(0) on the embedded panel since the site no longer exists.
+   This seems to work around a cleanup issue in the stock ATL implementation
+   of IObjectWithSite.
+
+3. Force the embedded panel to clean up by calling
+   IDropInPanel::Disconnect().
+
+4. Clean up the application, being careful not to make any calls back into
+   the embedding site (including RecalcDisplay()).
+
+The following code example demonstrates this basic organization and shows
+how Basic TestWare reacts to a Station Manager crash. Note that there is
+some Allegris-specific logic that “fakes” a WM_DESTROY message to the
+destroyed window. In this code, the BTMainView object has a member variable
+named comobj_ that is the embedded panel:
+
+long  BTMainView::winDispatch(VEvent& ev)
+{
+   // Watch for WM_NCDESTROY. Ordinarily Allegris has detached our window
+   // before this event arrives, so we never see it. But if StMgr crashes
+   // while we are running embedded, then WM_NCDESTROY is the one and only
+   // event we receive to tell us that our window is going away.
+   if (ev.msg == WM_NCDESTROY) {
+
+      // save the window handle and put a 0 back in; if anyone uses it
+      // during cleanup, the old value is not really valid any more
+      HWND hwndSaved = hWnd;
+      hWnd = 0; // this window isn't really valid any more
+
+      // tell the user what happened
+      MStatus s(IDS_STMGR_CLOSED_UNEXPECTEDLY, MStatus::kFatal,
+COM_STR_HMOD);
+      s << Text("Basic TestWare", IDS_BTW_NAME);
+      s.display();
+
+      // for some reason, we have to force the embedded panel to disconnect
+      // from the site now; if we don't, it crashes later when cleaning up
+      // the embedded object
+      comobj_.SetSite(0);
+
+      // disconnect the com stuff for the embedded panel; since stmgr is
+gone,
+      // we cannnot rely on it to release its reference back to comobj_
+      comobj_.Disconnect();
+      CoDisconnectObject(comobj_.GetUnknown(), 0);
+
+      // force the system to close
+      bool didQuit = forceClose();
+
+      // restore the window handle and tell Allegris it has gone away by
+      // faking a WM_DESTROY; otherwise we get an assertion in the notifier
+      hWnd = hwndSaved;
+      SendMessage(hWnd, WM_DESTROY, 0, 0);
+
+      // if something went wrong in forceClose, we will make sure we quit
+      if (!didQuit)
+         ExitProcess(1);
+   }
+
+   return  0;
+}
+
+Supporting automatic shutdown and restart
+
+
+When a station configuration is closing, Station Manager follows a protocol
+to ask running applications to shut down automatically. The list of running
+applications is then saved in the configuration file. These applications
+are restarted when the configuration is opened again. Applications can
+choose whether they want to support this protocol. If they do not, they
+will effectively block the shutdown and prevent the station from closing
+until the user manually shuts down the uncooperative application.
+
+To support automatic shutdown, an application must first implement an “app
+object” that supports the IApplication interface. A reference to this
+object must be stored in the controller using
+RtStation::storeAppInterface(). After this, the protocol is in place and
+the application need do nothing more until Station Manager calls
+IApplication::Quit(). Details about the Quit() function are found in
+§10.2.1, IApplication.
+
+Applications can query the user if necessary from inside the Quit()
+function. For example, an application may need to ask if the user wants to
+save any changes made to the test before exiting.
+
+The Quit() function returns a command line that Station Manager uses to
+restart the application when the station is reloaded. We suggest that
+applications restore as much of their state as possible via this command
+line. This includes open windows, window positions, open data files, etc.
+
+The trickiest part about implementing Quit() is getting the cleanup order
+right. This is because COM uses reference counts on objects, and the
+reference counts must be respected (i.e., an application should never
+delete a COM object while its reference count is non-zero). Consider what
+happens when Station Manager shuts down an application:
+
+|Station Manager                   |Application                       |
+|1. User attempts to close Station |                                  |
+|Manager.                          |                                  |
+|2. Station Manager sees that an   |                                  |
+|application is running. It gets   |                                  |
+|the app interface by calling      |                                  |
+|RtStation::getAppInterface().     |                                  |
+|Station Manager now holds a       |                                  |
+|reference to the application’s    |                                  |
+|“app object.”                     |                                  |
+|3. Station Manager calls Quit().  |                                  |
+|                                  |4. The application executes its   |
+|                                  |Quit() function. It can do most of|
+|                                  |its shutdown chores, but it cannot|
+|                                  |go away completely, because       |
+|                                  |Station Manager still holds a     |
+|                                  |reference to it!                  |
+|5. Station Manager releases its   |                                  |
+|reference on the app object.      |                                  |
+|                                  |6. NOW the application can go away|
+|                                  |completely.                       |
+
+
+The real situation is more complicated because of the other reference-
+counted objects that are involved, namely the embedded panels and message
+logs.
+
+Station Manager is coded to release the application’s interface as quickly
+as possible after calling the Quit() function. The logic in Manager tries
+to tolerate as many variations as possible on the application’s behavior,
+but the application still needs to be careful to prevent a hang. Here are
+some things that can go wrong and some possible causes:
+
+|Problem                           |Possible Cause(s)                 |
+|Station Manager hangs in Quit()   |The application shut down         |
+|function.                         |completely and never returned from|
+|                                  |Quit().                           |
+|Station Manager calls Quit()      |The application returned from     |
+|successfully but then hangs trying|Quit() but then exited            |
+|to release the application’s app  |immediately, so it is not there to|
+|object.                           |process the call to Release().    |
+|                                  |The application returned from     |
+|                                  |Quit() and is busy doing          |
+|                                  |something, but it is not servicing|
+|                                  |the Windows message queue. In most|
+|                                  |cases, an application must service|
+|                                  |the message queue for COM         |
+|                                  |functions to be processed.        |
+|The application is still running, |The application is not servicing  |
+|but the app object’s reference    |the Windows message queue after   |
+|count never goes to zero.         |Quit() returns.                   |
+|                                  |The application forgot to clean up|
+|                                  |the reference stored on the       |
+|                                  |controller by calling             |
+|                                  |RtStation::clearAppInterface().   |
+|Everything seems to work okay, but|Most likely one of the            |
+|Station Manager complains about a |applications is not cleaning up a |
+|non-zero module lock count when it|reference somewhere before it     |
+|shuts down.                       |shuts down. For example, maybe it |
+|                                  |called                            |
+|                                  |RtStation::getStmgrInterface() but|
+|                                  |never released the returned       |
+|                                  |interface.                        |
+
+
+In the 793 applications such as Basic TestWare and MultiPurpose TestWare,
+the cleanup code is carefully structured to avoid these problems. In BTW,
+the Quit() function leaves certain parts of the cleanup—in particular, the
+embedded panel—for the cvmain()[3] function. When this cleanup occurs in
+cvmain() (after Quit() is finished), it allows Station Manager to release
+its reference to BTW’s app object.
+
+In MPT, the Quit() function cleans up pretty much everything, including the
+embedded panel, leading to the possibility that the app object reference
+will be left dangling due to not servicing the message queue. So, MPT
+executes the following loop before exiting. This is the spot where Station
+Manager gets a chance to release its reference to the MPT app object:[4]
+
+// if there are any straggler object references, give the
+// clients one last chance to release them
+DWORD waited = 0;
+const DWORD timeout = 8000;   // wait for roughly eight seconds for clients
+to quit
+const DWORD incr = 100;       // pause for one/tenth-second increments
+while (_Module.GetLockCount() != 0 && waited <= timeout) {
+   MSG msg;
+   while (PeekMessage(&msg,0,0,0,PM_REMOVE)) {
+      TranslateMessage(&msg);
+      DispatchMessage(&msg);
+   }
+   Sleep(incr);
+   waited += incr;
+}
+
+In most of our 793 applications, we also add a diagnostic shortly before
+calling CoUninitialize():
+
+// warn the user if clients are still attached
+if (_Module.GetLockCount() != 0)
+   MessageBox(0, "Warning -- module lock count is not zero", __FILE__,
+              MB_OK|MB_ICONWARNING);
+
+This sample code is specific to our applications and their internal
+implementation, including the use of Microsoft’s ATL class library. Each
+application will need to address these issues in their own way.
+
+Accessing the shared message log viewer
+
+
+If an application wants to display its own message log based on the station
+log functions (RtLog, RtLogStream, etc.), we recommend that the log be
+added to the shared log display maintained by Station Manager. This gives
+the user a single convenient place to go for viewing and manipulating logs
+for all applications. Figure 5 shows the shared log display with several
+applications running.
+
+                                    [pic]
+
+              Figure 5. Shared log display in Station Manager.
+
+Like the other integration features, an application must implement an “app
+object” that supports the IApplication interface. The steps to add a log to
+the shared log display are:
+
+1. The application must get a pointer to Station Manager’s IStationMgr
+   interface using RtStation::getStmgrInterface().
+
+2. The application should get a pointer to an IMsgLogManager interface by
+   calling IStationMgr::get_MsgLogManager().
+
+3. The application uses IMsgLogManager::SetupNewLog() to add a log to the
+   shared log display.
+
+An application removes its message log from the shared log display by
+releasing the ISingleMsgLog interface returned by
+IMsgLogManager::SetupNewLog(). Note that removing the display also closes
+the log file and quits logging new entries into it. The ISingleMsgLog
+interface is also used to control certain aspects of the log display while
+it is open. If any of the log options have changed, the application should
+call ISingleMsgLog::Update(). More information on the available functions
+can be found in §10.1.7, ISingleMsgLog.
+
+Station Manager will query and set log options for this application using
+the ILogOptions interface provided by the application. By convention, the
+shared log display will manage the visual properties of the log
+(DisplayDateTime, DisplaySeverity, and DisplaySource) and each application
+will manage the filtering and storage properties (AutoArchiveDelete,
+AutoArchiveDays, SourceFilter, and MinimumSeverityLevel). 793 applications
+maintain their own dialog box for the filtering and storage properties
+using the basic design shown in Figure 6. The utils library contains the
+class EventLogOptions which implements this page. Applications are free to
+implement their own version of this dialog.
+
+                                    [pic]
+
+              Figure 6. Application settings for message logs.
+
+For applications that use the old message log classes in the utils library,
+there are “wrapper” classes available that map the old C++ classes to the
+new COM interfaces. The main wrapper class is called SMgrMessLogLink. To
+use this class, the application provides a SMgrEventLogOptions object along
+with some other information. The rest of the details of communicating with
+Station Manager are handled internally by SMgrMessLogLink. The application
+can display an editor window for the SMgrEventLogOptions with the
+EventLogOptions class.
+
+Interface and function reference
+
+
+1 Interfaces supported by Station Manager
+
+
+1 IStationMgr
+
+
+The main interface supported by Station Manager is IStationMgr. This
+interface is accessible to any application through the RtStation object.
+
+IDL declaration of IStationMgr:
+[ object, uuid(52FD9965-3581-11d3-8A19-00A0C98DBB19) ]
+interface IStationMgr : IUnknown
+{
+    [propget] HRESULT MainWindow([out, retval] IStationMgrMainWin** panel);
+    [propget] HRESULT ConfigurationName([out, retval] INamed** nm);
+    HRESULT AreGUIExtensionsAvailable([in] BSTR machineID,
+                             [out, retval] VARIANT_BOOL* okayToDoGUIStuff);
+};
+
+The MainWindow property returns the main window of Station Manager. This is
+where the application extensions, such as embedded control panels, are
+hosted.
+
+The ConfigurationName property returns the name of the configuration
+currently loaded in this copy of Station Manager. If no configuration is
+loaded, an empty string is returned. The caller is responsible for
+releasing the INamed interface when it is finished with it.
+
+The AreGUIExtensionsAvailable() function detects whether this copy of
+Station Manager is able to host extensions for the client. This is mainly
+dependent on whether Station Manager and the client application are running
+on the same computer (most user interface extensions will not operate
+across the network). The first parameter is a string identifier for the
+client’s computer. Two formats are currently supported:
+
+  mutex:named-mutex    The string starts with the characters mutex:. The
+  rest of the string is the name of a Win32 mutex created by the client
+  using CreateMutex(). The name should be unique to this instance of the
+  application. The client should open the mutex with security attributes
+  that grant Station Manager access. The mutex only needs to exist during
+  the function call. Station Manager will use OpenMutex() to determine if
+  the client is running on the same computer. In Windows 2000, the mutex
+  should be created in the local session namespace (which is the default)
+  rather than the global namespace. The following code example from Basic
+  TestWare demonstrates how to use this format:
+
+   // get a pointer to the station manager application object
+   CComPtr<IStationMgr> pMgr;
+   stn->getStmgrInterface(IID_IStationMgr,
+                          reinterpret_cast<void**>(&pMgr));
+
+   // figure out if we can do the embedded GUI stuff
+   CComBSTR mutexName(stn->getAppName().getwcs());
+   CComBSTR machineID(L"mutex:");
+   machineID.AppendBSTR(mutexName);
+   VARIANT_BOOL vb;
+   HANDLE hMutex = CreateMutexW(0, TRUE, mutexName);
+   hr = pMgr->AreGUIExtensionsAvailable(machineID, &vb);
+   CloseHandle(hMutex);
+   if (FAILED(hr)) {
+      STS_SET(stat, MStatus(hr,NT_STR_HMOD));
+      return;
+   }
+   if (vb == VARIANT_FALSE) {
+      STS_SET(stat, MStatus(IDS_CANNOTEMBED_IN_STMGR, COM_STR_HMOD) <<
+                     Text(IDS_BTW_NAME) );
+      return;
+   }
+
+  host:hostname  The string starts with the characters host:. The rest of
+  the string is the hostname of the client’s computer. This will be
+  compared with the hostname of Station Manager’s computer, using the
+  result of gethostname() for the comparison. The comparison is not case-
+  sensitive.
+
+Neither format is preferred over the other; applications are free to use
+whichever is more convenient.
+
+The second parameter returns the flag indicating whether it is okay to make
+an embedded panel. If this flag returns VARIANT_FALSE, applications will
+not be able to embed their control panels.
+
+Client applications should call AreGUIExtensionsAvailable() to verify that
+extensions will work before proceeding with any extensions.
+
+2 IApplication
+
+
+This interface is implemented by all applications connected to a station.
+Since Station Manager is itself a station application, it will also
+implement this interface. For more details about IApplication, see §10.2.1,
+IApplication.
+
+3 INamed
+
+
+This interface is implemented by Station Manager just as other applications
+do. It will return the application name (not the configuration or parameter
+set name). This interface is declared in the 793.00 COM API and used here.
+For more details about INamed, see §10.2.2, INamed.
+
+4 IStationMgrMainWin
+
+
+The main window object in Station Manager supports an interface whose main
+purpose is to expose the various components in the window that support
+functions of some type for applications:
+
+IDL declaration of IStationMgrMainWin:
+[ object, uuid(52FD9966-3581-11d3-8A19-00A0C98DBB19) ]
+interface IStationMgrMainWin : IUnknown
+{
+    [propget] HRESULT ControlPanelSite([out, retval] IDropInSite** ds);
+    // other functions in this interface are unimplemented and
+    // are intended for future expansion
+};
+
+The ControlPanelSite property returns the site that hosts control panel
+extensions. This is the part of the Station Manager main window into which
+other applications add their panels.
+
+5 IDropInSite
+
+
+This interface is supported by the site where an application “docks” or
+“drops” its custom control panel. A client application uses this interface
+to add its panel to the Station Manager main window.
+
+IDL declaration of IDropInSite:
+[ object, uuid(52FD996B-3581-11d3-8A19-00A0C98DBB19) ]
+interface IDropInSite : IUnknown
+{
+    HRESULT AddPanel([in] IDropInPanel* newPanel, [in] VARIANT_BOOL
+takeCtrl,
+                     [out, retval] IUnknown** panel_connection);
+    HRESULT RecalcDisplay([in, unique] IDropInPanel* requestingPanel);
+};
+
+The AddPanel() function instructs the Station Manager main window to add a
+new drop-in panel. An interface to the new panel is passed as the first
+parameter. The second parameter indicates whether this application wants to
+become the controlling application after its panel is embedded. The last
+parameter returns an interface pointer that represents the new connection
+between the panel and Station Manager. To detach the panel, call Release()
+on this interface. The client application must release this interface
+before shutting down, even if it is disconnecting at the request of Station
+Manager.
+
+The RecalcDisplay() function forces Station Manager to recalculate its
+window layout and ensure there is enough space to display the drop-in
+panels. If the request is coming from a specific drop-in panel, the client
+should pass an interface to the panel as the parameter. If the request is
+not coming from a specific drop-in panel, the client can pass a null
+pointer. RecalcDisplay() also checks for changes that affect other visible
+parts of the Station Manager display, such as which run/stop/hold commands
+are supported by the current controlling application.
+
+6 IMsgLogManager
+
+
+This interface is implemented by the object that manages message log
+connections to Station Manager. Applications use this interface to add new
+logs to the shared log display in Station Manager.
+
+IDL declaration of IMsgLogManager:
+[ object, uuid(D9EDE952-8AF5-11d3-A47B-009027A0D41B) ]
+interface IMsgLogManager : IUnknown
+{
+    HRESULT SetupNewLog([in] IApplication* app,
+                        [in] BSTR logName,
+                        [in] BSTR srcName,
+                        [in] ILogOptions* options,
+                        [in] BSTR fullPath,
+                        [out] ISingleMsgLog** log);
+};
+
+The SetupNewLog() function adds another log to the shared log display in
+Station Manager. The app parameter is a pointer to the client application’s
+own “app object.” The logName parameter is the name of the log. It is
+displayed to the user as a “heading” in the display window. The srcName
+parameter is the name of the application that is producing the log. It is
+used to annotate “user messages” that come from this client application.
+The options parameter is an interface used by Station Manager to set and
+query various display options for the log. The fullPath parameter is the
+full path to the message log file. The last parameter, log, is the returned
+interface pointer that represents the newly created log. The client
+application should release this interface when it is done displaying its
+log. When the interface is released, the message log viewer will close the
+display for this log and it will no longer be available to the user.
+
+7 ISingleMsgLog
+
+
+This interface is implemented by Station Manager; it represents an
+individual application log that is being displayed in the shared log
+display. Applications get access to one of these objects by calling
+IMsgLogManager::SetupNewLog(). All of the functions in this interface
+affect only one message log. If other applications are displaying message
+logs in the shared log display, they will not be affected by any functions
+in this interface.
+
+IDL declaration of ISingleMsgLog:
+[ object, uuid(D9EDE953-8AF5-11d3-A47B-009027A0D41B) ]
+interface ISingleMsgLog : IUnknown
+{
+    HRESULT Update();
+    HRESULT Clear();
+    HRESULT Display();
+};
+
+The Update() function should be called by the client application any time
+the log options are changed. This will force the shared log display to re-
+read the options through the ILogOptions interface that was provided in the
+original call to IMsgLogManager::SetupNewLog().
+
+The Clear() function clears the log display and the log file. This can be
+used to empty the log at the beginning of a test.
+
+The Display() function opens the shared message log window and switches the
+display to this log.
+
+2 Interfaces supported by applications
+
+
+1 IApplication
+
+
+This is the main interface implemented by an application’s “app object.” It
+allows Station Manager or other applications to get information about the
+application and to request that it shut down.
+
+IDL declaration of IApplication:
+[ object, uuid(52FD9972-3581-11d3-8A19-00A0C98DBB19) ]
+interface IApplication : IUnknown
+{
+    [propget] HRESULT StationName([out, retval] INamed** stNm);
+    HRESULT Hide([in] VARIANT_BOOL b);
+    HRESULT Quit([out] VARIANT_BOOL* okToQuit, [out] BSTR* cmdLine);
+};
+
+The StationName property returns the name of the station to which this
+application is connected. It is the configuration name, not the application
+name registered with RtStation::find().
+
+The Hide() function causes the application to hide or show all its windows.
+This does not include the embedded control panel, if any, in Station
+Manager, since Station Manager will manage the visibility of all the
+control panels itself. If the parameter is VARIANT_FALSE, the windows
+should be hidden. If the parameter is VARIANT_TRUE, the windows should be
+displayed at their most recent positions. In the current 793.00 release,
+this function is unused and does not need to be implemented by
+applications. However, future versions of the 793 platform may use this
+function.
+
+The Quit() function asks the application to disconnect from the station and
+shut down. If the application can shut down, the okToQuit return variable
+should be set to VARIANT_TRUE and the shutdown process should be scheduled.
+The application should not shut down completely until after it returns from
+this function. The application should wait for Station Manager to release
+its reference to the application’s “app object.” This usually means the
+application needs to service the windows message loop somehow until the
+last reference to its “app object” is released. See §8, Supporting
+automatic shutdown and restart, for more information. If the application
+cannot shut down at this time, the return value should be set to
+VARIANT_FALSE.
+
+The second parameter to the Quit() function should return a command line
+that can be used to restart the application and restore it to its current
+state. This can include open windows, window positions, current file
+loaded, etc. For example, if you called this function on MPT, it might
+respond with:
+
+      D:\TSIIS\NTBIN\MPT.EXE /Station "%S" /Procedure "myTest.000" /Specimen
+      "spec01"
+
+Any %S characters (case sensitive) in the string will be replaced with the
+station name when the application is being restarted.[5] The command line
+will be executed using CreateProcess().
+
+2 INamed
+
+
+This interface is implemented by an application’s “app object.” It returns
+the name of the application as registered with the RtStation object. This
+interface is declared in the 793.00 COM API and used here.
+
+Since INamed is a general-purpose interface, it includes functions to
+modify the name of an object. It is up to the object designer whether this
+should be allowed. If an object does not allow clients to change its name,
+it should return E_ACCESSDENIED whenever a client attempts to do so. This
+is what the 793 applications do in the implementations of their app
+objects.
+
+IDL declaration of INamed:
+[ object, uuid(3AF53FE9-0B6E-11d2-8934-00A0C98DBB19),
+  helpstring("This interface is supported by objects with a name.") ]
+interface INamed : IUnknown
+{
+    [propget] HRESULT KeyName([out, retval] BSTR* keyName);
+    [propput] HRESULT KeyName([in] BSTR keyName);
+    [propget] HRESULT DisplayName([out, retval] BSTR* displayName);
+    [propput] HRESULT DisplayName([in] BSTR displayName);
+    HRESULT GetNames([out] BSTR* keyName, [out] BSTR* displayName);
+    HRESULT SetNames([in] BSTR keyName, [in] BSTR displayName);
+};
+
+The KeyName property returns/sets the internal 'key' name of this
+application. The 'key' does not vary by locale.
+
+The DisplayName property returns/sets the display name of this application.
+This name is intended for display to the user and can vary by locale.
+
+The GetNames() function returns both the 'key' name and display name of the
+application.
+
+The SetNames() function sets both the 'key' name and display name of the
+application.
+
+3 IDropInPanel
+
+
+This interface is implemented by an object inside an application that wants
+to present its user interface as a drop-in control panel in the Station
+Manager main window. An application passes this interface to Station
+Manager via IDropInSite::AddPanel().
+
+IDL declaration of IDropInPanel:
+[ object, uuid(52FD996C-3581-11d3-8A19-00A0C98DBB19) ]
+interface IDropInPanel : IUnknown
+{
+    [propget] HRESULT Hwnd([out] HWND* hwnd);
+    [propget] HRESULT Icon([out] HBITMAP* bitmap);
+    [propget] HRESULT CmdsSupported([out, retval] long* mask);
+    [propget] HRESULT Title([out, retval] INamed** t);
+    [propget] HRESULT Application([out, retval] IApplication** app);
+    HRESULT GetMinSize([out] long* dw, [out] long* dh);
+    HRESULT Disconnect();
+    HRESULT OnConnectionProgress([in] enum ConnectOp what, [in] HWND
+hostwin);
+};
+
+The Hwnd property returns the window handle for the drop-in panel. Station
+Manager will “adopt” this window by changing its style, removing things
+like title bars and borders if present, and becoming its parent. This
+property will be accessed while executing IDropInSite::AddPanel(), but
+never before sending the preConnect notification via
+OnConnectionProgress().
+
+The Icon property returns the handle to a bitmap that will be used to
+represent the drop-in panel in the vertical toolbar on the left of the
+Station Manager window. This bitmap should be 24x24 pixels with 16 colors,
+with an unused boundary at least one pixel wide. The pixel at (0,0) will be
+used as the background color. This property will be accessed while
+executing IDropInSite::AddPanel().
+
+The CmdsSupported property returns a bitmask that indicates which of the
+“standard” commands are supported by this drop-in panel. The bits are
+selected from the following enumeration:
+
+IDL declaration of CPanelCmds:
+[v1_enum] enum CPanelCmds { cmdStop=0x01, cmdHold=0x02, cmdRun=0x04 };
+
+The Title property returns the title that should be displayed for this drop-
+in panel. It is also used as the tooltip for the application icon in the
+vertical toolbar on the left of the Station Manager window. Since the title
+property is actually an INamed interface, there is a key name and a display
+name. The key name must be the name of the controlling application with
+which this panel is associated. The display name can be whatever the panel
+wants, although it will usually be the name of the controlling application
+with optional embellishments (name of current file, etc.).
+
+The Application property returns an interface to the application that owns
+this drop-in panel. This is mainly used by Station Manager for internal
+consistency checking, to make sure that the application is actually running
+on the station.
+
+The GetMinSize() function returns the minimum width and height required by
+this panel to properly display its contents. The first parameter is the
+width and the second is the height.
+
+The Disconnect() function is a request for this drop-in panel to disconnect
+itself from the drop-in site in Station Manager. This is usually
+accomplished by releasing the IUnknown interface returned by
+IDropInSite::AddPanel(). The application has no opportunity to reject this
+function; it must disconnect.
+
+The OnConnectionProgress() function is called by the site to inform the
+panel of the connection progress. The first parameter indicates the current
+progress:
+
+IDL declaration of ConnectOp:
+[v1_enum] enum ConnectOp { preConnect, postConnect,
+                           preDisconnect, postDisconnect };
+
+The second parameter is the host window handle. The site will not ask the
+drop-in panel for its window handle until after the preConnect event is
+sent to the panel. This allows the drop-in panel to delay its window
+creation until it receives the preConnect event. Other applications for
+this event are described in §7.1, Problems displaying modal windows, and
+§7.2, Problems integrating with SDO. If an application handles an event, it
+should return S_OK. If an application does not handle an event, it should
+return S_FALSE.
+
+4 IObjectWithSite
+
+
+This standard interface must be implemented by a drop-in panel. See
+Microsoft documentation for information about this interface.
+
+5 ILogOptions
+
+
+This interface is implemented by an application and passed to the shared
+log display via IMsgLogManager::SetupNewLog(). It is an interface to the
+object that stores the log options for the application. The shared log
+display will consult the properties in this interface to determine which
+messages should be added to this log and how they should be displayed.
+These options are for this application’s log only; they do not affect the
+display or storage of other applications’ logs.
+
+IDL declaration of ILogOptions:
+[ object, uuid(225C54A1-8AF0-11d3-A47B-009027A0D41B) ]
+interface ILogOptions : IUnknown
+{
+    [propput] HRESULT AutoArchiveDelete([in] VARIANT_BOOL autoDelete);
+    [propget] HRESULT AutoArchiveDelete([out,retval] VARIANT_BOOL*
+autoDelete);
+    [propput] HRESULT AutoArchiveDays([in] long days);
+    [propget] HRESULT AutoArchiveDays([out,retval] long* days);
+    [propput] HRESULT DisplayDateTime([in] VARIANT_BOOL showDateTime);
+    [propget] HRESULT DisplayDateTime([out,retval] VARIANT_BOOL* dateTime);
+    [propput] HRESULT DisplaySeverity([in] VARIANT_BOOL showSeverity);
+    [propget] HRESULT DisplaySeverity([out,retval] VARIANT_BOOL*
+showSeverity);
+    [propput] HRESULT DisplaySource([in] VARIANT_BOOL showSource);
+    [propget] HRESULT DisplaySource([out,retval] VARIANT_BOOL* showSource);
+    [propput] HRESULT SourceFilter([in] enum MsgLogSourceList srcFilter);
+    [propget] HRESULT
+              SourceFilter([out,retval] enum MsgLogSourceList* srcFilter);
+    [propput] HRESULT
+              MinimumSeverityLevel([in] enum MsgLogSeverities minSeverity);
+    [propget] HRESULT
+              MinimumSeverityLevel([out,retval] enum MsgLogSeverities*
+minSeverity);
+    HRESULT StartUserEdit();
+}
+
+The AutoArchiveDelete property indicates whether old message log archives
+will be automatically deleted after a certain amount of time has passed.
+The AutoArchiveDays property sets the delay before logs are automatically
+deleted. It is unused if the AutoArchiveDelete setting is false.
+
+The DisplayDateTime property determines whether the date and time fields
+are shown in the log display. The DisplaySeverity property determines
+whether the severity field is shown in the log display. The DisplaySource
+property determines whether the source field (the application that created
+the log entry) is shown in the log display. None of these properties affect
+what is saved to the log file.
+
+The SourceFilter determines which messages should be included in the
+application’s message log. An application can choose to log messages coming
+only from itself or all messages from any source. The filter can be set to
+the following values:
+
+IDL declaration of MsgLogSourceList:
+[v1_enum] enum MsgLogSourceList { msgLocalOnly, msgAllSources };
+
+The MinimumSeverityLevel property is the minimum severity required before a
+message is stored in the log. The minimum severity can be set to the
+following values:
+
+IDL declaration of MsgLogSeverities:
+[v1_enum] enum MsgLogSeverities { msgDiagnostic, msgInformation,
+msgWarning,
+                                  msgError, msgFatal };
+
+The StartUserEdit() function is a callback for use by Station Manager. It
+should open the local editor window for message log options. In the current
+793.00 release, this function is unused and does not need to be implemented
+by applications. However, future versions of the 793 platform may use this
+function.
+
+Defining settings at installation time
+
+
+Many sections in this document describe settings that can be defined for
+adding capabilities to various 793 applications. Most of these settings
+will need to be defined or accessed at installation time. This section
+describes techniques for defining these settings through InstallShield
+scripts.
+
+1 C-callable functions in msettings_inst_helpers.h
+
+
+The header file msettings_inst_helpers.h defines some C-callable functions
+for creating, reading, writing, deleting, and merging settings and setting
+groups. These functions are implemented in GENUTIL.DLL. This is not a
+tutorial on how to call C-callable functions from InstallShield. Refer to
+the documentation for your version of InstallShield for more information.
+
+Example 2 on the next page shows reading some settings from the registry
+and system contexts. Some notes about this example:
+
+    • Strings must be passed to C functions through STRING variables
+      (literals won’t work). This makes the code appear more cluttered.
+
+    • Accessing the system context through this interface requires
+      calculating the full pathname of the system settings file. This
+      requires reading FTIIm_ROOT_DIR from the registry context.
+
+    • While not shown, the function writeSetting() can be used to create or
+      update settings. If necessary, this call will also create groups that
+      the setting is specified within.
+
+    • Also not shown is the mergeSettingsContext() function. This function
+      can be used to create or update many settings at once. A “template
+      settings file” is specified that contains one or more settings. The
+      content of this template settings file is merged with the specified
+      context. Example 1 shows a sample template settings file. Notice the
+      update attributes on a couple of the entities. The update attribute
+      can be placed on groups or settings, and can have one of these values:
+
+      “noreplace” —    (this is the default) If the setting/group already
+                 exists in the target context, it will not be replaced. It
+                 will be inserted if it does not exist.
+
+      “replace” —      If the setting/group already exists in the target
+                 context, it will be replaced with this new definition. It
+                 will be inserted if it does not exist. Replacing a group
+                 first deletes existing contents of the group.
+
+      “delete” —  If the setting/group already exists in the target context,
+                 it will be deleted. If it does not exist, nothing will
+                 happen. Any specified value is ignored.
+
+
+
+
+
+2 RegRead.exe
+
+
+The program RegRead.exe can be used to read registry entries or 793
+settings. It is typically used by batch programs to extract product and
+version information about the current installation. Typing RegRead without
+any arguments will display information about how to use the program.
+
+
+-----------------------
+
+[1] The requirement for spaces around the station name is new with release
+3.2. Previous releases searched for just the station name.
+
+[2] Given the nature of COM, applications can support any custom interfaces
+they wish on their “app object.” This would enable custom communications
+between applications running on the station. Application developers can
+take advantage of this if they have multiple 793 applications that need to
+communicate directly.
+
+[3] Cvmain() is the name of the main function in Allegris-based
+applications. For many other windows applications, this would be WinMain().
+
+[4] The _Module variable is an ATL object that holds the lock count, which
+will not go to zero until all references to objects in this application are
+released.
+
+[5] Unlike the application menu string format (§2, Extending the
+application menus), %E is not supported here.
+
+
+-----------------------
+// Declarations for functions in GenUtil.DLL
+prototype cdecl INT GENUTIL.openSettingsContext(BYREF STRING, BYREF
+STRING, INT, BYREF INT);
+prototype cdecl INT GENUTIL.closeSettingsContext(INT);
+prototype cdecl INT GENUTIL.readSetting(INT, BYREF STRING, BYREF
+STRING, BYREF STRING, INT, INT);
+
+STRING svRootDir, svBuild, svFolder, svInstalledVersion,
+svProductName;
+
+
+function getRegDBEntries()
+    STRING svTemp, szOurDll, szTemp2;
+    NUMBER nvSize, nvType, regHandle, sysHandle;
+begin
+
+    // Load the DLL
+    szOurDll = "genutil.dll";
+    nResult = UseDLL(szOurDll);
+    if (nResult != 0) then
+    MessageBox("Error - GENUTIL.DLL load failed!", SEVERE);
+    abort;
+    endif;
+
+    // get entries from the registry context
+    svTemp = "registry";
+    nResult = openSettingsContext(svTemp, szTemp2, TRUE, regHandle);
+    if (nResult != 0) then
+        MessageBox("Error - Failed to open registry context!",
+SEVERE);
+        abort;
+    endif;
+
+    readIt(regHandle, FTIIm_ROOT_DIR, "", svRootDir);
+    readIt(regHandle, FTIIm_BUILD_NUMBER, "", svBuild);
+    StrToNum(nvBuild, svBuild);
+    closeSettingsContext(regHandle);
+
+    // get entries from the system context
+    svTemp = "system";
+    szTemp2 = svRootDir ^ "system.793settings";
+    nResult = openSettingsContext(svTemp, szTemp2, TRUE, sysHandle);
+    if (nResult != 0) then
+        MessageBox("Error - Failed to open system context!", SEVERE);
+        abort;
+    endif;
+
+    readIt(sysHandle, FTIIm_FOLDER, "", svFolder);
+    readIt(sysHandle, FTIIm_VERSION_NUM, "", szInstalledVersion);
+    readIt(sysHandle, PRODUCT_NAME, "", svProductName);
+    closeSettingsContext(sysHandle);
+
+    UnUseDLL(szOurDll);
+
+    return 0;
+
+end;
+
+
+// Wrapper to make calling readSetting more convenient
+function readIt(handle, fromPath, defVal, result)
+      STRING path, startVal;
+    STRING resultStr[1024];
+    INT retVal;
+begin
+      path = fromPath;
+      startVal = defVal;
+      retVal = readSetting(handle, path, startVal, resultStr, 1024,
+TRUE);
+      result = resultStr;
+      return retVal;
+
+end;
+
+
+
+Example 2 — Sample use of msettings_inst_helpers.h functions.
+
+
+<?xml version="1.0"?>
+<m793_settings version_fmt="1.0" version_793sw="4.0A Dev 1912">
+  <m793_group name="Base_Section" update="replace">
+    <m793_setting name="Fatigue_Sample_Rate"
+type="string">204.8</m793_setting>
+    <m793_setting name="Fatigue_Number_Of_Bins"
+type="string">64</m793_setting>
+    <m793_setting name="Fatigue_Clip_Damage" type="string"
+update="delete">Yes</m793_setting>
+  </m793_group>
+</m793_settings>
+
+
+
+Example 1 — Sample settings template file.
+
+
+
+

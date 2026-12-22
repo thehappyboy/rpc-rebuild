@@ -1,0 +1,373 @@
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi\MTS.Controller.ICCAPI.dll
+  size=99840 sha256=8d452bab3eca5d3d
+  assembly=MTS.Controller.ICCAPI version=1.2.0.0 culture= publicKeyLen=160
+  refs: mscorlib 2.0.0.0 []; MTS.Core 1.2.0.0 []; System.Windows.Forms 2.0.0.0 []; System.Core 3.5.0.0 []
+  TypeDef=314 MethodDef=1227
+  attrs err TypeName
+  types-of-interest: 
+  user_strings total=35 keyword_hits=0
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi\MTS.Controller.CCAPI.Oliver.Coops.dll
+  size=765440 sha256=2f6553f0762717fa
+  assembly=MTS.Controller.CCAPI.Oliver.Coops version=1.2.0.0 culture= publicKeyLen=160
+  refs: mscorlib 2.0.0.0 []; MTS.Controller.ICCAPI 1.2.0.0 []; MTS.Core 1.2.0.0 []; System 2.0.0.0 []
+  TypeDef=693 MethodDef=7658
+  attrs err TypeName
+  types-of-interest: MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext, MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink
+  user_strings total=470 keyword_hits=4
+    US: 'Applink:ipFromBoxId Invalid box id value.'
+    US: 'localhost'
+    US: '148.150.203.'
+    US: '127.0.0.1'
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi\MTS.Controller.CCAPI.Oliver.dll
+  size=636416 sha256=7d2f4c3ec2fa9480
+  assembly=MTS.Controller.CCAPI.Oliver version=1.2.0.0 culture= publicKeyLen=160
+  refs: MTS.Core 1.2.0.0 []; MTS.Controller.ICCAPI 1.2.0.0 []; mscorlib 2.0.0.0 []; MTS.Controller.CCAPI.Oliver.Coops 1.2.0.0 []; System 2.0.0.0 []; MTS793Boxes 1.0.0.0 []; MTS793Util 1.0.0.0 []; System.Core 3.5.0.0 []; PresentationCore 3.0.0.0 []
+  TypeDef=352 MethodDef=4183
+  attrs err TypeName
+  types-of-interest: 
+  user_strings total=809 keyword_hits=4
+    US: 'SafeVelocityMonitoringStatus'
+    US: 'BoxId mismatch.'
+    US: 'boxId'
+    US: 'Enabled watchdog'
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi\MTS.Core.dll
+  size=1240576 sha256=03f8b3400ec9c48a
+  assembly=MTS.Core version=1.2.0.0 culture= publicKeyLen=160
+  refs: mscorlib 2.0.0.0 []; System 2.0.0.0 []; System.Xml 2.0.0.0 []; System.Core 3.5.0.0 []; System.Drawing 2.0.0.0 []
+  TypeDef=192 MethodDef=2053
+  attrs err TypeName
+  types-of-interest: 
+  user_strings total=206 keyword_hits=0
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\Http793Listener.exe
+  size=35840 sha256=e231c7e1fbf31a51
+  assembly=Http793Listener version=1.0.0.0 culture= publicKeyLen=0
+  refs: mscorlib 4.0.0.0 []; System 4.0.0.0 []; SimpleAppHost 1.0.0.0 []; MTS.Controller.CCAPI.Oliver.Coops 1.2.0.0 []; MTS.Controller.ICCAPI 1.2.0.0 []; MTS.Controller.CCAPI.Oliver 1.2.0.0 []; mscorlib 2.0.0.0 []; MTS.Core 1.2.0.0 []
+  TypeDef=13 MethodDef=26
+  attrs err TypeName
+  types-of-interest: HttpListenerDemo.Program
+  user_strings total=242 keyword_hits=17
+    US: 'mproj://license/LicKeys/'
+    US: 'DEMOMTSSYSINFO'
+    US: 'DEMO'
+    US: '127.0.0.1'
+    US: 'DEMOMTSSTNINFO'
+    US: 'DEMOSYSSTATE'
+    US: '<title>MTS Systems 793 Intelligent Device Monitoring</title>'
+    US: '<h1>MTS Systems 793 Intelligent Device Monitoring</h1>'
+    US: 'DemoMTSSysInfo'
+    US: 'Get MTS System info as HTML Meta Data (from a Demo System)'
+    US: 'DemoMTSStnInfo(StnName)'
+    US: 'Get MTS Station info as HTML Meta Data (from a Demo System)'
+    US: 'DemoSysState'
+    US: 'Get MTS information in HTML Table form (from a Demo System)'
+    US: '793.12 Trend Monitoring'
+    US: '793.14 Fatigue Monitoring'
+    US: '793.17 Dynamic Property Monitor'
+  --- ALL user strings of Http793Listener.exe ---
+    [0] 'Starting the new AppDomain to host our ASP.NET runtime system...'
+    [1] 'Starting the HttpListener on port:{0}'
+    [2] 'Listener started on port: {0}, waiting for requests, press ANY KEY to quit.'
+    [3] 'http://+:{0}/'
+    [4] '\nThere was an error processing the listener Start. See below for detals :-'
+    [5] '\n'
+    [6] 'Client authentication protocol selection in progress...'
+    [7] '---Request Recieved----'
+    [8] '\nThere was an error processing this request. See below for detals :-'
+    [9] '----Request [{1}] processed in {0} milliseconds ----'
+    [10] ''
+    [11] 'mproj://system/Base_Section/Product_Name'
+    [12] 'mproj://793registry/Base_Section/Version_Num'
+    [13] 'mproj://793registry/Base_Section/Build_Num'
+    [14] 'mproj://controller/Base_Section/System_IP_Address'
+    [15] 'mproj://license/LicKeys/'
+    [16] 'mproj://system/StMgr_User_Preferences/GenericAppsMenu'
+    [17] 'mproj://system/Base_Section/Exe_Dir'
+    [18] '\\'
+    [19] 'disconnected'
+    [20] 'system'
+    [21] 'N/A'
+    [22] 'MTSINFO'
+    [23] '<p>Request [{1}] processed in {0} msec</p>'
+    [24] 'MTSHELP'
+    [25] 'MTSOPTIONS'
+    [26] 'DEMOMTSSYSINFO'
+    [27] 'MTSSYSINFO'
+    [28] 'DEMO'
+    [29] '127.0.0.1'
+    [30] 'DEMOMTSSTNINFO'
+    [31] 'MTSSTNINFO'
+    [32] '('
+    [33] ')'
+    [34] '%20'
+    [35] ' '
+    [36] 'DEMOSYSSTATE'
+    [37] 'SYSSTATE'
+    [38] 'FILE'
+    [39] 'xyz.not.found'
+    [40] 'INFO'
+    [41] '/'
+    [42] '?'
+    [43] 'quit'
+    [44] 'TRUE'
+    [45] '<h2>The Server has been shutdown!</h2>'
+    [46] '<title>MTS Systems 793 Intelligent Device Monitoring</title>'
+    [47] '<h1>MTS Systems 793 Intelligent Device Monitoring</h1>'
+    [48] '<b>Operating System Information</b>'
+    [49] '<table border="2">'
+    [50] '<tr><td>{0}</td><td>{1}</td></tr>'
+    [51] 'Machine Name'
+    [52] 'OS Version'
+    [53] '</table>'
+    [54] '<br />'
+    [55] '<b>MTS Systems Information</b>'
+    [56] 'Product Name'
+    [57] 'Version'
+    [58] 'Build Number'
+    [59] 'IP Address'
+    [60] '<b>Installed 793 Product Options</b>'
+    [61] '<tr><td>None</td></tr>'
+    [62] '<tr><td>{0}</td></tr>'
+    [63] '<b>Information from the controller</b>'
+    [64] '<tr><td>System Rate</td><td>{0}</td></tr>'
+    [65] '<tr><td>Station {0}</td><td>{1}</td></tr>'
+    [66] '<tr><td>Num Processors</td><td>{0}</td></tr>'
+    [67] '<tr><td>\tProc {0} Temp</td><td>N/A</td></tr>'
+    [68] '<tr><td>\tProc {0} Temp</td><td>{1}</td></tr>'
+    [69] '<tr><td>Processor {0} Name</td><td>{1}</td></tr>'
+    [70] '<tr><td>Proc 0 Utilization</td><td>{0}</td></tr>'
+    [71] '<tr><td>Proc 0 THP Utilization</td><td>{0}</td></tr>'
+    [72] '<tr><td>Overruns</td><td>{0}</td></tr>'
+    [73] '<b>No Stations Found.</b>'
+    [74] '<b>Station {0} Information {1}</b>'
+    [75] 'Controlling Application'
+    [76] 'Run State'
+    [77] 'HPU'
+    [78] 'None'
+    [79] '<head>'
+    [80] '<meta name="Product Name" content="{0}" />'
+    [81] '<meta name="Version" content="{0}" />'
+    [82] '<meta name="Build Number" content="{0}" />'
+    [83] '<meta name="IP Address" content="{0}" />'
+    [84] '<meta name="OS Version and Build" content="{0}" />'
+    [85] '<meta name="Machine Name" content="{0}" />'
+    [86] '</head>'
+    [87] '<meta name="{0}" content="{1}" />'
+    [88] 'MTSHelp'
+    [89] 'This help screen'
+    [90] 'MTSInfo'
+    [91] 'Get MTS Installation info as HTML Meta Data'
+    [92] 'MTSOptions'
+    [93] 'Get MTS 793 Installed Porduct Options as HTML Meta Data'
+    [94] 'MTSSysInfo'
+    [95] 'Get MTS System info as HTML Meta Data'
+    [96] 'MTSStnInfo(StnName)'
+    [97] 'Get MTS Station info as HTML Meta Data'
+    [98] 'File(FileName)'
+    [99] 'Write the information in the file FileName located in the 793 RootDir to HTML Meta Data'
+    [100] 'DemoMTSSysInfo'
+    [101] 'Get MTS System info as HTML Meta Data (from a Demo System)'
+    [102] 'DemoMTSStnInfo(StnName)'
+    [103] 'Get MTS Station info as HTML Meta Data (from a Demo System)'
+    [104] 'SysState'
+    [105] 'Get MTS information in HTML Table form'
+    [106] 'DemoSysState'
+    [107] 'Get MTS information in HTML Table form (from a Demo System)'
+    [108] '<table border="0">'
+    [109] '<meta name="System State" content="{0}" />'
+    [110] '<meta name="Number of Stations" content="{0}" />'
+    [111] '<meta name="Station {0}" content="{1}" />'
+    [112] '<meta name="Number of Processors" content="{0}" />'
+    [113] '<meta name="Proc {0} Temp" content="N/A" />'
+    [114] '<meta name="Proc {0} Temp" content="{1}" />'
+    [115] '<meta name="System Utilization" content="{0}" />'
+    [116] '<meta name="THP Utilization" content="{0}" />'
+    [117] '<meta name="Overruns" content="{0}" />'
+    [118] '<meta name="System Utilization" content="N/A" />'
+    [119] '<meta name="THP Utilization" content="N/A" />'
+    [120] '<meta name="Overruns" content="N/A" />'
+    [121] '<meta name="Number of Options" content="{0}" />'
+    [122] '<meta name="Option {0}" content="{1}" />'
+    [123] '<meta name="Station Name" content="{0}" />'
+    [124] '<meta name="Run State" content="{0}" />'
+    [125] '<meta name="HPU Name" content="{0}" />'
+    [126] '<meta name="HPU State" content="{0}" />'
+    [127] '<meta name="HSM Count" content="{0}" />'
+    [128] '<meta name="HSM{0} Name" content="{1}" />'
+    [129] '<meta name="HSM{0} State" content="{1}" />'
+    [130] 'Station Not Found!'
+    [131] 'mproj://793registry/Base_Section/Root_Dir'
+    [132] 'D:\\FTIIM'
+    [133] '<meta name="File Name" content="{0}" />'
+    [134] '<meta name="Line {0}" content="{1}" />'
+    [135] 'File Not Found!'
+    [136] '<tr><th>Header Information</th></tr>'
+    [137] '<tr><th>User Information</th></tr>'
+    [138] 'User'
+    [139] 'Name'
+    [140] '<tr><th>Request Information</th></tr>'
+    [141] 'URL'
+    [142] 'Raw URL'
+    [143] 'Query'
+    [144] 'Referred by'
+    [145] 'HTTP Method'
+    [146] 'Host name'
+    [147] 'Host address'
+    [148] 'User agent'
+    [149] '<tr><th>Query Strings</th></tr>'
+    [150] 'Header Information:'
+    [151] '{0}'
+    [152] ' : '
+    [153] '--'
+    [154] 'Request Information:'
+    [155] '  URL'
+    [156] ': {0}'
+    [157] '  Raw URL'
+    [158] '  Query'
+    [159] '  HTTP Method'
+    [160] '  Host name'
+    [161] '  Host address'
+    [162] 'EndOfList'
+    [163] '793.02 Calculations'
+    [164] 'HMD-71953'
+    [165] 'Calculations_Enabled'
+    [166] '793.03 Calculations with Outputs'
+    [167] 'YFK-80434'
+    [168] 'Output_Calcs_Enabled'
+    [169] '793.04 PC-Per-Station'
+    [170] 'JBS-10087'
+    [171] 'PC_Per_Station_Installed'
+    [172] '793.05 Amplitude Phase Control'
+    [173] 'ARC-08028'
+    [174] 'APC_Optimizer_Enabled'
+    [175] '793.06 Adaptive Inverse Control'
+    [176] 'GHM-12197'
+    [177] 'AIC_Optimizer_Enabled'
+    [178] '793.07 Arbitrary End-level Control'
+    [179] 'MSD-06002'
+    [180] 'FromTo_Optimizer_Enabled'
+    [181] '793.07 High Resolution Arbitrary End-level Control'
+    [182] 'AMG-16073'
+    [183] '793.08 Peak Valley Phase Control'
+    [184] '793.10 MultiPurpose TestWare'
+    [185] 'TGN-09169'
+    [186] 'MPT_Installed'
+    [187] '793.11 Profile Editor'
+    [188] 'PWG-10201'
+    [189] 'ProfEdit_Installed'
+    [190] '793.12 Trend Monitoring'
+    [191] 'PNS-27652'
+    [192] 'Trend_Installed'
+    [193] '793.14 Fatigue Monitoring'
+    [194] 'BXT-39163'
+    [195] 'Fatigue_Installed'
+    [196] '793.15 Degree of Freedom Control'
+    [197] 'UYM-17147'
+    [198] 'DOF_Enabled'
+    [199] '793.16 Three Variable Control'
+    [200] 'XLE-15955'
+    [201] 'TVC_Enabled'
+    [202] '793.18 Adaptive Harmonic Cancellation'
+    [203] 'WQL-44167'
+    [204] 'AHC_Enabled'
+    [205] '793.21 Cascade Control'
+    [206] 'HQT-38064'
+    [207] 'CASC_Enabled'
+    [208] '793.23 MPT Variables'
+    [209] 'NOP-84091'
+    [210] 'MPT_Variables_Enabled'
+    [211] '793.25 CAN Bus Support'
+    [212] 'ROB-60381'
+    [213] 'CAN_Bus_Enabled'
+    [214] '793.26 Signal Based Command'
+    [215] 'JMX-17105'
+    [216] 'MPT_SBC_Installed'
+    [217] '793.71 Time History Playout'
+    [218] 'KJS-01177'
+    [219] 'TH_Play'
+    [220] '793.72 Time History Playout with Data Acquisition'
+    [221] 'JAC-03254'
+    [222] 'TH_Acq'
+    [223] '793.17 Dynamic Property Monitor'
+    [224] 'mpDpm.dll'
+    [225] '793.31 Dynamic Characterization'
+    [226] 'mpChar.dll'
+    [227] '793.32 Advanced Dynamic Characterization'
+    [228] 'mpdca.dll'
+    [229] '793.33 Static Deflection'
+    [230] 'mpSD.dll'
+    [231] '793.37 Resonant Search - Resonant Dwell'
+    [232] 'mprd.dll'
+    [233] '793.39 Pulse, Sine-on-Sine'
+    [234] 'mpsos.dll'
+    [235] '793.86 Blade'
+    [236] 'mpbrs.dll'
+    [237] '793.20 Cyclic Fatigue'
+    [238] '793.40 Fatigue Crack Growth'
+    [239] '793.50 Fracture Toughness'
+    [240] '00E1E0A6-EF0D-4F96-A30C-E05976AEA0DD'
+    [241] '78FA07AB-15A6-40AF-BB71-D185CE27EF8A'
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi11\MTS.Controller.ICCAPI.dll
+  size=94208 sha256=95a48d6428da0f36
+  assembly=MTS.Controller.ICCAPI version=1.1.0.0 culture= publicKeyLen=160
+  refs: mscorlib 2.0.0.0 []; MTS.Core 1.1.0.0 []; System.Windows.Forms 2.0.0.0 []; System.Core 3.5.0.0 []
+  TypeDef=292 MethodDef=1153
+  attrs err TypeName
+  types-of-interest: 
+  user_strings total=33 keyword_hits=0
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi11\MTS.Controller.CCAPI.Oliver.Coops.dll
+  size=740352 sha256=f2379e4ec6424115
+  assembly=MTS.Controller.CCAPI.Oliver.Coops version=1.1.0.0 culture= publicKeyLen=160
+  refs: mscorlib 2.0.0.0 []; MTS.Controller.ICCAPI 1.1.0.0 []; MTS.Core 1.1.0.0 []; System 2.0.0.0 []
+  TypeDef=640 MethodDef=7414
+  attrs err TypeName
+  types-of-interest: MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext, MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink
+  user_strings total=452 keyword_hits=4
+    US: 'Applink:ipFromBoxId Invalid box id value.'
+    US: 'localhost'
+    US: '148.150.203.'
+    US: '127.0.0.1'
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi11\MTS.Controller.CCAPI.Oliver.dll
+  size=504320 sha256=f2e07f3cd15931a3
+  assembly=MTS.Controller.CCAPI.Oliver version=1.1.0.0 culture= publicKeyLen=160
+  refs: MTS.Core 1.1.0.0 []; MTS.Controller.ICCAPI 1.1.0.0 []; mscorlib 2.0.0.0 []; MTS.Controller.CCAPI.Oliver.Coops 1.1.0.0 []; System 2.0.0.0 []; MTS793Boxes 1.0.0.0 []; MTS793Util 1.0.0.0 []; System.Core 3.5.0.0 []
+  TypeDef=283 MethodDef=3391
+  attrs err TypeName
+  types-of-interest: 
+  user_strings total=646 keyword_hits=2
+    US: 'SafeVelocityMonitoringStatus'
+    US: 'Enabled watchdog'
+  sidecar .xml: no
+  sidecar .pdb: no
+====================================================================================================
+FILE C:\Program Files (x86)\MTS 793\ntbin\CCApi11\MTS.Core.dll
+  size=1142272 sha256=bb8434a4edb5892c
+  assembly=MTS.Core version=1.1.0.0 culture= publicKeyLen=160
+  refs: mscorlib 2.0.0.0 []; System 2.0.0.0 []; System.Xml 2.0.0.0 []; System.Core 3.5.0.0 []; System.Drawing 2.0.0.0 []
+  TypeDef=183 MethodDef=1909
+  attrs err TypeName
+  types-of-interest: 
+  user_strings total=177 keyword_hits=0
+  sidecar .xml: no
+  sidecar .pdb: no

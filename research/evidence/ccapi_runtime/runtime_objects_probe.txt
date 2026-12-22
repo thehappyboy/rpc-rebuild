@@ -1,0 +1,95 @@
+Simulation=True Stations=demo.cfg
+--- IObject dictionary (non-generic) ---
+GetAllObjects(IObject,true).Count = 97
+GetAllObjects(IObject,false).Count = 97
+  obj key=Ch 1 Force type=RFloatLimitDetector name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Force type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Force Absolute Error type=RFloatLimitDetector name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Force Absolute Error type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Force type=RFloatLimitDetector name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Force type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Force Absolute Error type=RFloatLimitDetector name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Force Absolute Error type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=V_LF_Vert Spool LVDT type=RAnalogInHW name=MTS.Core.Parameters.Text
+  obj key=F_LF_Lat1 type=RAnalogInHW name=MTS.Core.Parameters.Text
+  obj key=V_RF_Vert Spool LVDT type=RAnalogInHW name=MTS.Core.Parameters.Text
+  obj key=F_LF_Long type=RAnalogInHW name=MTS.Core.Parameters.Text
+  obj key=V_LF_Vert type=RAnalogOutHW name=MTS.Core.Parameters.Text
+  obj key=V_RF_Vert type=RAnalogOutHW name=MTS.Core.Parameters.Text
+  obj key=Hydraulics Off type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Hydraulics Off type=RAction name=MTS.Core.Parameters.Text
+  obj key=Interlock type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Interlock type=RAction name=MTS.Core.Parameters.Text
+  obj key=Interlock type=RIntSignal name=MTS.Core.Parameters.Text
+  obj key=Program Interlock type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Program Interlock type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Program Interlock type=RAction name=MTS.Core.Parameters.Text
+  obj key=Program Interlock type=RIntSignal name=MTS.Core.Parameters.Text
+  obj key=Program Hold Interlock type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Program Hold Interlock type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Program Hold Interlock type=RAction name=MTS.Core.Parameters.Text
+  obj key=Program Hold Interlock type=RIntSignal name=MTS.Core.Parameters.Text
+  obj key=Program Stop type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Program Stop type=RAction name=MTS.Core.Parameters.Text
+  obj key=Program Hold type=RCommand name=MTS.Core.Parameters.Text
+  obj key=Program Hold type=RAction name=MTS.Core.Parameters.Text
+  obj key=C-Stop Interlock type=RCommand name=MTS.Core.Parameters.Text
+  obj key=C-Stop Interlock type=RAction name=MTS.Core.Parameters.Text
+  obj key=C-Stop Interlock type=RIntSignal name=MTS.Core.Parameters.Text
+  obj key=Master Gain type=RMasterGain name=MTS.Core.Parameters.Text
+  obj key=Ch 1 type=RChannel name=MTS.Core.Parameters.Text
+  obj key=Ch 2 type=RChannel name=MTS.Core.Parameters.Text
+  obj key=Indicate type=RAction name=MTS.Core.Parameters.Text
+  obj key=Invalid Signal type=RAction name=MTS.Core.Parameters.Text
+  obj key=HPU type=RHsm name=MTS.Core.Parameters.Text
+  obj key=HPU type=RHsmHardware name=MTS.Core.Parameters.Text
+  obj key=Interlock 1 type=RInterlock name=MTS.Core.Parameters.Text
+  obj key=Program Interlock 1 type=RInterlock name=MTS.Core.Parameters.Text
+  obj key=Program Hold Interlock 1 type=RInterlock name=MTS.Core.Parameters.Text
+  obj key=C-Stop_1 Interlock 1 type=RInterlock name=MTS.Core.Parameters.Text
+  obj key=C-Stop_2 Interlock 1 type=RInterlock name=MTS.Core.Parameters.Text
+  obj key=C-Stop_3 Interlock 1 type=RInterlock name=MTS.Core.Parameters.Text
+  obj key=StationLog type=RLog name=MTS.Core.Parameters.Text
+  obj key=Park type=RMoveTo name=MTS.Core.Parameters.Text
+  obj key=Ride type=RMoveTo name=MTS.Core.Parameters.Text
+  obj key=Command 3 type=RMoveTo name=MTS.Core.Parameters.Text
+  obj key=Command 4 type=RMoveTo name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Output type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Spool Position type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Segment Count type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Command Frequency type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Segment Trace type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Command type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Compensated Command type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Error type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Active Feedback type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Force Command type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 1 Force Error type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Output type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Spool Position type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Segment Count type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Command Frequency type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Segment Trace type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Command type=RFloatSignal name=MTS.Core.Parameters.Text
+  obj key=Ch 2 Compensated Command type=RFloatSignal name=MTS.Core.Parameters.Text
+  total objects=97
+--- typed lists ---
+IChannel: total=0
+IControlMode: total=0
+ISetpointGroup: total=0
+IPower: total=0
+IInterlock: total=0
+IMainPower: total=0
+ILocalPower: total=0
+ISequence: total=0
+ISignal: total=0
+--- station fields via reflection ---
+  field mainPower (RHps) = <null>
+  field powerInterlock (IInterlock) = <null>
+  field cStopInterlockList (List`1) = <null>
+  field programStopInterlock (IInterlock) = <null>
+  field programHoldInterlock (IInterlock) = <null>
+  field gateInterlock (IInterlock) = <null>
+  field haveTriedToGetGateInterlock (Boolean) = Boolean
+  field masterSpanGroup (ISpanGroup) = <null>
+DISCONNECT_OK

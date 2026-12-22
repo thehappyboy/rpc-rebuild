@@ -1,0 +1,98 @@
+time=2026-12-22T09:30:59.6698624+08:00
+Simulation = True
+--- station summary ---
+ApplicationType = Control
+LoadState = Ready
+TestState = Stop
+RequestedTestState = Stop
+ProgramState = Stop
+ProgramStateParameter = Stop|Hold|Run
+TestStateParameter = Run|Stop|Hold|Starting|Stopping|Holding|Resuming
+RequestedTestStateParameter = Run|Stop|Hold|Starting|Stopping|Holding|Resuming
+ControllingApplicationParameter = Station Manager
+MinHydraulicPowerState = Off
+MaxHydraulicPowerState = Off
+MinPowerStateParameter = Off|Pilot|Low|High
+MaxPowerStateParameter = Off|Pilot|Low|High
+TestControlChangeLock = False
+CStopsEnabled = False
+LocalControlEnableParm.State = True
+PowerInterlock = state=True override=False signal=1
+ProgramStopInterlock = state=False override=False signal=0
+ProgramHoldInterlock = state=False override=False signal=0
+GateInterlock = <null>
+MainPower = <null>
+MasterSpan = target=
+CStopInterlocks = state=False,override=False,signal=0
+--- objects total=97 ---
+CHANNEL key=Ch 1 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 1.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 1.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False
+  Ch 1.LocalPower = type=RHsm readonly=False numStates=3 powerType=HPU connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+  Ch 1.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 1.SetpointIsLocked/SpanIsLocked = sp=False span=False
+CHANNEL key=Ch 2 type=RChannel channelType=ProgramAndControl rtRate=1024 rwSG=False
+  Ch 2.ActiveMode = name=MTS.Core.Parameters.Text modeId=0 setpoint=0 span=1 spLocked=False spanLocked=False spRamp=2 spanRamp=2
+  Ch 2.ControlModes = Force:RControlMode:modeId=0:sp=0:span=1:locked=False/False
+  Ch 2.LocalPower = <null>
+  Ch 2.Command/ActiveFeedback/Error = cmd=0 fb=0 err=0
+  Ch 2.SetpointIsLocked/SpanIsLocked = sp=False span=False
+LOCALPOWER key=HPU type=RHsm readonly=False numStates=3 powerType=HPU connectedToMain=False states=Off|Pilot|OffToLowTransition|OffToPilotTransition|Low|LowToOffTransition|LowToHighTransition|High|HighToLowTransition
+INTERLOCK key=Interlock 1 type=RInterlock state=True override=False signal=1
+INTERLOCK key=Program Interlock 1 type=RInterlock state=False override=False signal=0
+INTERLOCK key=Program Hold Interlock 1 type=RInterlock state=False override=False signal=0
+INTERLOCK key=C-Stop_1 Interlock 1 type=RInterlock state=False override=False signal=0
+INTERLOCK key=C-Stop_2 Interlock 1 type=RInterlock state=False override=False signal=
+INTERLOCK key=C-Stop_3 Interlock 1 type=RInterlock state=False override=False signal=
+--- signals (name = value) ---
+  System Tick Count = 333
+  High Speed System Tick Count = 179880
+  Station Program State = 0
+  Interlock = 1
+  Interlock Reset = 1
+  Run/Stop = 0
+  Hold = 0
+  Program Interlock = 0
+  Program Hold Interlock = 0
+  Ch 1 Segment Integer Count = 0
+  Ch 1 Active Mode ID = 0
+  HPU On = 0
+  HPU High = 0
+  Ch 2 Segment Integer Count = 0
+  Ch 2 Active Mode ID = 0
+  Station Wide Signal Status = 3145729
+  C-Stop Interlock = 0
+  Ch 1 Output = 0
+  Ch 1 Spool Position = 0
+  Ch 1 Force = 0
+  Ch 1 Segment Count = 0
+  Ch 1 Command Frequency = 0
+  Ch 1 Segment Trace = 0
+  Ch 1 Command = 0
+  Ch 1 Compensated Command = 0
+  Ch 1 Error = 0
+  Ch 1 Active Feedback = 0
+  Ch 1 Force Command = 0
+  Ch 1 Force Error = 0
+  Ch 1 Force Absolute Error = 0
+  Ch 2 Output = 0
+  Ch 2 Spool Position = 0
+  Ch 2 Force = 0
+  Ch 2 Segment Count = 0
+  Ch 2 Command Frequency = 0
+  Ch 2 Segment Trace = 0
+  Ch 2 Command = 0
+  Ch 2 Compensated Command = 0
+  Ch 2 Error = 0
+  Ch 2 Active Feedback = 0
+  Ch 2 Force Command = 0
+  Ch 2 Force Error = 0
+  Ch 2 Force Absolute Error = 0
+  Time = 0.33203125
+  Hourly Rollover Time = 0.33203125
+  Minute Rollover Time = 0.332031279802322
+  Running Time = 0
+  Hourly Rollover Running Time = 0
+  Date = 4007059200
+  Time Of Day = 34259.3321800232
+DISCONNECT_OK

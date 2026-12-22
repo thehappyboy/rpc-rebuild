@@ -1,0 +1,3490 @@
+### TYPE HttpListenerDemo.Program extends=object interfaces=[]
+  FIELD PORT_NUMBER : int  raw={"modifiers": ["static", "const"], "token": "0x04000001", "visibility": "private"}
+  FIELD EOL : string  raw={"modifiers": ["static"], "token": "0x04000002", "visibility": "private"}
+  FIELD ProdOptionsTable : string[0...,0...]  raw={"modifiers": ["static"], "token": "0x04000003", "visibility": "private"}
+  FIELD ElastMPTTable : string[0...,0...]  raw={"modifiers": ["static"], "token": "0x04000004", "visibility": "private"}
+  FIELD ElastOptions : string[]  raw={"modifiers": ["static"], "token": "0x04000005", "visibility": "private"}
+  FIELD _keepAppRunning : bool  raw={"modifiers": ["static"], "token": "0x04000006", "visibility": "private"}
+  FIELD _listener : System.Net.HttpListener  raw={"modifiers": ["static"], "token": "0x04000007", "visibility": "private"}
+  FIELD _listeningThread : System.Threading.Thread  raw={"modifiers": ["static"], "token": "0x04000008", "visibility": "private"}
+  FIELD _settingsMgr : MTS793Boxes.MTSSettingsMgr  raw={"modifiers": ["static"], "token": "0x04000009", "visibility": "private"}
+  FIELD _boxInfo : MTS793Boxes.MTSBoxInfo  raw={"modifiers": ["static"], "token": "0x0400000a", "visibility": "private"}
+  FIELD _host : SimpleAppHost.SimpleHost  raw={"modifiers": ["static"], "token": "0x0400000b", "visibility": "private"}
+  FIELD _theContext : MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext  raw={"modifiers": ["static"], "token": "0x0400000c", "visibility": "private"}
+  FIELD _systemObject : MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy  raw={"modifiers": ["static"], "token": "0x0400000d", "visibility": "private"}
+  FIELD _iSys : MTS.Controller.ICCAPI.ISystem  raw={"modifiers": ["static"], "token": "0x0400000e", "visibility": "private"}
+  FIELD _curIp : string  raw={"modifiers": ["static"], "token": "0x0400000f", "visibility": "private"}
+  FIELD _instData : HttpListenerDemo.Program/MTSInstallationData  raw={"modifiers": ["static"], "token": "0x04000010", "visibility": "private"}
+  FIELD _sysData : HttpListenerDemo.Program/MTSSystemData  raw={"modifiers": ["static"], "token": "0x04000011", "visibility": "private"}
+  FIELD _stationData : HttpListenerDemo.Program/MTSStationData  raw={"modifiers": ["static"], "token": "0x04000012", "visibility": "private"}
+
+== METHOD HttpListenerDemo.Program::Main(string[]):void
+   sig: private static void Main(string[] args)  rva=8272 size=170
+   IL_0000: ldstr "Starting the new AppDomain to host our ASP.NET runtime system..."
+   IL_0005: call System.Console::WriteLine(string)
+   IL_000a: call SimpleAppHost.SimpleHost::InitialiseHost()
+   IL_000f: stsfld HttpListenerDemo.Program::_host
+   IL_0014: ldstr "Starting the HttpListener on port:{0}"
+   IL_0019: ldc.i4 9999
+   IL_001e: box int
+   IL_0023: call System.Console::WriteLine(string, object)
+   IL_0028: call HttpListenerDemo.Program::InitialiseListener()
+   IL_002d: ldnull
+   IL_002e: ldftn HttpListenerDemo.Program::ListeningThread()
+   IL_0034: newobj System.Threading.ThreadStart::.ctor(object, nint)
+   IL_0039: newobj System.Threading.Thread::.ctor(System.Threading.ThreadStart)
+   IL_003e: stsfld HttpListenerDemo.Program::_listeningThread
+   IL_0043: ldsfld HttpListenerDemo.Program::_listeningThread
+   IL_0048: callvirt System.Threading.Thread::Start()
+   IL_004d: ldstr "Listener started on port: {0}, waiting for requests, press ANY KEY to quit."
+   IL_0052: ldc.i4 9999
+   IL_0057: box int
+   IL_005c: call System.Console::WriteLine(string, object)
+   IL_0061: br.s IL_0076
+   IL_0063: call System.Console::get_KeyAvailable()
+   IL_0068: brfalse.s IL_0070
+   IL_006a: ldc.i4.0
+   IL_006b: stsfld HttpListenerDemo.Program::_keepAppRunning
+   IL_0070: ldc.i4.1
+   IL_0071: call System.Threading.Thread::Sleep(int)
+   IL_0076: ldsfld HttpListenerDemo.Program::_keepAppRunning
+   IL_007b: brtrue.s IL_0063
+   IL_007d: ldsfld HttpListenerDemo.Program::_listeningThread
+   IL_0082: callvirt System.Threading.Thread::get_ThreadState()
+   IL_0087: brtrue.s IL_0093
+   IL_0089: ldsfld HttpListenerDemo.Program::_listeningThread
+   IL_008e: callvirt System.Threading.Thread::Abort()
+   IL_0093: ldsfld HttpListenerDemo.Program::_listener
+   IL_0098: callvirt System.Net.HttpListener::get_IsListening()
+   IL_009d: brfalse.s IL_00a9
+   IL_009f: ldsfld HttpListenerDemo.Program::_listener
+   IL_00a4: callvirt System.Net.HttpListener::Stop()
+   IL_00a9: ret
+
+== METHOD HttpListenerDemo.Program::InitialiseListener():void
+   sig: private static void InitialiseListener()  rva=8456 size=134
+   locals: ['string', 'System.Exception', 'System.ConsoleColor']
+   IL_0000: newobj System.Net.HttpListener::.ctor()
+   IL_0005: stsfld HttpListenerDemo.Program::_listener
+   IL_000a: ldsfld HttpListenerDemo.Program::_listener
+   IL_000f: ldnull
+   IL_0010: ldftn HttpListenerDemo.Program::AuthenticationSchemeForClient(System.Net.HttpListenerRequest)
+   IL_0016: newobj System.Net.AuthenticationSchemeSelector::.ctor(object, nint)
+   IL_001b: callvirt System.Net.HttpListener::set_AuthenticationSchemeSelectorDelegate(System.Net.AuthenticationSchemeSelector)
+   IL_0020: ldstr "http://+:{0}/"
+   IL_0025: ldc.i4 9999
+   IL_002a: box int
+   IL_002f: call string::Format(string, object)
+   IL_0034: stloc.0
+   IL_0035: ldsfld HttpListenerDemo.Program::_listener
+   IL_003a: callvirt System.Net.HttpListener::get_Prefixes()
+   IL_003f: ldloc.0
+   IL_0040: callvirt System.Net.HttpListenerPrefixCollection::Add(string)
+   IL_0045: ldsfld HttpListenerDemo.Program::_listener
+   IL_004a: callvirt System.Net.HttpListener::Start()
+   IL_004f: leave.s IL_0085
+   IL_0051: stloc.1
+   IL_0052: call System.Console::get_ForegroundColor()
+   IL_0057: stloc.2
+   IL_0058: ldc.i4.4
+   IL_0059: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_005e: ldstr "\nThere was an error processing the listener Start. See below for detals :-"
+   IL_0063: call System.Console::WriteLine(string)
+   IL_0068: ldloc.1
+   IL_0069: callvirt System.Exception::get_Message()
+   IL_006e: call System.Console::WriteLine(string)
+   IL_0073: ldstr "\n"
+   IL_0078: call System.Console::WriteLine(string)
+   IL_007d: ldloc.2
+   IL_007e: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_0083: leave.s IL_0085
+   IL_0085: ret
+
+== METHOD HttpListenerDemo.Program::AuthenticationSchemeForClient(System.Net.HttpListenerRequest):System.Net.AuthenticationSchemes
+   sig: private static System.Net.AuthenticationSchemes AuthenticationSchemeForClient(System.Net.HttpListenerRequest request)  rva=8620 size=16
+   IL_0000: ldstr "Client authentication protocol selection in progress..."
+   IL_0005: call System.Console::WriteLine(string)
+   IL_000a: ldc.i4 32768
+   IL_000f: ret
+
+== METHOD HttpListenerDemo.Program::ListeningThread():void
+   sig: private static void ListeningThread()  rva=8640 size=206
+   locals: ['System.Net.HttpListenerContext', 'System.Diagnostics.Stopwatch', 'System.Exception', 'System.ConsoleColor']
+   IL_0000: ldsflda HttpListenerDemo.Program::_instData
+   IL_0005: call HttpListenerDemo.Program::GetInstallationInfo(ref HttpListenerDemo.Program/MTSInstallationData)
+   IL_000a: br IL_009e
+   IL_000f: ldsfld HttpListenerDemo.Program::_listener
+   IL_0014: callvirt System.Net.HttpListener::GetContext()
+   IL_0019: stloc.0
+   IL_001a: ldstr "---Request Recieved----"
+   IL_001f: call System.Console::WriteLine(string)
+   IL_0024: newobj System.Diagnostics.Stopwatch::.ctor()
+   IL_0029: stloc.1
+   IL_002a: ldloc.1
+   IL_002b: callvirt System.Diagnostics.Stopwatch::Reset()
+   IL_0030: ldloc.1
+   IL_0031: callvirt System.Diagnostics.Stopwatch::Start()
+   IL_0036: ldloc.0
+   IL_0037: call HttpListenerDemo.Program::WriteContextInformation(System.Net.HttpListenerContext)
+   IL_003c: ldloc.0
+   IL_003d: ldloc.1
+   IL_003e: call HttpListenerDemo.Program::CreateResponseDocument(System.Net.HttpListenerContext, System.Diagnostics.Stopwatch)
+   IL_0043: leave.s IL_0079
+   IL_0045: stloc.2
+   IL_0046: call System.Console::get_ForegroundColor()
+   IL_004b: stloc.3
+   IL_004c: ldc.i4.4
+   IL_004d: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_0052: ldstr "\nThere was an error processing this request. See below for detals :-"
+   IL_0057: call System.Console::WriteLine(string)
+   IL_005c: ldloc.2
+   IL_005d: callvirt System.Exception::get_Message()
+   IL_0062: call System.Console::WriteLine(string)
+   IL_0067: ldstr "\n"
+   IL_006c: call System.Console::WriteLine(string)
+   IL_0071: ldloc.3
+   IL_0072: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_0077: leave.s IL_0079
+   IL_0079: ldstr "----Request [{1}] processed in {0} milliseconds ----"
+   IL_007e: ldloc.1
+   IL_007f: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_0084: box long
+   IL_0089: ldloc.0
+   IL_008a: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_008f: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0094: callvirt System.Uri::get_PathAndQuery()
+   IL_0099: call System.Console::WriteLine(string, object, object)
+   IL_009e: ldsfld HttpListenerDemo.Program::_keepAppRunning
+   IL_00a3: brtrue IL_000f
+   IL_00a8: ldsfld HttpListenerDemo.Program::_curIp
+   IL_00ad: ldstr ""
+   IL_00b2: call string::op_Inequality(string, string)
+   IL_00b7: brfalse.s IL_00cd
+   IL_00b9: ldsfld HttpListenerDemo.Program::_iSys
+   IL_00be: callvirt MTS.Controller.ICCAPI.ISystem::DisconnectFromController()
+   IL_00c3: ldsfld HttpListenerDemo.Program::_theContext
+   IL_00c8: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::Disconnect()
+   IL_00cd: ret
+
+== METHOD HttpListenerDemo.Program::ClearControllerInfo():void
+   sig: private static void ClearControllerInfo()  rva=8876 size=149
+   IL_0000: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0005: ldc.i4.m1
+   IL_0006: stfld HttpListenerDemo.Program/MTSSystemData::sysState
+   IL_000b: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0010: newobj System.Collections.Generic.List<string>::.ctor()
+   IL_0015: stfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_001a: ldsflda HttpListenerDemo.Program::_sysData
+   IL_001f: ldc.i4.0
+   IL_0020: stfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_0025: ldsflda HttpListenerDemo.Program::_sysData
+   IL_002a: ldc.i4.0
+   IL_002b: stfld HttpListenerDemo.Program/MTSSystemData::numOverruns
+   IL_0030: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0035: ldc.r4 0
+   IL_003a: stfld HttpListenerDemo.Program/MTSSystemData::sysUtilization
+   IL_003f: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0044: ldc.r4 0
+   IL_0049: stfld HttpListenerDemo.Program/MTSSystemData::thpUtilization
+   IL_004e: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0053: ldc.r4 0
+   IL_0058: stfld HttpListenerDemo.Program/MTSSystemData::sysRate
+   IL_005d: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0062: ldnull
+   IL_0063: stfld HttpListenerDemo.Program/MTSStationData::Name
+   IL_0068: ldsflda HttpListenerDemo.Program::_stationData
+   IL_006d: ldnull
+   IL_006e: stfld HttpListenerDemo.Program/MTSStationData::ControllingApp
+   IL_0073: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0078: ldc.i4.0
+   IL_0079: stfld HttpListenerDemo.Program/MTSStationData::RunState
+   IL_007e: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0083: ldnull
+   IL_0084: stfld HttpListenerDemo.Program/MTSStationData::HPUName
+   IL_0089: ldsflda HttpListenerDemo.Program::_stationData
+   IL_008e: ldc.i4.0
+   IL_008f: stfld HttpListenerDemo.Program/MTSStationData::HPUState
+   IL_0094: ret
+
+== METHOD HttpListenerDemo.Program::GetInstallationInfo(ref HttpListenerDemo.Program/MTSInstallationData):void
+   sig: private static void GetInstallationInfo(ref HttpListenerDemo.Program/MTSInstallationData iData)  rva=9040 size=475
+   locals: ['int', 'string', 'string']
+   IL_0000: ldarg.0
+   IL_0001: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_0006: ldstr "mproj://system/Base_Section/Product_Name"
+   IL_000b: ldstr ""
+   IL_0010: ldc.i4.0
+   IL_0011: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_0016: stfld HttpListenerDemo.Program/MTSInstallationData::product
+   IL_001b: ldarg.0
+   IL_001c: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_0021: ldstr "mproj://793registry/Base_Section/Version_Num"
+   IL_0026: ldstr ""
+   IL_002b: ldc.i4.0
+   IL_002c: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_0031: stfld HttpListenerDemo.Program/MTSInstallationData::version
+   IL_0036: ldarg.0
+   IL_0037: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_003c: ldstr "mproj://793registry/Base_Section/Build_Num"
+   IL_0041: ldstr ""
+   IL_0046: ldc.i4.0
+   IL_0047: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_004c: stfld HttpListenerDemo.Program/MTSInstallationData::build
+   IL_0051: ldarg.0
+   IL_0052: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_0057: ldstr "mproj://controller/Base_Section/System_IP_Address"
+   IL_005c: ldstr ""
+   IL_0061: ldc.i4.0
+   IL_0062: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_0067: stfld HttpListenerDemo.Program/MTSInstallationData::IPAddress
+   IL_006c: ldarg.0
+   IL_006d: call System.Environment::get_MachineName()
+   IL_0072: callvirt object::ToString()
+   IL_0077: stfld HttpListenerDemo.Program/MTSInstallationData::MachineName
+   IL_007c: ldarg.0
+   IL_007d: call System.Environment::get_OSVersion()
+   IL_0082: callvirt object::ToString()
+   IL_0087: stfld HttpListenerDemo.Program/MTSInstallationData::OSVersionAndBuild
+   IL_008c: ldarg.0
+   IL_008d: newobj System.Collections.Generic.List<string>::.ctor()
+   IL_0092: stfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_0097: ldc.i4.m1
+   IL_0098: stloc.0
+   IL_0099: br.s IL_00eb
+   IL_009b: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_00a0: ldstr "mproj://license/LicKeys/"
+   IL_00a5: ldsfld HttpListenerDemo.Program::ProdOptionsTable
+   IL_00aa: ldloc.0
+   IL_00ab: ldc.i4.2
+   IL_00ac: call string[0...,0...]::Get(int, int)
+   IL_00b1: call string::Concat(string, string)
+   IL_00b6: ldstr ""
+   IL_00bb: ldc.i4.0
+   IL_00bc: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_00c1: ldsfld HttpListenerDemo.Program::ProdOptionsTable
+   IL_00c6: ldloc.0
+   IL_00c7: ldc.i4.1
+   IL_00c8: call string[0...,0...]::Get(int, int)
+   IL_00cd: call string::op_Equality(string, string)
+   IL_00d2: brfalse.s IL_00eb
+   IL_00d4: ldarg.0
+   IL_00d5: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_00da: ldsfld HttpListenerDemo.Program::ProdOptionsTable
+   IL_00df: ldloc.0
+   IL_00e0: ldc.i4.0
+   IL_00e1: call string[0...,0...]::Get(int, int)
+   IL_00e6: callvirt System.Collections.Generic.List<string>::Add(string)
+   IL_00eb: ldsfld HttpListenerDemo.Program::ProdOptionsTable
+   IL_00f0: ldloc.0
+   IL_00f1: ldc.i4.1
+   IL_00f2: add
+   IL_00f3: dup
+   IL_00f4: stloc.0
+   IL_00f5: ldc.i4.0
+   IL_00f6: call string[0...,0...]::Get(int, int)
+   IL_00fb: ldsfld HttpListenerDemo.Program::EOL
+   IL_0100: call string::op_Inequality(string, string)
+   IL_0105: brtrue.s IL_009b
+   IL_0107: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_010c: ldstr "mproj://system/StMgr_User_Preferences/GenericAppsMenu"
+   IL_0111: ldstr ""
+   IL_0116: ldc.i4.0
+   IL_0117: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_011c: stloc.1
+   IL_011d: ldc.i4.m1
+   IL_011e: stloc.0
+   IL_011f: br.s IL_014d
+   IL_0121: ldloc.1
+   IL_0122: callvirt string::ToUpper()
+   IL_0127: ldsfld HttpListenerDemo.Program::ElastOptions
+   IL_012c: ldloc.0
+   IL_012d: ldelem.ref
+   IL_012e: callvirt string::ToUpper()
+   IL_0133: callvirt string::IndexOf(string)
+   IL_0138: ldc.i4.0
+   IL_0139: ble.s IL_014d
+   IL_013b: ldarg.0
+   IL_013c: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_0141: ldsfld HttpListenerDemo.Program::ElastOptions
+   IL_0146: ldloc.0
+   IL_0147: ldelem.ref
+   IL_0148: callvirt System.Collections.Generic.List<string>::Add(string)
+   IL_014d: ldsfld HttpListenerDemo.Program::ElastOptions
+   IL_0152: ldloc.0
+   IL_0153: ldc.i4.1
+   IL_0154: add
+   IL_0155: dup
+   IL_0156: stloc.0
+   IL_0157: ldelem.ref
+   IL_0158: ldsfld HttpListenerDemo.Program::EOL
+   IL_015d: call string::op_Inequality(string, string)
+   IL_0162: brtrue.s IL_0121
+   IL_0164: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_0169: ldstr "mproj://system/Base_Section/Exe_Dir"
+   IL_016e: ldstr ""
+   IL_0173: ldc.i4.1
+   IL_0174: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_0179: stloc.2
+   IL_017a: ldc.i4.m1
+   IL_017b: stloc.0
+   IL_017c: br.s IL_01b3
+   IL_017e: ldloc.2
+   IL_017f: ldstr "\\"
+   IL_0184: ldsfld HttpListenerDemo.Program::ElastMPTTable
+   IL_0189: ldloc.0
+   IL_018a: ldc.i4.1
+   IL_018b: call string[0...,0...]::Get(int, int)
+   IL_0190: call string::Concat(string, string, string)
+   IL_0195: call System.IO.File::Exists(string)
+   IL_019a: brfalse.s IL_01b3
+   IL_019c: ldarg.0
+   IL_019d: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_01a2: ldsfld HttpListenerDemo.Program::ElastMPTTable
+   IL_01a7: ldloc.0
+   IL_01a8: ldc.i4.0
+   IL_01a9: call string[0...,0...]::Get(int, int)
+   IL_01ae: callvirt System.Collections.Generic.List<string>::Add(string)
+   IL_01b3: ldsfld HttpListenerDemo.Program::ElastMPTTable
+   IL_01b8: ldloc.0
+   IL_01b9: ldc.i4.1
+   IL_01ba: add
+   IL_01bb: dup
+   IL_01bc: stloc.0
+   IL_01bd: ldc.i4.0
+   IL_01be: call string[0...,0...]::Get(int, int)
+   IL_01c3: ldsfld HttpListenerDemo.Program::EOL
+   IL_01c8: call string::op_Inequality(string, string)
+   IL_01cd: brtrue.s IL_017e
+   IL_01cf: ldarg.0
+   IL_01d0: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_01d5: callvirt System.Collections.Generic.List<string>::Sort()
+   IL_01da: ret
+
+== METHOD HttpListenerDemo.Program::ConnectAndGetSystemInfo(string):void
+   sig: private static void ConnectAndGetSystemInfo(string ipAddr)  rva=9527 size=12
+   IL_0000: ldarg.0
+   IL_0001: ldstr ""
+   IL_0006: call HttpListenerDemo.Program::ConnectAndGetInfo(string, string)
+   IL_000b: ret
+
+== METHOD HttpListenerDemo.Program::ConnectAndGetStationInfo(string, string):void
+   sig: private static void ConnectAndGetStationInfo(string ipAddr, string StationName)  rva=9540 size=8
+   IL_0000: ldarg.0
+   IL_0001: ldarg.1
+   IL_0002: call HttpListenerDemo.Program::ConnectAndGetInfo(string, string)
+   IL_0007: ret
+
+== METHOD HttpListenerDemo.Program::ConnectAndGetInfo(string, string):void
+   sig: private static void ConnectAndGetInfo(string ipAddr, string StationName)  rva=9552 size=297
+   IL_0000: ldsfld HttpListenerDemo.Program::_curIp
+   IL_0005: ldstr ""
+   IL_000a: call string::op_Inequality(string, string)
+   IL_000f: brfalse.s IL_002b
+   IL_0011: ldsfld HttpListenerDemo.Program::_iSys
+   IL_0016: callvirt MTS.Controller.ICCAPI.ISystem::Simulation()
+   IL_001b: pop
+   IL_001c: leave.s IL_002b
+   IL_001e: pop
+   IL_001f: ldstr "disconnected"
+   IL_0024: stsfld HttpListenerDemo.Program::_curIp
+   IL_0029: leave.s IL_002b
+   IL_002b: ldsfld HttpListenerDemo.Program::_curIp
+   IL_0030: ldarg.0
+   IL_0031: call string::op_Inequality(string, string)
+   IL_0036: brfalse IL_00f0
+   IL_003b: ldsfld HttpListenerDemo.Program::_curIp
+   IL_0040: ldstr ""
+   IL_0045: call string::op_Inequality(string, string)
+   IL_004a: brfalse.s IL_0060
+   IL_004c: ldsfld HttpListenerDemo.Program::_iSys
+   IL_0051: callvirt MTS.Controller.ICCAPI.ISystem::DisconnectFromController()
+   IL_0056: ldsfld HttpListenerDemo.Program::_theContext
+   IL_005b: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::Disconnect()
+   IL_0060: ldarg.0
+   IL_0061: stsfld HttpListenerDemo.Program::_curIp
+   IL_0066: newobj MTS.Controller.CCAPI.Oliver.RSystem::.ctor()
+   IL_006b: stsfld HttpListenerDemo.Program::_iSys
+   IL_0070: ldsfld HttpListenerDemo.Program::_iSys
+   IL_0075: ldsfld HttpListenerDemo.Program::_curIp
+   IL_007a: callvirt MTS.Controller.ICCAPI.ISystem::ConnectToController(string)
+   IL_007f: leave.s IL_0094
+   IL_0081: pop
+   IL_0082: ldstr ""
+   IL_0087: stsfld HttpListenerDemo.Program::_curIp
+   IL_008c: ldnull
+   IL_008d: stsfld HttpListenerDemo.Program::_iSys
+   IL_0092: leave.s IL_0094
+   IL_0094: ldsfld HttpListenerDemo.Program::_curIp
+   IL_0099: ldstr ""
+   IL_009e: call string::op_Inequality(string, string)
+   IL_00a3: brfalse.s IL_00f0
+   IL_00a5: newobj MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::.ctor()
+   IL_00aa: stsfld HttpListenerDemo.Program::_theContext
+   IL_00af: ldsfld HttpListenerDemo.Program::_theContext
+   IL_00b4: ldsfld HttpListenerDemo.Program::_curIp
+   IL_00b9: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::Connect(string)
+   IL_00be: newobj MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::.ctor()
+   IL_00c3: stsfld HttpListenerDemo.Program::_systemObject
+   IL_00c8: ldsfld HttpListenerDemo.Program::_systemObject
+   IL_00cd: ldsfld HttpListenerDemo.Program::_theContext
+   IL_00d2: ldstr "system"
+   IL_00d7: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_00dc: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Id(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_00e1: ldsfld HttpListenerDemo.Program::_systemObject
+   IL_00e6: ldsfld HttpListenerDemo.Program::_theContext
+   IL_00eb: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Context(MTS.Controller.CCAPI.Oliver.Coops.IContext)
+   IL_00f0: ldarg.1
+   IL_00f1: ldstr ""
+   IL_00f6: call string::op_Equality(string, string)
+   IL_00fb: brfalse.s IL_0112
+   IL_00fd: ldsfld HttpListenerDemo.Program::_theContext
+   IL_0102: ldsfld HttpListenerDemo.Program::_systemObject
+   IL_0107: ldsfld HttpListenerDemo.Program::_iSys
+   IL_010c: call HttpListenerDemo.Program::GetSystemInfo(MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext, MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy, MTS.Controller.ICCAPI.ISystem)
+   IL_0111: ret
+   IL_0112: ldarg.1
+   IL_0113: ldsfld HttpListenerDemo.Program::_theContext
+   IL_0118: ldsfld HttpListenerDemo.Program::_systemObject
+   IL_011d: ldsfld HttpListenerDemo.Program::_iSys
+   IL_0122: call HttpListenerDemo.Program::GetStationInfo(string, MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext, MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy, MTS.Controller.ICCAPI.ISystem)
+   IL_0127: pop
+   IL_0128: ret
+
+== METHOD HttpListenerDemo.Program::GetSystemInfo(MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext, MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy, MTS.Controller.ICCAPI.ISystem):void
+   sig: private static void GetSystemInfo(MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext theContext, MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy systemObject, MTS.Controller.ICCAPI.ISystem iSys)  rva=9892 size=523
+   locals: ['string', 'char[]', 'int', 'MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>', 'int', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.DspProcessor', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.Clock', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.Scheduler', 'char[]']
+   IL_0000: ldarg.2
+   IL_0001: brtrue.s IL_0004
+   IL_0003: ret
+   IL_0004: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0009: ldc.i4.3
+   IL_000a: newarr float
+   IL_000f: stfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_0014: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0019: ldarg.2
+   IL_001a: ldc.i4.3
+   IL_001b: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0020: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_0025: callvirt MTS.Controller.ICCAPI.ISystem::Measure(int, float[])
+   IL_002a: stfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_002f: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0034: ldarg.2
+   IL_0035: callvirt MTS.Controller.ICCAPI.ISystem::GetStationNameList()
+   IL_003a: stfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_003f: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0044: ldarg.1
+   IL_0045: ldc.i4.1
+   IL_0046: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::rate(int)
+   IL_004b: stfld HttpListenerDemo.Program/MTSSystemData::sysRate
+   IL_0050: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0055: ldarg.1
+   IL_0056: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::state()
+   IL_005b: stfld HttpListenerDemo.Program/MTSSystemData::sysState
+   IL_0060: ldc.i4.1
+   IL_0061: newarr char
+   IL_0066: stloc.s 8
+   IL_0068: ldloc.s 8
+   IL_006a: ldc.i4.0
+   IL_006b: ldc.i4.s 9
+   IL_006d: stelem.i2
+   IL_006e: ldloc.s 8
+   IL_0070: stloc.1
+   IL_0071: ldarg.1
+   IL_0072: ldc.i4 256
+   IL_0077: ldloca.s 0
+   IL_0079: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::getName(int, ref string)
+   IL_007e: pop
+   IL_007f: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0084: ldloc.0
+   IL_0085: ldloc.1
+   IL_0086: ldc.i4.1
+   IL_0087: callvirt string::Split(char[], System.StringSplitOptions)
+   IL_008c: stfld HttpListenerDemo.Program/MTSSystemData::procArray
+   IL_0091: ldc.i4.0
+   IL_0092: stloc.2
+   IL_0093: br.s IL_0099
+   IL_0095: ldloc.2
+   IL_0096: ldc.i4.1
+   IL_0097: add
+   IL_0098: stloc.2
+   IL_0099: ldsflda HttpListenerDemo.Program::_sysData
+   IL_009e: ldfld HttpListenerDemo.Program/MTSSystemData::procArray
+   IL_00a3: ldlen
+   IL_00a4: conv.i4
+   IL_00a5: ldloc.2
+   IL_00a6: ble.s IL_00c0
+   IL_00a8: ldsflda HttpListenerDemo.Program::_sysData
+   IL_00ad: ldfld HttpListenerDemo.Program/MTSSystemData::procArray
+   IL_00b2: ldloc.2
+   IL_00b3: ldelem.ref
+   IL_00b4: ldstr "N/A"
+   IL_00b9: callvirt string::Contains(string)
+   IL_00be: brfalse.s IL_0095
+   IL_00c0: ldloc.2
+   IL_00c1: brfalse.s IL_00ce
+   IL_00c3: ldsflda HttpListenerDemo.Program::_sysData
+   IL_00c8: ldloc.2
+   IL_00c9: stfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_00ce: ldloca.s 3
+   IL_00d0: ldc.i4.3
+   IL_00d1: newarr float
+   IL_00d6: call MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>::.ctor(float[])
+   IL_00db: ldarg.1
+   IL_00dc: ldc.i4.3
+   IL_00dd: ldloc.3
+   IL_00de: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::measure(int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>)
+   IL_00e3: stloc.2
+   IL_00e4: ldsflda HttpListenerDemo.Program::_sysData
+   IL_00e9: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_00ee: brtrue.s IL_00fb
+   IL_00f0: ldsflda HttpListenerDemo.Program::_sysData
+   IL_00f5: ldloc.2
+   IL_00f6: stfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_00fb: ldc.i4.0
+   IL_00fc: stloc.s 4
+   IL_00fe: br.s IL_011c
+   IL_0100: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0105: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_010a: ldloc.s 4
+   IL_010c: ldloca.s 3
+   IL_010e: ldloc.s 4
+   IL_0110: call MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>::get_Item(int)
+   IL_0115: stelem.r4
+   IL_0116: ldloc.s 4
+   IL_0118: ldc.i4.1
+   IL_0119: add
+   IL_011a: stloc.s 4
+   IL_011c: ldloc.s 4
+   IL_011e: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0123: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_0128: blt.s IL_0100
+   IL_012a: ldsflda HttpListenerDemo.Program::_sysData
+   IL_012f: ldfld HttpListenerDemo.Program/MTSSystemData::sysState
+   IL_0134: ldc.i4.1
+   IL_0135: bne.un IL_020a
+   IL_013a: newobj MTS.Controller.CCAPI.Oliver.Coops.Proxy.DspProcessor::.ctor()
+   IL_013f: stloc.s 5
+   IL_0141: ldloc.s 5
+   IL_0143: ldarg.1
+   IL_0144: ldc.i4.0
+   IL_0145: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::getDevice(int)
+   IL_014a: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Id(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_014f: ldloc.s 5
+   IL_0151: ldarg.0
+   IL_0152: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Context(MTS.Controller.CCAPI.Oliver.Coops.IContext)
+   IL_0157: newobj MTS.Controller.CCAPI.Oliver.Coops.Proxy.Clock::.ctor()
+   IL_015c: stloc.s 6
+   IL_015e: ldloc.s 6
+   IL_0160: ldloc.s 5
+   IL_0162: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.DspProcessor::getObj()
+   IL_0167: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Id(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_016c: ldloc.s 6
+   IL_016e: ldarg.0
+   IL_016f: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Context(MTS.Controller.CCAPI.Oliver.Coops.IContext)
+   IL_0174: ldsflda HttpListenerDemo.Program::_sysData
+   IL_0179: ldloc.s 6
+   IL_017b: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Clock::value()
+   IL_0180: stfld HttpListenerDemo.Program/MTSSystemData::sysUtilization
+   IL_0185: ldsflda HttpListenerDemo.Program::_sysData
+   IL_018a: ldfld HttpListenerDemo.Program/MTSSystemData::sysUtilization
+   IL_018f: conv.r8
+   IL_0190: ldc.r8 0
+   IL_0199: ble.s IL_01b1
+   IL_019b: ldsflda HttpListenerDemo.Program::_sysData
+   IL_01a0: ldfld HttpListenerDemo.Program/MTSSystemData::sysUtilization
+   IL_01a5: conv.r8
+   IL_01a6: ldc.r8 100
+   IL_01af: ble.un.s IL_01cc
+   IL_01b1: ldc.i4 250
+   IL_01b6: call System.Threading.Thread::Sleep(int)
+   IL_01bb: ldsflda HttpListenerDemo.Program::_sysData
+   IL_01c0: ldloc.s 6
+   IL_01c2: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Clock::value()
+   IL_01c7: stfld HttpListenerDemo.Program/MTSSystemData::sysUtilization
+   IL_01cc: ldsflda HttpListenerDemo.Program::_sysData
+   IL_01d1: ldloc.s 6
+   IL_01d3: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Clock::count1()
+   IL_01d8: stfld HttpListenerDemo.Program/MTSSystemData::thpUtilization
+   IL_01dd: newobj MTS.Controller.CCAPI.Oliver.Coops.Proxy.Scheduler::.ctor()
+   IL_01e2: stloc.s 7
+   IL_01e4: ldloc.s 7
+   IL_01e6: ldarg.1
+   IL_01e7: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::get_Id()
+   IL_01ec: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Id(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_01f1: ldloc.s 7
+   IL_01f3: ldarg.0
+   IL_01f4: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::set_Context(MTS.Controller.CCAPI.Oliver.Coops.IContext)
+   IL_01f9: ldsflda HttpListenerDemo.Program::_sysData
+   IL_01fe: ldloc.s 7
+   IL_0200: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Scheduler::count()
+   IL_0205: stfld HttpListenerDemo.Program/MTSSystemData::numOverruns
+   IL_020a: ret
+
+== METHOD HttpListenerDemo.Program::GetStationInfo(string, MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext, MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy, MTS.Controller.ICCAPI.ISystem):bool
+   sig: private static bool GetStationInfo(string station, MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext theContext, MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy systemObject, MTS.Controller.ICCAPI.ISystem iSys)  rva=10428 size=306
+   locals: ['MTS.Controller.ICCAPI.IStation', 'MTS.Controller.ICCAPI.StationLoadState', 'bool', 'MTS.Core.Collections.ReadOnlyDictionaryList<string, MTS.Controller.ICCAPI.IChannel>', 'System.Collections.Generic.KeyValuePair<string, MTS.Controller.ICCAPI.IChannel>', 'MTS.Controller.ICCAPI.IChannel', 'MTS.Controller.ICCAPI.ILocalPower', 'System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, MTS.Controller.ICCAPI.IChannel>>']
+   IL_0000: ldnull
+   IL_0001: stloc.0
+   IL_0002: ldc.i4.0
+   IL_0003: stloc.2
+   IL_0004: ldarg.3
+   IL_0005: brfalse.s IL_0013
+   IL_0007: ldarg.3
+   IL_0008: ldarg.0
+   IL_0009: ldloca.s 0
+   IL_000b: ldloca.s 1
+   IL_000d: callvirt MTS.Controller.ICCAPI.ISystem::TryFindStationByName(string, ref MTS.Controller.ICCAPI.IStation, ref MTS.Controller.ICCAPI.StationLoadState)
+   IL_0012: stloc.2
+   IL_0013: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0018: newobj System.Collections.Generic.List<string>::.ctor()
+   IL_001d: stfld HttpListenerDemo.Program/MTSStationData::HSMNames
+   IL_0022: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0027: newobj System.Collections.Generic.List<int>::.ctor()
+   IL_002c: stfld HttpListenerDemo.Program/MTSStationData::HSMStates
+   IL_0031: ldloc.2
+   IL_0032: brfalse IL_0130
+   IL_0037: ldsflda HttpListenerDemo.Program::_stationData
+   IL_003c: ldarg.0
+   IL_003d: stfld HttpListenerDemo.Program/MTSStationData::Name
+   IL_0042: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0047: ldloc.0
+   IL_0048: callvirt MTS.Controller.ICCAPI.IStation::get_ApplicationName()
+   IL_004d: stfld HttpListenerDemo.Program/MTSStationData::ControllingApp
+   IL_0052: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0057: ldloc.0
+   IL_0058: callvirt MTS.Controller.ICCAPI.IStation::get_TestState()
+   IL_005d: stfld HttpListenerDemo.Program/MTSStationData::RunState
+   IL_0062: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0067: ldloc.0
+   IL_0068: callvirt MTS.Controller.ICCAPI.IStation::get_MainPower()
+   IL_006d: brfalse.s IL_007c
+   IL_006f: ldloc.0
+   IL_0070: callvirt MTS.Controller.ICCAPI.IStation::get_MainPower()
+   IL_0075: callvirt MTS.Core.Parameters.IParameter::get_Name()
+   IL_007a: br.s IL_0082
+   IL_007c: ldnull
+   IL_007d: call MTS.Core.Parameters.Text::op_Implicit(string)
+   IL_0082: call MTS.Core.Parameters.Text::op_Implicit(MTS.Core.Parameters.Text)
+   IL_0087: stfld HttpListenerDemo.Program/MTSStationData::HPUName
+   IL_008c: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0091: ldloc.0
+   IL_0092: callvirt MTS.Controller.ICCAPI.IStation::get_MainPower()
+   IL_0097: brfalse.s IL_00ab
+   IL_0099: ldloc.0
+   IL_009a: callvirt MTS.Controller.ICCAPI.IStation::get_MainPower()
+   IL_009f: callvirt MTS.Controller.ICCAPI.IPower::get_StateParameter()
+   IL_00a4: callvirt MTS.Core.Parameters.SingleSelectionList<MTS.Controller.ICCAPI.PowerState>::GetSelectedItemValue()
+   IL_00a9: br.s IL_00ac
+   IL_00ab: ldc.i4.0
+   IL_00ac: stfld HttpListenerDemo.Program/MTSStationData::HPUState
+   IL_00b1: ldloc.0
+   IL_00b2: ldc.i4.0
+   IL_00b3: callvirt MTS.Controller.ICCAPI.IStation::GetAllObjects(bool)<MTS.Controller.ICCAPI.IChannel>
+   IL_00b8: stloc.3
+   IL_00b9: ldloc.3
+   IL_00ba: callvirt MTS.Core.Collections.ReadOnlyDictionaryList<string, MTS.Controller.ICCAPI.IChannel>::GetEnumerator()
+   IL_00bf: stloc.s 7
+   IL_00c1: br.s IL_0119
+   IL_00c3: ldloc.s 7
+   IL_00c5: callvirt System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, MTS.Controller.ICCAPI.IChannel>>::get_Current()
+   IL_00ca: stloc.s 4
+   IL_00cc: ldloca.s 4
+   IL_00ce: call System.Collections.Generic.KeyValuePair<string, MTS.Controller.ICCAPI.IChannel>::get_Value()
+   IL_00d3: stloc.s 5
+   IL_00d5: ldloc.s 5
+   IL_00d7: callvirt MTS.Controller.ICCAPI.IChannel::get_LocalPower()
+   IL_00dc: stloc.s 6
+   IL_00de: ldloc.s 6
+   IL_00e0: brfalse.s IL_0119
+   IL_00e2: ldsflda HttpListenerDemo.Program::_stationData
+   IL_00e7: ldfld HttpListenerDemo.Program/MTSStationData::HSMNames
+   IL_00ec: ldloc.s 6
+   IL_00ee: callvirt MTS.Core.Parameters.IParameter::get_Name()
+   IL_00f3: call MTS.Core.Parameters.Text::op_Implicit(MTS.Core.Parameters.Text)
+   IL_00f8: call MTS.Core.Collections.CollectionExtension::AddIfNotContained(System.Collections.Generic.ICollection<string>, string)<string>
+   IL_00fd: pop
+   IL_00fe: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0103: ldfld HttpListenerDemo.Program/MTSStationData::HSMStates
+   IL_0108: ldloc.s 6
+   IL_010a: callvirt MTS.Controller.ICCAPI.IPower::get_StateParameter()
+   IL_010f: callvirt MTS.Core.Parameters.SingleSelectionList<MTS.Controller.ICCAPI.PowerState>::GetSelectedItemValue()
+   IL_0114: callvirt System.Collections.Generic.List<int>::Add(int)
+   IL_0119: ldloc.s 7
+   IL_011b: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_0120: brtrue.s IL_00c3
+   IL_0122: leave.s IL_0130
+   IL_0124: ldloc.s 7
+   IL_0126: brfalse.s IL_012f
+   IL_0128: ldloc.s 7
+   IL_012a: callvirt System.IDisposable::Dispose()
+   IL_012f: endfinally
+   IL_0130: ldloc.2
+   IL_0131: ret
+
+== METHOD HttpListenerDemo.Program::CreateResponseDocument(System.Net.HttpListenerContext, System.Diagnostics.Stopwatch):void
+   sig: private static void CreateResponseDocument(System.Net.HttpListenerContext ctxt, System.Diagnostics.Stopwatch sw)  rva=10764 size=1586
+   locals: ['string', 'string', 'int', 'int', 'string', 'string', 'string', 'int', 'int', 'string', 'byte[]', 'byte[]']
+   IL_0000: ldnull
+   IL_0001: stloc.0
+   IL_0002: call HttpListenerDemo.Program::ClearControllerInfo()
+   IL_0007: ldarg.0
+   IL_0008: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_000d: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0012: callvirt System.Uri::get_PathAndQuery()
+   IL_0017: callvirt string::ToUpper()
+   IL_001c: ldstr "MTSINFO"
+   IL_0021: callvirt string::IndexOf(string)
+   IL_0026: ldc.i4.0
+   IL_0027: blt.s IL_0066
+   IL_0029: ldloca.s 0
+   IL_002b: ldsfld HttpListenerDemo.Program::_instData
+   IL_0030: call HttpListenerDemo.Program::WriteInstInformationToMeta(ref string, HttpListenerDemo.Program/MTSInstallationData)
+   IL_0035: ldloc.0
+   IL_0036: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_003b: ldarg.1
+   IL_003c: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_0041: box long
+   IL_0046: ldarg.0
+   IL_0047: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_004c: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0051: callvirt System.Uri::get_PathAndQuery()
+   IL_0056: call string::Format(string, object, object)
+   IL_005b: call string::Concat(string, string)
+   IL_0060: stloc.0
+   IL_0061: br IL_056f
+   IL_0066: ldarg.0
+   IL_0067: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_006c: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0071: callvirt System.Uri::get_PathAndQuery()
+   IL_0076: callvirt string::ToUpper()
+   IL_007b: ldstr "MTSHELP"
+   IL_0080: callvirt string::IndexOf(string)
+   IL_0085: ldc.i4.0
+   IL_0086: blt.s IL_00c0
+   IL_0088: ldloca.s 0
+   IL_008a: call HttpListenerDemo.Program::WriteHelpInformationToMeta(ref string)
+   IL_008f: ldloc.0
+   IL_0090: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_0095: ldarg.1
+   IL_0096: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_009b: box long
+   IL_00a0: ldarg.0
+   IL_00a1: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_00a6: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_00ab: callvirt System.Uri::get_PathAndQuery()
+   IL_00b0: call string::Format(string, object, object)
+   IL_00b5: call string::Concat(string, string)
+   IL_00ba: stloc.0
+   IL_00bb: br IL_056f
+   IL_00c0: ldarg.0
+   IL_00c1: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_00c6: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_00cb: callvirt System.Uri::get_PathAndQuery()
+   IL_00d0: callvirt string::ToUpper()
+   IL_00d5: ldstr "MTSOPTIONS"
+   IL_00da: callvirt string::IndexOf(string)
+   IL_00df: ldc.i4.0
+   IL_00e0: blt.s IL_011f
+   IL_00e2: ldloca.s 0
+   IL_00e4: ldsfld HttpListenerDemo.Program::_instData
+   IL_00e9: call HttpListenerDemo.Program::WriteInstalledOptionInformationToMeta(ref string, HttpListenerDemo.Program/MTSInstallationData)
+   IL_00ee: ldloc.0
+   IL_00ef: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_00f4: ldarg.1
+   IL_00f5: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_00fa: box long
+   IL_00ff: ldarg.0
+   IL_0100: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0105: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_010a: callvirt System.Uri::get_PathAndQuery()
+   IL_010f: call string::Format(string, object, object)
+   IL_0114: call string::Concat(string, string)
+   IL_0119: stloc.0
+   IL_011a: br IL_056f
+   IL_011f: ldarg.0
+   IL_0120: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0125: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_012a: callvirt System.Uri::get_PathAndQuery()
+   IL_012f: callvirt string::ToUpper()
+   IL_0134: ldstr "DEMOMTSSYSINFO"
+   IL_0139: callvirt string::IndexOf(string)
+   IL_013e: ldc.i4.0
+   IL_013f: bge.s IL_0163
+   IL_0141: ldarg.0
+   IL_0142: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0147: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_014c: callvirt System.Uri::get_PathAndQuery()
+   IL_0151: callvirt string::ToUpper()
+   IL_0156: ldstr "MTSSYSINFO"
+   IL_015b: callvirt string::IndexOf(string)
+   IL_0160: ldc.i4.0
+   IL_0161: blt.s IL_01da
+   IL_0163: ldarg.0
+   IL_0164: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0169: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_016e: callvirt System.Uri::get_PathAndQuery()
+   IL_0173: callvirt string::ToUpper()
+   IL_0178: ldstr "DEMO"
+   IL_017d: callvirt string::IndexOf(string)
+   IL_0182: ldc.i4.0
+   IL_0183: bge.s IL_0191
+   IL_0185: ldsflda HttpListenerDemo.Program::_instData
+   IL_018a: ldfld HttpListenerDemo.Program/MTSInstallationData::IPAddress
+   IL_018f: br.s IL_0196
+   IL_0191: ldstr "127.0.0.1"
+   IL_0196: stloc.1
+   IL_0197: ldloc.1
+   IL_0198: call HttpListenerDemo.Program::ConnectAndGetSystemInfo(string)
+   IL_019d: ldloca.s 0
+   IL_019f: ldsfld HttpListenerDemo.Program::_sysData
+   IL_01a4: call HttpListenerDemo.Program::WriteSystemInformationToMeta(ref string, HttpListenerDemo.Program/MTSSystemData)
+   IL_01a9: ldloc.0
+   IL_01aa: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_01af: ldarg.1
+   IL_01b0: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_01b5: box long
+   IL_01ba: ldarg.0
+   IL_01bb: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_01c0: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_01c5: callvirt System.Uri::get_PathAndQuery()
+   IL_01ca: call string::Format(string, object, object)
+   IL_01cf: call string::Concat(string, string)
+   IL_01d4: stloc.0
+   IL_01d5: br IL_056f
+   IL_01da: ldarg.0
+   IL_01db: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_01e0: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_01e5: callvirt System.Uri::get_PathAndQuery()
+   IL_01ea: callvirt string::ToUpper()
+   IL_01ef: ldstr "DEMOMTSSTNINFO"
+   IL_01f4: callvirt string::IndexOf(string)
+   IL_01f9: ldc.i4.0
+   IL_01fa: bge.s IL_0221
+   IL_01fc: ldarg.0
+   IL_01fd: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0202: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0207: callvirt System.Uri::get_PathAndQuery()
+   IL_020c: callvirt string::ToUpper()
+   IL_0211: ldstr "MTSSTNINFO"
+   IL_0216: callvirt string::IndexOf(string)
+   IL_021b: ldc.i4.0
+   IL_021c: blt IL_0328
+   IL_0221: ldarg.0
+   IL_0222: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0227: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_022c: callvirt System.Uri::get_PathAndQuery()
+   IL_0231: callvirt string::ToUpper()
+   IL_0236: ldstr "("
+   IL_023b: callvirt string::IndexOf(string)
+   IL_0240: ldc.i4.1
+   IL_0241: add
+   IL_0242: stloc.2
+   IL_0243: ldarg.0
+   IL_0244: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0249: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_024e: callvirt System.Uri::get_PathAndQuery()
+   IL_0253: callvirt string::ToUpper()
+   IL_0258: ldstr ")"
+   IL_025d: callvirt string::IndexOf(string)
+   IL_0262: stloc.3
+   IL_0263: ldstr ""
+   IL_0268: stloc.s 4
+   IL_026a: ldloc.2
+   IL_026b: brfalse.s IL_029f
+   IL_026d: ldloc.3
+   IL_026e: ldc.i4.m1
+   IL_026f: beq.s IL_029f
+   IL_0271: ldarg.0
+   IL_0272: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0277: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_027c: callvirt System.Uri::get_PathAndQuery()
+   IL_0281: ldloc.2
+   IL_0282: ldloc.3
+   IL_0283: ldloc.2
+   IL_0284: sub
+   IL_0285: callvirt string::Substring(int, int)
+   IL_028a: stloc.s 4
+   IL_028c: ldloc.s 4
+   IL_028e: ldstr "%20"
+   IL_0293: ldstr " "
+   IL_0298: callvirt string::Replace(string, string)
+   IL_029d: stloc.s 4
+   IL_029f: ldloc.s 4
+   IL_02a1: ldstr ""
+   IL_02a6: call string::op_Inequality(string, string)
+   IL_02ab: brfalse.s IL_02eb
+   IL_02ad: ldarg.0
+   IL_02ae: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_02b3: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_02b8: callvirt System.Uri::get_PathAndQuery()
+   IL_02bd: callvirt string::ToUpper()
+   IL_02c2: ldstr "DEMO"
+   IL_02c7: callvirt string::IndexOf(string)
+   IL_02cc: ldc.i4.0
+   IL_02cd: bge.s IL_02db
+   IL_02cf: ldsflda HttpListenerDemo.Program::_instData
+   IL_02d4: ldfld HttpListenerDemo.Program/MTSInstallationData::IPAddress
+   IL_02d9: br.s IL_02e0
+   IL_02db: ldstr "127.0.0.1"
+   IL_02e0: stloc.s 5
+   IL_02e2: ldloc.s 5
+   IL_02e4: ldloc.s 4
+   IL_02e6: call HttpListenerDemo.Program::ConnectAndGetStationInfo(string, string)
+   IL_02eb: ldloca.s 0
+   IL_02ed: ldsfld HttpListenerDemo.Program::_stationData
+   IL_02f2: call HttpListenerDemo.Program::WriteStationInformationToMeta(ref string, HttpListenerDemo.Program/MTSStationData)
+   IL_02f7: ldloc.0
+   IL_02f8: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_02fd: ldarg.1
+   IL_02fe: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_0303: box long
+   IL_0308: ldarg.0
+   IL_0309: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_030e: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0313: callvirt System.Uri::get_PathAndQuery()
+   IL_0318: call string::Format(string, object, object)
+   IL_031d: call string::Concat(string, string)
+   IL_0322: stloc.0
+   IL_0323: br IL_056f
+   IL_0328: ldarg.0
+   IL_0329: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_032e: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0333: callvirt System.Uri::get_PathAndQuery()
+   IL_0338: callvirt string::ToUpper()
+   IL_033d: ldstr "DEMOSYSSTATE"
+   IL_0342: callvirt string::IndexOf(string)
+   IL_0347: ldc.i4.0
+   IL_0348: bge.s IL_036c
+   IL_034a: ldarg.0
+   IL_034b: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0350: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0355: callvirt System.Uri::get_PathAndQuery()
+   IL_035a: callvirt string::ToUpper()
+   IL_035f: ldstr "SYSSTATE"
+   IL_0364: callvirt string::IndexOf(string)
+   IL_0369: ldc.i4.0
+   IL_036a: blt.s IL_03ea
+   IL_036c: ldarg.0
+   IL_036d: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0372: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0377: callvirt System.Uri::get_PathAndQuery()
+   IL_037c: callvirt string::ToUpper()
+   IL_0381: ldstr "DEMO"
+   IL_0386: callvirt string::IndexOf(string)
+   IL_038b: ldc.i4.0
+   IL_038c: bge.s IL_039a
+   IL_038e: ldsflda HttpListenerDemo.Program::_instData
+   IL_0393: ldfld HttpListenerDemo.Program/MTSInstallationData::IPAddress
+   IL_0398: br.s IL_039f
+   IL_039a: ldstr "127.0.0.1"
+   IL_039f: stloc.s 6
+   IL_03a1: ldloc.s 6
+   IL_03a3: call HttpListenerDemo.Program::ConnectAndGetSystemInfo(string)
+   IL_03a8: ldloca.s 0
+   IL_03aa: ldsfld HttpListenerDemo.Program::_sysData
+   IL_03af: ldsfld HttpListenerDemo.Program::_instData
+   IL_03b4: call HttpListenerDemo.Program::WriteSysStateInformationToHTML(ref string, HttpListenerDemo.Program/MTSSystemData, HttpListenerDemo.Program/MTSInstallationData)
+   IL_03b9: ldloc.0
+   IL_03ba: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_03bf: ldarg.1
+   IL_03c0: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_03c5: box long
+   IL_03ca: ldarg.0
+   IL_03cb: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_03d0: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_03d5: callvirt System.Uri::get_PathAndQuery()
+   IL_03da: call string::Format(string, object, object)
+   IL_03df: call string::Concat(string, string)
+   IL_03e4: stloc.0
+   IL_03e5: br IL_056f
+   IL_03ea: ldarg.0
+   IL_03eb: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_03f0: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_03f5: callvirt System.Uri::get_PathAndQuery()
+   IL_03fa: callvirt string::ToUpper()
+   IL_03ff: ldstr "FILE"
+   IL_0404: callvirt string::IndexOf(string)
+   IL_0409: ldc.i4.0
+   IL_040a: blt IL_04ce
+   IL_040f: ldarg.0
+   IL_0410: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0415: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_041a: callvirt System.Uri::get_PathAndQuery()
+   IL_041f: callvirt string::ToUpper()
+   IL_0424: ldstr "("
+   IL_0429: callvirt string::IndexOf(string)
+   IL_042e: ldc.i4.1
+   IL_042f: add
+   IL_0430: stloc.s 7
+   IL_0432: ldarg.0
+   IL_0433: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0438: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_043d: callvirt System.Uri::get_PathAndQuery()
+   IL_0442: callvirt string::ToUpper()
+   IL_0447: ldstr ")"
+   IL_044c: callvirt string::IndexOf(string)
+   IL_0451: stloc.s 8
+   IL_0453: ldstr "xyz.not.found"
+   IL_0458: stloc.s 9
+   IL_045a: ldloc.s 7
+   IL_045c: brfalse.s IL_0494
+   IL_045e: ldloc.s 8
+   IL_0460: ldc.i4.m1
+   IL_0461: beq.s IL_0494
+   IL_0463: ldarg.0
+   IL_0464: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0469: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_046e: callvirt System.Uri::get_PathAndQuery()
+   IL_0473: ldloc.s 7
+   IL_0475: ldloc.s 8
+   IL_0477: ldloc.s 7
+   IL_0479: sub
+   IL_047a: callvirt string::Substring(int, int)
+   IL_047f: stloc.s 9
+   IL_0481: ldloc.s 9
+   IL_0483: ldstr "%20"
+   IL_0488: ldstr " "
+   IL_048d: callvirt string::Replace(string, string)
+   IL_0492: stloc.s 9
+   IL_0494: ldloca.s 0
+   IL_0496: ldloc.s 9
+   IL_0498: call HttpListenerDemo.Program::WriteFileInformationToMeta(ref string, string)
+   IL_049d: ldloc.0
+   IL_049e: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_04a3: ldarg.1
+   IL_04a4: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_04a9: box long
+   IL_04ae: ldarg.0
+   IL_04af: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_04b4: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_04b9: callvirt System.Uri::get_PathAndQuery()
+   IL_04be: call string::Format(string, object, object)
+   IL_04c3: call string::Concat(string, string)
+   IL_04c8: stloc.0
+   IL_04c9: br IL_056f
+   IL_04ce: ldarg.0
+   IL_04cf: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_04d4: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_04d9: callvirt System.Uri::get_PathAndQuery()
+   IL_04de: callvirt string::ToUpper()
+   IL_04e3: ldstr "INFO"
+   IL_04e8: callvirt string::IndexOf(string)
+   IL_04ed: ldc.i4.0
+   IL_04ee: blt.s IL_0526
+   IL_04f0: ldarg.0
+   IL_04f1: ldloca.s 0
+   IL_04f3: call HttpListenerDemo.Program::WriteContextInformationToHTML(System.Net.HttpListenerContext, ref string)
+   IL_04f8: ldloc.0
+   IL_04f9: ldstr "<p>Request [{1}] processed in {0} msec</p>"
+   IL_04fe: ldarg.1
+   IL_04ff: callvirt System.Diagnostics.Stopwatch::get_ElapsedMilliseconds()
+   IL_0504: box long
+   IL_0509: ldarg.0
+   IL_050a: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_050f: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0514: callvirt System.Uri::get_PathAndQuery()
+   IL_0519: call string::Format(string, object, object)
+   IL_051e: call string::Concat(string, string)
+   IL_0523: stloc.0
+   IL_0524: br.s IL_056f
+   IL_0526: ldsfld HttpListenerDemo.Program::_host
+   IL_052b: ldarg.0
+   IL_052c: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0531: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0536: callvirt System.Uri::get_LocalPath()
+   IL_053b: ldstr "/"
+   IL_0540: ldstr ""
+   IL_0545: callvirt string::Replace(string, string)
+   IL_054a: ldarg.0
+   IL_054b: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0550: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_0555: callvirt System.Uri::get_Query()
+   IL_055a: ldstr "?"
+   IL_055f: ldstr ""
+   IL_0564: callvirt string::Replace(string, string)
+   IL_0569: callvirt SimpleAppHost.SimpleHost::ProcessRequest(string, string)
+   IL_056e: stloc.0
+   IL_056f: ldloc.0
+   IL_0570: brfalse.s IL_05a8
+   IL_0572: ldarg.0
+   IL_0573: callvirt System.Net.HttpListenerContext::get_Response()
+   IL_0578: callvirt System.Net.HttpListenerResponse::get_OutputStream()
+   IL_057d: callvirt System.IO.Stream::get_CanWrite()
+   IL_0582: brfalse.s IL_05a8
+   IL_0584: call System.Text.Encoding::get_UTF8()
+   IL_0589: ldloc.0
+   IL_058a: callvirt System.Text.Encoding::GetBytes(string)
+   IL_058f: stloc.s 10
+   IL_0591: ldarg.0
+   IL_0592: callvirt System.Net.HttpListenerContext::get_Response()
+   IL_0597: callvirt System.Net.HttpListenerResponse::get_OutputStream()
+   IL_059c: ldloc.s 10
+   IL_059e: ldc.i4.0
+   IL_059f: ldloc.s 10
+   IL_05a1: ldlen
+   IL_05a2: conv.i4
+   IL_05a3: callvirt System.IO.Stream::Write(byte[], int, int)
+   IL_05a8: ldarg.0
+   IL_05a9: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_05ae: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_05b3: callvirt System.Collections.Specialized.NameObjectCollectionBase::get_Count()
+   IL_05b8: ldc.i4.0
+   IL_05b9: ble.s IL_0626
+   IL_05bb: ldarg.0
+   IL_05bc: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_05c1: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_05c6: ldstr "quit"
+   IL_05cb: callvirt System.Collections.Specialized.NameValueCollection::get_Item(string)
+   IL_05d0: brfalse.s IL_0626
+   IL_05d2: ldarg.0
+   IL_05d3: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_05d8: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_05dd: ldstr "quit"
+   IL_05e2: callvirt System.Collections.Specialized.NameValueCollection::get_Item(string)
+   IL_05e7: callvirt string::ToUpper()
+   IL_05ec: ldstr "TRUE"
+   IL_05f1: call string::op_Equality(string, string)
+   IL_05f6: brfalse.s IL_0626
+   IL_05f8: ldc.i4.0
+   IL_05f9: stsfld HttpListenerDemo.Program::_keepAppRunning
+   IL_05fe: call System.Text.Encoding::get_UTF8()
+   IL_0603: ldstr "<h2>The Server has been shutdown!</h2>"
+   IL_0608: callvirt System.Text.Encoding::GetBytes(string)
+   IL_060d: stloc.s 11
+   IL_060f: ldarg.0
+   IL_0610: callvirt System.Net.HttpListenerContext::get_Response()
+   IL_0615: callvirt System.Net.HttpListenerResponse::get_OutputStream()
+   IL_061a: ldloc.s 11
+   IL_061c: ldc.i4.0
+   IL_061d: ldloc.s 11
+   IL_061f: ldlen
+   IL_0620: conv.i4
+   IL_0621: callvirt System.IO.Stream::Write(byte[], int, int)
+   IL_0626: ldarg.0
+   IL_0627: callvirt System.Net.HttpListenerContext::get_Response()
+   IL_062c: callvirt System.Net.HttpListenerResponse::Close()
+   IL_0631: ret
+
+== METHOD HttpListenerDemo.Program::WriteSysStateInformationToHTML(ref string, HttpListenerDemo.Program/MTSSystemData, HttpListenerDemo.Program/MTSInstallationData):void
+   sig: private static void WriteSysStateInformationToHTML(ref string htmlOutput, HttpListenerDemo.Program/MTSSystemData sData, HttpListenerDemo.Program/MTSInstallationData iData)  rva=12364 size=1240
+   locals: ['int', 'int', 'int', 'int', 'int']
+   IL_0000: ldarg.0
+   IL_0001: ldstr "<title>MTS Systems 793 Intelligent Device Monitoring</title>"
+   IL_0006: ldc.i4.0
+   IL_0007: newarr object
+   IL_000c: call string::Format(string, object[])
+   IL_0011: stind.ref
+   IL_0012: ldarg.0
+   IL_0013: dup
+   IL_0014: ldind.ref
+   IL_0015: ldstr "<h1>MTS Systems 793 Intelligent Device Monitoring</h1>"
+   IL_001a: ldc.i4.0
+   IL_001b: newarr object
+   IL_0020: call string::Format(string, object[])
+   IL_0025: call string::Concat(string, string)
+   IL_002a: stind.ref
+   IL_002b: ldarg.0
+   IL_002c: dup
+   IL_002d: ldind.ref
+   IL_002e: ldstr "<b>Operating System Information</b>"
+   IL_0033: ldc.i4.0
+   IL_0034: newarr object
+   IL_0039: call string::Format(string, object[])
+   IL_003e: call string::Concat(string, string)
+   IL_0043: stind.ref
+   IL_0044: ldarg.0
+   IL_0045: dup
+   IL_0046: ldind.ref
+   IL_0047: ldstr "<table border=\"2\">"
+   IL_004c: ldc.i4.0
+   IL_004d: newarr object
+   IL_0052: call string::Format(string, object[])
+   IL_0057: call string::Concat(string, string)
+   IL_005c: stind.ref
+   IL_005d: ldarg.0
+   IL_005e: dup
+   IL_005f: ldind.ref
+   IL_0060: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0065: ldstr "Machine Name"
+   IL_006a: ldarga.s 2
+   IL_006c: ldfld HttpListenerDemo.Program/MTSInstallationData::MachineName
+   IL_0071: call string::Format(string, object, object)
+   IL_0076: call string::Concat(string, string)
+   IL_007b: stind.ref
+   IL_007c: ldarg.0
+   IL_007d: dup
+   IL_007e: ldind.ref
+   IL_007f: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0084: ldstr "OS Version"
+   IL_0089: ldarga.s 2
+   IL_008b: ldfld HttpListenerDemo.Program/MTSInstallationData::OSVersionAndBuild
+   IL_0090: call string::Format(string, object, object)
+   IL_0095: call string::Concat(string, string)
+   IL_009a: stind.ref
+   IL_009b: ldarg.0
+   IL_009c: dup
+   IL_009d: ldind.ref
+   IL_009e: ldstr "</table>"
+   IL_00a3: ldc.i4.0
+   IL_00a4: newarr object
+   IL_00a9: call string::Format(string, object[])
+   IL_00ae: call string::Concat(string, string)
+   IL_00b3: stind.ref
+   IL_00b4: ldarg.0
+   IL_00b5: dup
+   IL_00b6: ldind.ref
+   IL_00b7: ldstr "<br />"
+   IL_00bc: ldc.i4.0
+   IL_00bd: newarr object
+   IL_00c2: call string::Format(string, object[])
+   IL_00c7: call string::Concat(string, string)
+   IL_00cc: stind.ref
+   IL_00cd: ldarg.0
+   IL_00ce: dup
+   IL_00cf: ldind.ref
+   IL_00d0: ldstr "<b>MTS Systems Information</b>"
+   IL_00d5: ldc.i4.0
+   IL_00d6: newarr object
+   IL_00db: call string::Format(string, object[])
+   IL_00e0: call string::Concat(string, string)
+   IL_00e5: stind.ref
+   IL_00e6: ldarg.0
+   IL_00e7: dup
+   IL_00e8: ldind.ref
+   IL_00e9: ldstr "<table border=\"2\">"
+   IL_00ee: ldc.i4.0
+   IL_00ef: newarr object
+   IL_00f4: call string::Format(string, object[])
+   IL_00f9: call string::Concat(string, string)
+   IL_00fe: stind.ref
+   IL_00ff: ldarg.0
+   IL_0100: dup
+   IL_0101: ldind.ref
+   IL_0102: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0107: ldstr "Product Name"
+   IL_010c: ldarga.s 2
+   IL_010e: ldfld HttpListenerDemo.Program/MTSInstallationData::product
+   IL_0113: call string::Format(string, object, object)
+   IL_0118: call string::Concat(string, string)
+   IL_011d: stind.ref
+   IL_011e: ldarg.0
+   IL_011f: dup
+   IL_0120: ldind.ref
+   IL_0121: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0126: ldstr "Version"
+   IL_012b: ldarga.s 2
+   IL_012d: ldfld HttpListenerDemo.Program/MTSInstallationData::version
+   IL_0132: call string::Format(string, object, object)
+   IL_0137: call string::Concat(string, string)
+   IL_013c: stind.ref
+   IL_013d: ldarg.0
+   IL_013e: dup
+   IL_013f: ldind.ref
+   IL_0140: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0145: ldstr "Build Number"
+   IL_014a: ldarga.s 2
+   IL_014c: ldfld HttpListenerDemo.Program/MTSInstallationData::build
+   IL_0151: call string::Format(string, object, object)
+   IL_0156: call string::Concat(string, string)
+   IL_015b: stind.ref
+   IL_015c: ldarg.0
+   IL_015d: dup
+   IL_015e: ldind.ref
+   IL_015f: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0164: ldstr "IP Address"
+   IL_0169: ldarga.s 2
+   IL_016b: ldfld HttpListenerDemo.Program/MTSInstallationData::IPAddress
+   IL_0170: call string::Format(string, object, object)
+   IL_0175: call string::Concat(string, string)
+   IL_017a: stind.ref
+   IL_017b: ldarg.0
+   IL_017c: dup
+   IL_017d: ldind.ref
+   IL_017e: ldstr "</table>"
+   IL_0183: ldc.i4.0
+   IL_0184: newarr object
+   IL_0189: call string::Format(string, object[])
+   IL_018e: call string::Concat(string, string)
+   IL_0193: stind.ref
+   IL_0194: ldarg.0
+   IL_0195: dup
+   IL_0196: ldind.ref
+   IL_0197: ldstr "<br />"
+   IL_019c: ldc.i4.0
+   IL_019d: newarr object
+   IL_01a2: call string::Format(string, object[])
+   IL_01a7: call string::Concat(string, string)
+   IL_01ac: stind.ref
+   IL_01ad: ldarg.0
+   IL_01ae: dup
+   IL_01af: ldind.ref
+   IL_01b0: ldstr "<b>Installed 793 Product Options</b>"
+   IL_01b5: ldc.i4.0
+   IL_01b6: newarr object
+   IL_01bb: call string::Format(string, object[])
+   IL_01c0: call string::Concat(string, string)
+   IL_01c5: stind.ref
+   IL_01c6: ldarg.0
+   IL_01c7: dup
+   IL_01c8: ldind.ref
+   IL_01c9: ldstr "<table border=\"2\">"
+   IL_01ce: ldc.i4.0
+   IL_01cf: newarr object
+   IL_01d4: call string::Format(string, object[])
+   IL_01d9: call string::Concat(string, string)
+   IL_01de: stind.ref
+   IL_01df: ldarga.s 2
+   IL_01e1: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_01e6: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_01eb: brtrue.s IL_0208
+   IL_01ed: ldarg.0
+   IL_01ee: dup
+   IL_01ef: ldind.ref
+   IL_01f0: ldstr "<tr><td>None</td></tr>"
+   IL_01f5: ldc.i4.0
+   IL_01f6: newarr object
+   IL_01fb: call string::Format(string, object[])
+   IL_0200: call string::Concat(string, string)
+   IL_0205: stind.ref
+   IL_0206: br.s IL_023f
+   IL_0208: ldc.i4.0
+   IL_0209: stloc.1
+   IL_020a: br.s IL_0230
+   IL_020c: ldarg.0
+   IL_020d: dup
+   IL_020e: ldind.ref
+   IL_020f: ldstr "<tr><td>{0}</td></tr>"
+   IL_0214: ldarga.s 2
+   IL_0216: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_021b: ldloc.1
+   IL_021c: callvirt System.Collections.Generic.List<string>::get_Item(int)
+   IL_0221: call string::Format(string, object)
+   IL_0226: call string::Concat(string, string)
+   IL_022b: stind.ref
+   IL_022c: ldloc.1
+   IL_022d: ldc.i4.1
+   IL_022e: add
+   IL_022f: stloc.1
+   IL_0230: ldloc.1
+   IL_0231: ldarga.s 2
+   IL_0233: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_0238: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_023d: blt.s IL_020c
+   IL_023f: ldarg.0
+   IL_0240: dup
+   IL_0241: ldind.ref
+   IL_0242: ldstr "</table>"
+   IL_0247: ldc.i4.0
+   IL_0248: newarr object
+   IL_024d: call string::Format(string, object[])
+   IL_0252: call string::Concat(string, string)
+   IL_0257: stind.ref
+   IL_0258: ldarg.0
+   IL_0259: dup
+   IL_025a: ldind.ref
+   IL_025b: ldstr "<br />"
+   IL_0260: ldc.i4.0
+   IL_0261: newarr object
+   IL_0266: call string::Format(string, object[])
+   IL_026b: call string::Concat(string, string)
+   IL_0270: stind.ref
+   IL_0271: ldarg.0
+   IL_0272: dup
+   IL_0273: ldind.ref
+   IL_0274: ldstr "<b>Information from the controller</b>"
+   IL_0279: ldc.i4.0
+   IL_027a: newarr object
+   IL_027f: call string::Format(string, object[])
+   IL_0284: call string::Concat(string, string)
+   IL_0289: stind.ref
+   IL_028a: ldarg.0
+   IL_028b: dup
+   IL_028c: ldind.ref
+   IL_028d: ldstr "<table border=\"2\">"
+   IL_0292: ldc.i4.0
+   IL_0293: newarr object
+   IL_0298: call string::Format(string, object[])
+   IL_029d: call string::Concat(string, string)
+   IL_02a2: stind.ref
+   IL_02a3: ldarg.0
+   IL_02a4: dup
+   IL_02a5: ldind.ref
+   IL_02a6: ldstr "<tr><td>System Rate</td><td>{0}</td></tr>"
+   IL_02ab: ldarga.s 1
+   IL_02ad: ldfld HttpListenerDemo.Program/MTSSystemData::sysRate
+   IL_02b2: box float
+   IL_02b7: call string::Format(string, object)
+   IL_02bc: call string::Concat(string, string)
+   IL_02c1: stind.ref
+   IL_02c2: ldc.i4.0
+   IL_02c3: stloc.2
+   IL_02c4: br.s IL_02ee
+   IL_02c6: ldarg.0
+   IL_02c7: dup
+   IL_02c8: ldind.ref
+   IL_02c9: ldstr "<tr><td>Station {0}</td><td>{1}</td></tr>"
+   IL_02ce: ldloc.2
+   IL_02cf: box int
+   IL_02d4: ldarga.s 1
+   IL_02d6: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_02db: ldloc.2
+   IL_02dc: ldc.i4.1
+   IL_02dd: sub
+   IL_02de: callvirt System.Collections.Generic.List<string>::get_Item(int)
+   IL_02e3: call string::Format(string, object, object)
+   IL_02e8: call string::Concat(string, string)
+   IL_02ed: stind.ref
+   IL_02ee: ldloc.2
+   IL_02ef: dup
+   IL_02f0: ldc.i4.1
+   IL_02f1: add
+   IL_02f2: stloc.2
+   IL_02f3: ldarga.s 1
+   IL_02f5: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_02fa: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_02ff: blt.s IL_02c6
+   IL_0301: ldarg.0
+   IL_0302: dup
+   IL_0303: ldind.ref
+   IL_0304: ldstr "<tr><td>Num Processors</td><td>{0}</td></tr>"
+   IL_0309: ldarga.s 1
+   IL_030b: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_0310: box int
+   IL_0315: call string::Format(string, object)
+   IL_031a: call string::Concat(string, string)
+   IL_031f: stind.ref
+   IL_0320: ldc.i4.0
+   IL_0321: stloc.3
+   IL_0322: br.s IL_037e
+   IL_0324: ldarga.s 1
+   IL_0326: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_032b: ldloc.3
+   IL_032c: ldelem.r4
+   IL_032d: ldc.r4 -55
+   IL_0332: bne.un.s IL_0351
+   IL_0334: ldarg.0
+   IL_0335: dup
+   IL_0336: ldind.ref
+   IL_0337: ldstr "<tr><td>\tProc {0} Temp</td><td>N/A</td></tr>"
+   IL_033c: ldloc.3
+   IL_033d: ldc.i4.1
+   IL_033e: add
+   IL_033f: box int
+   IL_0344: call string::Format(string, object)
+   IL_0349: call string::Concat(string, string)
+   IL_034e: stind.ref
+   IL_034f: br.s IL_037a
+   IL_0351: ldarg.0
+   IL_0352: dup
+   IL_0353: ldind.ref
+   IL_0354: ldstr "<tr><td>\tProc {0} Temp</td><td>{1}</td></tr>"
+   IL_0359: ldloc.3
+   IL_035a: ldc.i4.1
+   IL_035b: add
+   IL_035c: box int
+   IL_0361: ldarga.s 1
+   IL_0363: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_0368: ldloc.3
+   IL_0369: ldelem.r4
+   IL_036a: box float
+   IL_036f: call string::Format(string, object, object)
+   IL_0374: call string::Concat(string, string)
+   IL_0379: stind.ref
+   IL_037a: ldloc.3
+   IL_037b: ldc.i4.1
+   IL_037c: add
+   IL_037d: stloc.3
+   IL_037e: ldloc.3
+   IL_037f: ldarga.s 1
+   IL_0381: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_0386: blt.s IL_0324
+   IL_0388: ldc.i4.0
+   IL_0389: stloc.0
+   IL_038a: br.s IL_03b2
+   IL_038c: ldarg.0
+   IL_038d: dup
+   IL_038e: ldind.ref
+   IL_038f: ldstr "<tr><td>Processor {0} Name</td><td>{1}</td></tr>"
+   IL_0394: ldloc.0
+   IL_0395: box int
+   IL_039a: ldarga.s 1
+   IL_039c: ldfld HttpListenerDemo.Program/MTSSystemData::procArray
+   IL_03a1: ldloc.0
+   IL_03a2: ldelem.ref
+   IL_03a3: call string::Format(string, object, object)
+   IL_03a8: call string::Concat(string, string)
+   IL_03ad: stind.ref
+   IL_03ae: ldloc.0
+   IL_03af: ldc.i4.1
+   IL_03b0: add
+   IL_03b1: stloc.0
+   IL_03b2: ldarga.s 1
+   IL_03b4: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_03b9: brfalse.s IL_03c7
+   IL_03bb: ldarga.s 1
+   IL_03bd: ldfld HttpListenerDemo.Program/MTSSystemData::procArray
+   IL_03c2: ldlen
+   IL_03c3: conv.i4
+   IL_03c4: ldloc.0
+   IL_03c5: bgt.s IL_038c
+   IL_03c7: ldc.i4.0
+   IL_03c8: stloc.s 4
+   IL_03ca: br.s IL_042c
+   IL_03cc: ldarga.s 1
+   IL_03ce: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_03d3: ldloc.s 4
+   IL_03d5: ldelem.r4
+   IL_03d6: ldc.r4 -55
+   IL_03db: bne.un.s IL_03fb
+   IL_03dd: ldarg.0
+   IL_03de: dup
+   IL_03df: ldind.ref
+   IL_03e0: ldstr "<tr><td>\tProc {0} Temp</td><td>N/A</td></tr>"
+   IL_03e5: ldloc.s 4
+   IL_03e7: ldc.i4.1
+   IL_03e8: add
+   IL_03e9: box int
+   IL_03ee: call string::Format(string, object)
+   IL_03f3: call string::Concat(string, string)
+   IL_03f8: stind.ref
+   IL_03f9: br.s IL_0426
+   IL_03fb: ldarg.0
+   IL_03fc: dup
+   IL_03fd: ldind.ref
+   IL_03fe: ldstr "<tr><td>\tProc {0} Temp</td><td>{1}</td></tr>"
+   IL_0403: ldloc.s 4
+   IL_0405: ldc.i4.1
+   IL_0406: add
+   IL_0407: box int
+   IL_040c: ldarga.s 1
+   IL_040e: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_0413: ldloc.s 4
+   IL_0415: ldelem.r4
+   IL_0416: box float
+   IL_041b: call string::Format(string, object, object)
+   IL_0420: call string::Concat(string, string)
+   IL_0425: stind.ref
+   IL_0426: ldloc.s 4
+   IL_0428: ldc.i4.1
+   IL_0429: add
+   IL_042a: stloc.s 4
+   IL_042c: ldloc.s 4
+   IL_042e: ldarga.s 1
+   IL_0430: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_0435: blt.s IL_03cc
+   IL_0437: ldarga.s 1
+   IL_0439: ldfld HttpListenerDemo.Program/MTSSystemData::sysState
+   IL_043e: ldc.i4.1
+   IL_043f: bne.un.s IL_049e
+   IL_0441: ldarg.0
+   IL_0442: dup
+   IL_0443: ldind.ref
+   IL_0444: ldstr "<tr><td>Proc 0 Utilization</td><td>{0}</td></tr>"
+   IL_0449: ldarga.s 1
+   IL_044b: ldfld HttpListenerDemo.Program/MTSSystemData::sysUtilization
+   IL_0450: box float
+   IL_0455: call string::Format(string, object)
+   IL_045a: call string::Concat(string, string)
+   IL_045f: stind.ref
+   IL_0460: ldarg.0
+   IL_0461: dup
+   IL_0462: ldind.ref
+   IL_0463: ldstr "<tr><td>Proc 0 THP Utilization</td><td>{0}</td></tr>"
+   IL_0468: ldarga.s 1
+   IL_046a: ldfld HttpListenerDemo.Program/MTSSystemData::thpUtilization
+   IL_046f: box float
+   IL_0474: call string::Format(string, object)
+   IL_0479: call string::Concat(string, string)
+   IL_047e: stind.ref
+   IL_047f: ldarg.0
+   IL_0480: dup
+   IL_0481: ldind.ref
+   IL_0482: ldstr "<tr><td>Overruns</td><td>{0}</td></tr>"
+   IL_0487: ldarga.s 1
+   IL_0489: ldfld HttpListenerDemo.Program/MTSSystemData::numOverruns
+   IL_048e: box int
+   IL_0493: call string::Format(string, object)
+   IL_0498: call string::Concat(string, string)
+   IL_049d: stind.ref
+   IL_049e: ldarg.0
+   IL_049f: dup
+   IL_04a0: ldind.ref
+   IL_04a1: ldstr "</table>"
+   IL_04a6: ldc.i4.0
+   IL_04a7: newarr object
+   IL_04ac: call string::Format(string, object[])
+   IL_04b1: call string::Concat(string, string)
+   IL_04b6: stind.ref
+   IL_04b7: ldarg.0
+   IL_04b8: dup
+   IL_04b9: ldind.ref
+   IL_04ba: ldstr "<br />"
+   IL_04bf: ldc.i4.0
+   IL_04c0: newarr object
+   IL_04c5: call string::Format(string, object[])
+   IL_04ca: call string::Concat(string, string)
+   IL_04cf: stind.ref
+   IL_04d0: ldarg.0
+   IL_04d1: ldarg.1
+   IL_04d2: call HttpListenerDemo.Program::WriteStnInformationToHTML(ref string, HttpListenerDemo.Program/MTSSystemData)
+   IL_04d7: ret
+
+== METHOD HttpListenerDemo.Program::WriteStnInformationToHTML(ref string, HttpListenerDemo.Program/MTSSystemData):void
+   sig: private static void WriteStnInformationToHTML(ref string htmlOutput, HttpListenerDemo.Program/MTSSystemData sData)  rva=13616 size=432
+   locals: ['int', 'int']
+   IL_0000: ldarga.s 1
+   IL_0002: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_0007: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_000c: brtrue.s IL_0027
+   IL_000e: ldarg.0
+   IL_000f: dup
+   IL_0010: ldind.ref
+   IL_0011: ldstr "<b>No Stations Found.</b>"
+   IL_0016: ldc.i4.0
+   IL_0017: newarr object
+   IL_001c: call string::Format(string, object[])
+   IL_0021: call string::Concat(string, string)
+   IL_0026: stind.ref
+   IL_0027: ldc.i4.0
+   IL_0028: stloc.0
+   IL_0029: br IL_019d
+   IL_002e: ldarga.s 1
+   IL_0030: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_0035: ldloc.0
+   IL_0036: callvirt System.Collections.Generic.List<string>::get_Item(int)
+   IL_003b: ldsfld HttpListenerDemo.Program::_theContext
+   IL_0040: ldsfld HttpListenerDemo.Program::_systemObject
+   IL_0045: ldsfld HttpListenerDemo.Program::_iSys
+   IL_004a: call HttpListenerDemo.Program::GetStationInfo(string, MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext, MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy, MTS.Controller.ICCAPI.ISystem)
+   IL_004f: pop
+   IL_0050: ldarg.0
+   IL_0051: dup
+   IL_0052: ldind.ref
+   IL_0053: ldstr "<b>Station {0} Information {1}</b>"
+   IL_0058: ldloc.0
+   IL_0059: ldc.i4.1
+   IL_005a: add
+   IL_005b: box int
+   IL_0060: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0065: ldfld HttpListenerDemo.Program/MTSStationData::Name
+   IL_006a: call string::Format(string, object, object)
+   IL_006f: call string::Concat(string, string)
+   IL_0074: stind.ref
+   IL_0075: ldarg.0
+   IL_0076: dup
+   IL_0077: ldind.ref
+   IL_0078: ldstr "<table border=\"2\">"
+   IL_007d: ldc.i4.0
+   IL_007e: newarr object
+   IL_0083: call string::Format(string, object[])
+   IL_0088: call string::Concat(string, string)
+   IL_008d: stind.ref
+   IL_008e: ldarg.0
+   IL_008f: dup
+   IL_0090: ldind.ref
+   IL_0091: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0096: ldstr "Controlling Application"
+   IL_009b: ldsflda HttpListenerDemo.Program::_stationData
+   IL_00a0: ldfld HttpListenerDemo.Program/MTSStationData::ControllingApp
+   IL_00a5: call string::Format(string, object, object)
+   IL_00aa: call string::Concat(string, string)
+   IL_00af: stind.ref
+   IL_00b0: ldarg.0
+   IL_00b1: dup
+   IL_00b2: ldind.ref
+   IL_00b3: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_00b8: ldstr "Run State"
+   IL_00bd: ldsflda HttpListenerDemo.Program::_stationData
+   IL_00c2: ldfld HttpListenerDemo.Program/MTSStationData::RunState
+   IL_00c7: box int
+   IL_00cc: call string::Format(string, object, object)
+   IL_00d1: call string::Concat(string, string)
+   IL_00d6: stind.ref
+   IL_00d7: ldsflda HttpListenerDemo.Program::_stationData
+   IL_00dc: ldfld HttpListenerDemo.Program/MTSStationData::HPUName
+   IL_00e1: brfalse.s IL_0111
+   IL_00e3: ldarg.0
+   IL_00e4: dup
+   IL_00e5: ldind.ref
+   IL_00e6: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_00eb: ldsflda HttpListenerDemo.Program::_stationData
+   IL_00f0: ldfld HttpListenerDemo.Program/MTSStationData::HPUName
+   IL_00f5: ldsflda HttpListenerDemo.Program::_stationData
+   IL_00fa: ldfld HttpListenerDemo.Program/MTSStationData::HPUState
+   IL_00ff: box int
+   IL_0104: call string::Format(string, object, object)
+   IL_0109: call string::Concat(string, string)
+   IL_010e: stind.ref
+   IL_010f: br.s IL_012e
+   IL_0111: ldarg.0
+   IL_0112: dup
+   IL_0113: ldind.ref
+   IL_0114: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0119: ldstr "HPU"
+   IL_011e: ldstr "None"
+   IL_0123: call string::Format(string, object, object)
+   IL_0128: call string::Concat(string, string)
+   IL_012d: stind.ref
+   IL_012e: ldc.i4.0
+   IL_012f: stloc.1
+   IL_0130: br.s IL_016e
+   IL_0132: ldarg.0
+   IL_0133: dup
+   IL_0134: ldind.ref
+   IL_0135: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_013a: ldsflda HttpListenerDemo.Program::_stationData
+   IL_013f: ldfld HttpListenerDemo.Program/MTSStationData::HSMNames
+   IL_0144: ldloc.1
+   IL_0145: callvirt System.Collections.Generic.List<string>::get_Item(int)
+   IL_014a: ldsflda HttpListenerDemo.Program::_stationData
+   IL_014f: ldfld HttpListenerDemo.Program/MTSStationData::HSMStates
+   IL_0154: ldloc.1
+   IL_0155: callvirt System.Collections.Generic.List<int>::get_Item(int)
+   IL_015a: box int
+   IL_015f: call string::Format(string, object, object)
+   IL_0164: call string::Concat(string, string)
+   IL_0169: stind.ref
+   IL_016a: ldloc.1
+   IL_016b: ldc.i4.1
+   IL_016c: add
+   IL_016d: stloc.1
+   IL_016e: ldloc.1
+   IL_016f: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0174: ldfld HttpListenerDemo.Program/MTSStationData::HSMNames
+   IL_0179: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_017e: blt.s IL_0132
+   IL_0180: ldarg.0
+   IL_0181: dup
+   IL_0182: ldind.ref
+   IL_0183: ldstr "</table>"
+   IL_0188: ldc.i4.0
+   IL_0189: newarr object
+   IL_018e: call string::Format(string, object[])
+   IL_0193: call string::Concat(string, string)
+   IL_0198: stind.ref
+   IL_0199: ldloc.0
+   IL_019a: ldc.i4.1
+   IL_019b: add
+   IL_019c: stloc.0
+   IL_019d: ldloc.0
+   IL_019e: ldarga.s 1
+   IL_01a0: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_01a5: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_01aa: blt IL_002e
+   IL_01af: ret
+
+== METHOD HttpListenerDemo.Program::WriteInstInformationToMeta(ref string, HttpListenerDemo.Program/MTSInstallationData):void
+   sig: private static void WriteInstInformationToMeta(ref string htmlOutput, HttpListenerDemo.Program/MTSInstallationData iData)  rva=14060 size=250
+   IL_0000: ldarg.0
+   IL_0001: ldstr "<head>"
+   IL_0006: ldc.i4.0
+   IL_0007: newarr object
+   IL_000c: call string::Format(string, object[])
+   IL_0011: stind.ref
+   IL_0012: ldarg.0
+   IL_0013: dup
+   IL_0014: ldind.ref
+   IL_0015: ldstr "<meta name=\"Product Name\" content=\"{0}\" />"
+   IL_001a: ldarga.s 1
+   IL_001c: ldfld HttpListenerDemo.Program/MTSInstallationData::product
+   IL_0021: call string::Format(string, object)
+   IL_0026: call string::Concat(string, string)
+   IL_002b: stind.ref
+   IL_002c: ldarg.0
+   IL_002d: dup
+   IL_002e: ldind.ref
+   IL_002f: ldstr "<meta name=\"Version\" content=\"{0}\" />"
+   IL_0034: ldarga.s 1
+   IL_0036: ldfld HttpListenerDemo.Program/MTSInstallationData::version
+   IL_003b: call string::Format(string, object)
+   IL_0040: call string::Concat(string, string)
+   IL_0045: stind.ref
+   IL_0046: ldarg.0
+   IL_0047: dup
+   IL_0048: ldind.ref
+   IL_0049: ldstr "<meta name=\"Build Number\" content=\"{0}\" />"
+   IL_004e: ldarga.s 1
+   IL_0050: ldfld HttpListenerDemo.Program/MTSInstallationData::build
+   IL_0055: call string::Format(string, object)
+   IL_005a: call string::Concat(string, string)
+   IL_005f: stind.ref
+   IL_0060: ldarg.0
+   IL_0061: dup
+   IL_0062: ldind.ref
+   IL_0063: ldstr "<meta name=\"IP Address\" content=\"{0}\" />"
+   IL_0068: ldarga.s 1
+   IL_006a: ldfld HttpListenerDemo.Program/MTSInstallationData::IPAddress
+   IL_006f: call string::Format(string, object)
+   IL_0074: call string::Concat(string, string)
+   IL_0079: stind.ref
+   IL_007a: ldarg.0
+   IL_007b: dup
+   IL_007c: ldind.ref
+   IL_007d: ldstr "<meta name=\"OS Version and Build\" content=\"{0}\" />"
+   IL_0082: ldarga.s 1
+   IL_0084: ldfld HttpListenerDemo.Program/MTSInstallationData::OSVersionAndBuild
+   IL_0089: call string::Format(string, object)
+   IL_008e: call string::Concat(string, string)
+   IL_0093: stind.ref
+   IL_0094: ldarg.0
+   IL_0095: dup
+   IL_0096: ldind.ref
+   IL_0097: ldstr "<meta name=\"Machine Name\" content=\"{0}\" />"
+   IL_009c: ldarga.s 1
+   IL_009e: ldfld HttpListenerDemo.Program/MTSInstallationData::MachineName
+   IL_00a3: call string::Format(string, object)
+   IL_00a8: call string::Concat(string, string)
+   IL_00ad: stind.ref
+   IL_00ae: ldarg.0
+   IL_00af: dup
+   IL_00b0: ldind.ref
+   IL_00b1: ldstr "</head>"
+   IL_00b6: ldc.i4.0
+   IL_00b7: newarr object
+   IL_00bc: call string::Format(string, object[])
+   IL_00c1: call string::Concat(string, string)
+   IL_00c6: stind.ref
+   IL_00c7: ldarg.0
+   IL_00c8: dup
+   IL_00c9: ldind.ref
+   IL_00ca: ldstr "<title>MTS Systems 793 Intelligent Device Monitoring</title>"
+   IL_00cf: ldc.i4.0
+   IL_00d0: newarr object
+   IL_00d5: call string::Format(string, object[])
+   IL_00da: call string::Concat(string, string)
+   IL_00df: stind.ref
+   IL_00e0: ldarg.0
+   IL_00e1: dup
+   IL_00e2: ldind.ref
+   IL_00e3: ldstr "<h1>MTS Systems 793 Intelligent Device Monitoring</h1>"
+   IL_00e8: ldc.i4.0
+   IL_00e9: newarr object
+   IL_00ee: call string::Format(string, object[])
+   IL_00f3: call string::Concat(string, string)
+   IL_00f8: stind.ref
+   IL_00f9: ret
+
+== METHOD HttpListenerDemo.Program::WriteHelpInformationToMeta(ref string):void
+   sig: private static void WriteHelpInformationToMeta(ref string htmlOutput)  rva=14324 size=724
+   IL_0000: ldarg.0
+   IL_0001: ldstr "<head>"
+   IL_0006: ldc.i4.0
+   IL_0007: newarr object
+   IL_000c: call string::Format(string, object[])
+   IL_0011: stind.ref
+   IL_0012: ldarg.0
+   IL_0013: dup
+   IL_0014: ldind.ref
+   IL_0015: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_001a: ldstr "MTSHelp"
+   IL_001f: ldstr "This help screen"
+   IL_0024: call string::Format(string, object, object)
+   IL_0029: call string::Concat(string, string)
+   IL_002e: stind.ref
+   IL_002f: ldarg.0
+   IL_0030: dup
+   IL_0031: ldind.ref
+   IL_0032: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_0037: ldstr "MTSInfo"
+   IL_003c: ldstr "Get MTS Installation info as HTML Meta Data"
+   IL_0041: call string::Format(string, object, object)
+   IL_0046: call string::Concat(string, string)
+   IL_004b: stind.ref
+   IL_004c: ldarg.0
+   IL_004d: dup
+   IL_004e: ldind.ref
+   IL_004f: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_0054: ldstr "MTSOptions"
+   IL_0059: ldstr "Get MTS 793 Installed Porduct Options as HTML Meta Data"
+   IL_005e: call string::Format(string, object, object)
+   IL_0063: call string::Concat(string, string)
+   IL_0068: stind.ref
+   IL_0069: ldarg.0
+   IL_006a: dup
+   IL_006b: ldind.ref
+   IL_006c: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_0071: ldstr "MTSSysInfo"
+   IL_0076: ldstr "Get MTS System info as HTML Meta Data"
+   IL_007b: call string::Format(string, object, object)
+   IL_0080: call string::Concat(string, string)
+   IL_0085: stind.ref
+   IL_0086: ldarg.0
+   IL_0087: dup
+   IL_0088: ldind.ref
+   IL_0089: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_008e: ldstr "MTSStnInfo(StnName)"
+   IL_0093: ldstr "Get MTS Station info as HTML Meta Data"
+   IL_0098: call string::Format(string, object, object)
+   IL_009d: call string::Concat(string, string)
+   IL_00a2: stind.ref
+   IL_00a3: ldarg.0
+   IL_00a4: dup
+   IL_00a5: ldind.ref
+   IL_00a6: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_00ab: ldstr "File(FileName)"
+   IL_00b0: ldstr "Write the information in the file FileName located in the 793 RootDir to HTML Meta Data"
+   IL_00b5: call string::Format(string, object, object)
+   IL_00ba: call string::Concat(string, string)
+   IL_00bf: stind.ref
+   IL_00c0: ldarg.0
+   IL_00c1: dup
+   IL_00c2: ldind.ref
+   IL_00c3: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_00c8: ldstr "DemoMTSSysInfo"
+   IL_00cd: ldstr "Get MTS System info as HTML Meta Data (from a Demo System)"
+   IL_00d2: call string::Format(string, object, object)
+   IL_00d7: call string::Concat(string, string)
+   IL_00dc: stind.ref
+   IL_00dd: ldarg.0
+   IL_00de: dup
+   IL_00df: ldind.ref
+   IL_00e0: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_00e5: ldstr "DemoMTSStnInfo(StnName)"
+   IL_00ea: ldstr "Get MTS Station info as HTML Meta Data (from a Demo System)"
+   IL_00ef: call string::Format(string, object, object)
+   IL_00f4: call string::Concat(string, string)
+   IL_00f9: stind.ref
+   IL_00fa: ldarg.0
+   IL_00fb: dup
+   IL_00fc: ldind.ref
+   IL_00fd: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_0102: ldstr "SysState"
+   IL_0107: ldstr "Get MTS information in HTML Table form"
+   IL_010c: call string::Format(string, object, object)
+   IL_0111: call string::Concat(string, string)
+   IL_0116: stind.ref
+   IL_0117: ldarg.0
+   IL_0118: dup
+   IL_0119: ldind.ref
+   IL_011a: ldstr "<meta name=\"{0}\" content=\"{1}\" />"
+   IL_011f: ldstr "DemoSysState"
+   IL_0124: ldstr "Get MTS information in HTML Table form (from a Demo System)"
+   IL_0129: call string::Format(string, object, object)
+   IL_012e: call string::Concat(string, string)
+   IL_0133: stind.ref
+   IL_0134: ldarg.0
+   IL_0135: dup
+   IL_0136: ldind.ref
+   IL_0137: ldstr "</head>"
+   IL_013c: ldc.i4.0
+   IL_013d: newarr object
+   IL_0142: call string::Format(string, object[])
+   IL_0147: call string::Concat(string, string)
+   IL_014c: stind.ref
+   IL_014d: ldarg.0
+   IL_014e: dup
+   IL_014f: ldind.ref
+   IL_0150: ldstr "<title>MTS Systems 793 Intelligent Device Monitoring</title>"
+   IL_0155: ldc.i4.0
+   IL_0156: newarr object
+   IL_015b: call string::Format(string, object[])
+   IL_0160: call string::Concat(string, string)
+   IL_0165: stind.ref
+   IL_0166: ldarg.0
+   IL_0167: dup
+   IL_0168: ldind.ref
+   IL_0169: ldstr "<h1>MTS Systems 793 Intelligent Device Monitoring</h1>"
+   IL_016e: ldc.i4.0
+   IL_016f: newarr object
+   IL_0174: call string::Format(string, object[])
+   IL_0179: call string::Concat(string, string)
+   IL_017e: stind.ref
+   IL_017f: ldarg.0
+   IL_0180: dup
+   IL_0181: ldind.ref
+   IL_0182: ldstr "<table border=\"0\">"
+   IL_0187: ldc.i4.0
+   IL_0188: newarr object
+   IL_018d: call string::Format(string, object[])
+   IL_0192: call string::Concat(string, string)
+   IL_0197: stind.ref
+   IL_0198: ldarg.0
+   IL_0199: dup
+   IL_019a: ldind.ref
+   IL_019b: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_01a0: ldstr "MTSHelp"
+   IL_01a5: ldstr "This help screen"
+   IL_01aa: call string::Format(string, object, object)
+   IL_01af: call string::Concat(string, string)
+   IL_01b4: stind.ref
+   IL_01b5: ldarg.0
+   IL_01b6: dup
+   IL_01b7: ldind.ref
+   IL_01b8: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_01bd: ldstr "MTSInfo"
+   IL_01c2: ldstr "Get MTS Installation info as HTML Meta Data"
+   IL_01c7: call string::Format(string, object, object)
+   IL_01cc: call string::Concat(string, string)
+   IL_01d1: stind.ref
+   IL_01d2: ldarg.0
+   IL_01d3: dup
+   IL_01d4: ldind.ref
+   IL_01d5: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_01da: ldstr "MTSOptions"
+   IL_01df: ldstr "Get MTS 793 Installed Porduct Options as HTML Meta Data"
+   IL_01e4: call string::Format(string, object, object)
+   IL_01e9: call string::Concat(string, string)
+   IL_01ee: stind.ref
+   IL_01ef: ldarg.0
+   IL_01f0: dup
+   IL_01f1: ldind.ref
+   IL_01f2: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_01f7: ldstr "MTSSysInfo"
+   IL_01fc: ldstr "Get MTS System info as HTML Meta Data"
+   IL_0201: call string::Format(string, object, object)
+   IL_0206: call string::Concat(string, string)
+   IL_020b: stind.ref
+   IL_020c: ldarg.0
+   IL_020d: dup
+   IL_020e: ldind.ref
+   IL_020f: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0214: ldstr "MTSStnInfo(StnName)"
+   IL_0219: ldstr "Get MTS Station info as HTML Meta Data"
+   IL_021e: call string::Format(string, object, object)
+   IL_0223: call string::Concat(string, string)
+   IL_0228: stind.ref
+   IL_0229: ldarg.0
+   IL_022a: dup
+   IL_022b: ldind.ref
+   IL_022c: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0231: ldstr "File(FileName)"
+   IL_0236: ldstr "Write the information in the file FileName located in the 793 RootDir to HTML Meta Data"
+   IL_023b: call string::Format(string, object, object)
+   IL_0240: call string::Concat(string, string)
+   IL_0245: stind.ref
+   IL_0246: ldarg.0
+   IL_0247: dup
+   IL_0248: ldind.ref
+   IL_0249: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_024e: ldstr "SysState"
+   IL_0253: ldstr "Get MTS information in HTML Table form"
+   IL_0258: call string::Format(string, object, object)
+   IL_025d: call string::Concat(string, string)
+   IL_0262: stind.ref
+   IL_0263: ldarg.0
+   IL_0264: dup
+   IL_0265: ldind.ref
+   IL_0266: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_026b: ldstr "DemoMTSSysInfo"
+   IL_0270: ldstr "Get MTS System info as HTML Meta Data (from a Demo System)"
+   IL_0275: call string::Format(string, object, object)
+   IL_027a: call string::Concat(string, string)
+   IL_027f: stind.ref
+   IL_0280: ldarg.0
+   IL_0281: dup
+   IL_0282: ldind.ref
+   IL_0283: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0288: ldstr "DemoMTSStnInfo(StnName)"
+   IL_028d: ldstr "Get MTS Station info as HTML Meta Data (from a Demo System)"
+   IL_0292: call string::Format(string, object, object)
+   IL_0297: call string::Concat(string, string)
+   IL_029c: stind.ref
+   IL_029d: ldarg.0
+   IL_029e: dup
+   IL_029f: ldind.ref
+   IL_02a0: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_02a5: ldstr "DemoSysState"
+   IL_02aa: ldstr "Get MTS information in HTML Table form (from a Demo System)"
+   IL_02af: call string::Format(string, object, object)
+   IL_02b4: call string::Concat(string, string)
+   IL_02b9: stind.ref
+   IL_02ba: ldarg.0
+   IL_02bb: dup
+   IL_02bc: ldind.ref
+   IL_02bd: ldstr "</table>"
+   IL_02c2: ldc.i4.0
+   IL_02c3: newarr object
+   IL_02c8: call string::Format(string, object[])
+   IL_02cd: call string::Concat(string, string)
+   IL_02d2: stind.ref
+   IL_02d3: ret
+
+== METHOD HttpListenerDemo.Program::WriteSystemInformationToMeta(ref string, HttpListenerDemo.Program/MTSSystemData):void
+   sig: private static void WriteSystemInformationToMeta(ref string htmlOutput, HttpListenerDemo.Program/MTSSystemData sData)  rva=15060 size=548
+   locals: ['int', 'int']
+   IL_0000: ldarg.0
+   IL_0001: ldstr "<head>"
+   IL_0006: ldc.i4.0
+   IL_0007: newarr object
+   IL_000c: call string::Format(string, object[])
+   IL_0011: stind.ref
+   IL_0012: ldarg.0
+   IL_0013: dup
+   IL_0014: ldind.ref
+   IL_0015: ldstr "<meta name=\"System State\" content=\"{0}\" />"
+   IL_001a: ldarga.s 1
+   IL_001c: ldfld HttpListenerDemo.Program/MTSSystemData::sysState
+   IL_0021: box int
+   IL_0026: call string::Format(string, object)
+   IL_002b: call string::Concat(string, string)
+   IL_0030: stind.ref
+   IL_0031: ldarg.0
+   IL_0032: dup
+   IL_0033: ldind.ref
+   IL_0034: ldstr "<meta name=\"Number of Stations\" content=\"{0}\" />"
+   IL_0039: ldarga.s 1
+   IL_003b: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_0040: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_0045: box int
+   IL_004a: call string::Format(string, object)
+   IL_004f: call string::Concat(string, string)
+   IL_0054: stind.ref
+   IL_0055: ldc.i4.0
+   IL_0056: stloc.0
+   IL_0057: br.s IL_008e
+   IL_0059: ldarg.0
+   IL_005a: dup
+   IL_005b: ldind.ref
+   IL_005c: ldstr "<meta name=\"Station {0}\" content=\"{1}\" />"
+   IL_0061: ldarga.s 1
+   IL_0063: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_0068: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_006d: box int
+   IL_0072: ldarga.s 1
+   IL_0074: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_0079: ldloc.0
+   IL_007a: callvirt System.Collections.Generic.List<string>::get_Item(int)
+   IL_007f: call string::Format(string, object, object)
+   IL_0084: call string::Concat(string, string)
+   IL_0089: stind.ref
+   IL_008a: ldloc.0
+   IL_008b: ldc.i4.1
+   IL_008c: add
+   IL_008d: stloc.0
+   IL_008e: ldloc.0
+   IL_008f: ldarga.s 1
+   IL_0091: ldfld HttpListenerDemo.Program/MTSSystemData::stationNames
+   IL_0096: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_009b: blt.s IL_0059
+   IL_009d: ldarg.0
+   IL_009e: dup
+   IL_009f: ldind.ref
+   IL_00a0: ldstr "<meta name=\"Number of Processors\" content=\"{0}\" />"
+   IL_00a5: ldarga.s 1
+   IL_00a7: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_00ac: box int
+   IL_00b1: call string::Format(string, object)
+   IL_00b6: call string::Concat(string, string)
+   IL_00bb: stind.ref
+   IL_00bc: ldc.i4.0
+   IL_00bd: stloc.1
+   IL_00be: br.s IL_011a
+   IL_00c0: ldarga.s 1
+   IL_00c2: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_00c7: ldloc.1
+   IL_00c8: ldelem.r4
+   IL_00c9: ldc.r4 -55
+   IL_00ce: bne.un.s IL_00ed
+   IL_00d0: ldarg.0
+   IL_00d1: dup
+   IL_00d2: ldind.ref
+   IL_00d3: ldstr "<meta name=\"Proc {0} Temp\" content=\"N/A\" />"
+   IL_00d8: ldloc.1
+   IL_00d9: ldc.i4.1
+   IL_00da: add
+   IL_00db: box int
+   IL_00e0: call string::Format(string, object)
+   IL_00e5: call string::Concat(string, string)
+   IL_00ea: stind.ref
+   IL_00eb: br.s IL_0116
+   IL_00ed: ldarg.0
+   IL_00ee: dup
+   IL_00ef: ldind.ref
+   IL_00f0: ldstr "<meta name=\"Proc {0} Temp\" content=\"{1}\" />"
+   IL_00f5: ldloc.1
+   IL_00f6: ldc.i4.1
+   IL_00f7: add
+   IL_00f8: box int
+   IL_00fd: ldarga.s 1
+   IL_00ff: ldfld HttpListenerDemo.Program/MTSSystemData::procTemps
+   IL_0104: ldloc.1
+   IL_0105: ldelem.r4
+   IL_0106: box float
+   IL_010b: call string::Format(string, object, object)
+   IL_0110: call string::Concat(string, string)
+   IL_0115: stind.ref
+   IL_0116: ldloc.1
+   IL_0117: ldc.i4.1
+   IL_0118: add
+   IL_0119: stloc.1
+   IL_011a: ldloc.1
+   IL_011b: ldarga.s 1
+   IL_011d: ldfld HttpListenerDemo.Program/MTSSystemData::numProcs
+   IL_0122: blt.s IL_00c0
+   IL_0124: ldarga.s 1
+   IL_0126: ldfld HttpListenerDemo.Program/MTSSystemData::sysState
+   IL_012b: ldc.i4.1
+   IL_012c: bne.un.s IL_018d
+   IL_012e: ldarg.0
+   IL_012f: dup
+   IL_0130: ldind.ref
+   IL_0131: ldstr "<meta name=\"System Utilization\" content=\"{0}\" />"
+   IL_0136: ldarga.s 1
+   IL_0138: ldfld HttpListenerDemo.Program/MTSSystemData::sysUtilization
+   IL_013d: box float
+   IL_0142: call string::Format(string, object)
+   IL_0147: call string::Concat(string, string)
+   IL_014c: stind.ref
+   IL_014d: ldarg.0
+   IL_014e: dup
+   IL_014f: ldind.ref
+   IL_0150: ldstr "<meta name=\"THP Utilization\" content=\"{0}\" />"
+   IL_0155: ldarga.s 1
+   IL_0157: ldfld HttpListenerDemo.Program/MTSSystemData::thpUtilization
+   IL_015c: box float
+   IL_0161: call string::Format(string, object)
+   IL_0166: call string::Concat(string, string)
+   IL_016b: stind.ref
+   IL_016c: ldarg.0
+   IL_016d: dup
+   IL_016e: ldind.ref
+   IL_016f: ldstr "<meta name=\"Overruns\" content=\"{0}\" />"
+   IL_0174: ldarga.s 1
+   IL_0176: ldfld HttpListenerDemo.Program/MTSSystemData::numOverruns
+   IL_017b: box int
+   IL_0180: call string::Format(string, object)
+   IL_0185: call string::Concat(string, string)
+   IL_018a: stind.ref
+   IL_018b: br.s IL_01d8
+   IL_018d: ldarg.0
+   IL_018e: dup
+   IL_018f: ldind.ref
+   IL_0190: ldstr "<meta name=\"System Utilization\" content=\"N/A\" />"
+   IL_0195: ldc.i4.0
+   IL_0196: newarr object
+   IL_019b: call string::Format(string, object[])
+   IL_01a0: call string::Concat(string, string)
+   IL_01a5: stind.ref
+   IL_01a6: ldarg.0
+   IL_01a7: dup
+   IL_01a8: ldind.ref
+   IL_01a9: ldstr "<meta name=\"THP Utilization\" content=\"N/A\" />"
+   IL_01ae: ldc.i4.0
+   IL_01af: newarr object
+   IL_01b4: call string::Format(string, object[])
+   IL_01b9: call string::Concat(string, string)
+   IL_01be: stind.ref
+   IL_01bf: ldarg.0
+   IL_01c0: dup
+   IL_01c1: ldind.ref
+   IL_01c2: ldstr "<meta name=\"Overruns\" content=\"N/A\" />"
+   IL_01c7: ldc.i4.0
+   IL_01c8: newarr object
+   IL_01cd: call string::Format(string, object[])
+   IL_01d2: call string::Concat(string, string)
+   IL_01d7: stind.ref
+   IL_01d8: ldarg.0
+   IL_01d9: dup
+   IL_01da: ldind.ref
+   IL_01db: ldstr "</head>"
+   IL_01e0: ldc.i4.0
+   IL_01e1: newarr object
+   IL_01e6: call string::Format(string, object[])
+   IL_01eb: call string::Concat(string, string)
+   IL_01f0: stind.ref
+   IL_01f1: ldarg.0
+   IL_01f2: dup
+   IL_01f3: ldind.ref
+   IL_01f4: ldstr "<title>MTS Systems 793 Intelligent Device Monitoring</title>"
+   IL_01f9: ldc.i4.0
+   IL_01fa: newarr object
+   IL_01ff: call string::Format(string, object[])
+   IL_0204: call string::Concat(string, string)
+   IL_0209: stind.ref
+   IL_020a: ldarg.0
+   IL_020b: dup
+   IL_020c: ldind.ref
+   IL_020d: ldstr "<h1>MTS Systems 793 Intelligent Device Monitoring</h1>"
+   IL_0212: ldc.i4.0
+   IL_0213: newarr object
+   IL_0218: call string::Format(string, object[])
+   IL_021d: call string::Concat(string, string)
+   IL_0222: stind.ref
+   IL_0223: ret
+
+== METHOD HttpListenerDemo.Program::WriteInstalledOptionInformationToMeta(ref string, HttpListenerDemo.Program/MTSInstallationData):void
+   sig: private static void WriteInstalledOptionInformationToMeta(ref string htmlOutput, HttpListenerDemo.Program/MTSInstallationData iData)  rva=15620 size=193
+   locals: ['int']
+   IL_0000: ldarg.0
+   IL_0001: ldstr "<head>"
+   IL_0006: ldc.i4.0
+   IL_0007: newarr object
+   IL_000c: call string::Format(string, object[])
+   IL_0011: stind.ref
+   IL_0012: ldarg.0
+   IL_0013: dup
+   IL_0014: ldind.ref
+   IL_0015: ldstr "<meta name=\"Number of Options\" content=\"{0}\" />"
+   IL_001a: ldarga.s 1
+   IL_001c: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_0021: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_0026: box int
+   IL_002b: call string::Format(string, object)
+   IL_0030: call string::Concat(string, string)
+   IL_0035: stind.ref
+   IL_0036: ldc.i4.0
+   IL_0037: stloc.0
+   IL_0038: br.s IL_0066
+   IL_003a: ldarg.0
+   IL_003b: dup
+   IL_003c: ldind.ref
+   IL_003d: ldstr "<meta name=\"Option {0}\" content=\"{1}\" />"
+   IL_0042: ldloc.0
+   IL_0043: ldc.i4.1
+   IL_0044: add
+   IL_0045: box int
+   IL_004a: ldarga.s 1
+   IL_004c: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_0051: ldloc.0
+   IL_0052: callvirt System.Collections.Generic.List<string>::get_Item(int)
+   IL_0057: call string::Format(string, object, object)
+   IL_005c: call string::Concat(string, string)
+   IL_0061: stind.ref
+   IL_0062: ldloc.0
+   IL_0063: ldc.i4.1
+   IL_0064: add
+   IL_0065: stloc.0
+   IL_0066: ldloc.0
+   IL_0067: ldarga.s 1
+   IL_0069: ldfld HttpListenerDemo.Program/MTSInstallationData::MTS793Options
+   IL_006e: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_0073: blt.s IL_003a
+   IL_0075: ldarg.0
+   IL_0076: dup
+   IL_0077: ldind.ref
+   IL_0078: ldstr "</head>"
+   IL_007d: ldc.i4.0
+   IL_007e: newarr object
+   IL_0083: call string::Format(string, object[])
+   IL_0088: call string::Concat(string, string)
+   IL_008d: stind.ref
+   IL_008e: ldarg.0
+   IL_008f: dup
+   IL_0090: ldind.ref
+   IL_0091: ldstr "<title>MTS Systems 793 Intelligent Device Monitoring</title>"
+   IL_0096: ldc.i4.0
+   IL_0097: newarr object
+   IL_009c: call string::Format(string, object[])
+   IL_00a1: call string::Concat(string, string)
+   IL_00a6: stind.ref
+   IL_00a7: ldarg.0
+   IL_00a8: dup
+   IL_00a9: ldind.ref
+   IL_00aa: ldstr "<h1>MTS Systems 793 Intelligent Device Monitoring</h1>"
+   IL_00af: ldc.i4.0
+   IL_00b0: newarr object
+   IL_00b5: call string::Format(string, object[])
+   IL_00ba: call string::Concat(string, string)
+   IL_00bf: stind.ref
+   IL_00c0: ret
+
+== METHOD HttpListenerDemo.Program::WriteStationInformationToMeta(ref string, HttpListenerDemo.Program/MTSStationData):void
+   sig: private static void WriteStationInformationToMeta(ref string htmlOutput, HttpListenerDemo.Program/MTSStationData stnData)  rva=15828 size=393
+   locals: ['int']
+   IL_0000: ldarg.0
+   IL_0001: ldstr "<head>"
+   IL_0006: ldc.i4.0
+   IL_0007: newarr object
+   IL_000c: call string::Format(string, object[])
+   IL_0011: stind.ref
+   IL_0012: ldarga.s 1
+   IL_0014: ldfld HttpListenerDemo.Program/MTSStationData::Name
+   IL_0019: brfalse IL_0125
+   IL_001e: ldarg.0
+   IL_001f: dup
+   IL_0020: ldind.ref
+   IL_0021: ldstr "<meta name=\"Station Name\" content=\"{0}\" />"
+   IL_0026: ldarga.s 1
+   IL_0028: ldfld HttpListenerDemo.Program/MTSStationData::Name
+   IL_002d: call string::Format(string, object)
+   IL_0032: call string::Concat(string, string)
+   IL_0037: stind.ref
+   IL_0038: ldarg.0
+   IL_0039: dup
+   IL_003a: ldind.ref
+   IL_003b: ldstr "<meta name=\"Run State\" content=\"{0}\" />"
+   IL_0040: ldarga.s 1
+   IL_0042: ldfld HttpListenerDemo.Program/MTSStationData::RunState
+   IL_0047: box int
+   IL_004c: call string::Format(string, object)
+   IL_0051: call string::Concat(string, string)
+   IL_0056: stind.ref
+   IL_0057: ldarg.0
+   IL_0058: dup
+   IL_0059: ldind.ref
+   IL_005a: ldstr "<meta name=\"HPU Name\" content=\"{0}\" />"
+   IL_005f: ldarga.s 1
+   IL_0061: ldfld HttpListenerDemo.Program/MTSStationData::HPUName
+   IL_0066: call string::Format(string, object)
+   IL_006b: call string::Concat(string, string)
+   IL_0070: stind.ref
+   IL_0071: ldarg.0
+   IL_0072: dup
+   IL_0073: ldind.ref
+   IL_0074: ldstr "<meta name=\"HPU State\" content=\"{0}\" />"
+   IL_0079: ldarga.s 1
+   IL_007b: ldfld HttpListenerDemo.Program/MTSStationData::HPUState
+   IL_0080: box int
+   IL_0085: call string::Format(string, object)
+   IL_008a: call string::Concat(string, string)
+   IL_008f: stind.ref
+   IL_0090: ldarg.0
+   IL_0091: dup
+   IL_0092: ldind.ref
+   IL_0093: ldstr "<meta name=\"HSM Count\" content=\"{0}\" />"
+   IL_0098: ldarga.s 1
+   IL_009a: ldfld HttpListenerDemo.Program/MTSStationData::HSMNames
+   IL_009f: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_00a4: box int
+   IL_00a9: call string::Format(string, object)
+   IL_00ae: call string::Concat(string, string)
+   IL_00b3: stind.ref
+   IL_00b4: ldc.i4.0
+   IL_00b5: stloc.0
+   IL_00b6: br.s IL_0111
+   IL_00b8: ldarg.0
+   IL_00b9: dup
+   IL_00ba: ldind.ref
+   IL_00bb: ldstr "<meta name=\"HSM{0} Name\" content=\"{1}\" />"
+   IL_00c0: ldloc.0
+   IL_00c1: ldc.i4.1
+   IL_00c2: add
+   IL_00c3: box int
+   IL_00c8: ldarga.s 1
+   IL_00ca: ldfld HttpListenerDemo.Program/MTSStationData::HSMNames
+   IL_00cf: ldloc.0
+   IL_00d0: callvirt System.Collections.Generic.List<string>::get_Item(int)
+   IL_00d5: call string::Format(string, object, object)
+   IL_00da: call string::Concat(string, string)
+   IL_00df: stind.ref
+   IL_00e0: ldarg.0
+   IL_00e1: dup
+   IL_00e2: ldind.ref
+   IL_00e3: ldstr "<meta name=\"HSM{0} State\" content=\"{1}\" />"
+   IL_00e8: ldloc.0
+   IL_00e9: ldc.i4.1
+   IL_00ea: add
+   IL_00eb: box int
+   IL_00f0: ldarga.s 1
+   IL_00f2: ldfld HttpListenerDemo.Program/MTSStationData::HSMStates
+   IL_00f7: ldloc.0
+   IL_00f8: callvirt System.Collections.Generic.List<int>::get_Item(int)
+   IL_00fd: box int
+   IL_0102: call string::Format(string, object, object)
+   IL_0107: call string::Concat(string, string)
+   IL_010c: stind.ref
+   IL_010d: ldloc.0
+   IL_010e: ldc.i4.1
+   IL_010f: add
+   IL_0110: stloc.0
+   IL_0111: ldloc.0
+   IL_0112: ldsflda HttpListenerDemo.Program::_stationData
+   IL_0117: ldfld HttpListenerDemo.Program/MTSStationData::HSMNames
+   IL_011c: callvirt System.Collections.Generic.List<string>::get_Count()
+   IL_0121: blt.s IL_00b8
+   IL_0123: br.s IL_013d
+   IL_0125: ldarg.0
+   IL_0126: dup
+   IL_0127: ldind.ref
+   IL_0128: ldstr "<meta name=\"Station Name\" content=\"{0}\" />"
+   IL_012d: ldstr "Station Not Found!"
+   IL_0132: call string::Format(string, object)
+   IL_0137: call string::Concat(string, string)
+   IL_013c: stind.ref
+   IL_013d: ldarg.0
+   IL_013e: dup
+   IL_013f: ldind.ref
+   IL_0140: ldstr "</head>"
+   IL_0145: ldc.i4.0
+   IL_0146: newarr object
+   IL_014b: call string::Format(string, object[])
+   IL_0150: call string::Concat(string, string)
+   IL_0155: stind.ref
+   IL_0156: ldarg.0
+   IL_0157: dup
+   IL_0158: ldind.ref
+   IL_0159: ldstr "<title>MTS Systems 793 Intelligent Device Monitoring</title>"
+   IL_015e: ldc.i4.0
+   IL_015f: newarr object
+   IL_0164: call string::Format(string, object[])
+   IL_0169: call string::Concat(string, string)
+   IL_016e: stind.ref
+   IL_016f: ldarg.0
+   IL_0170: dup
+   IL_0171: ldind.ref
+   IL_0172: ldstr "<h1>MTS Systems 793 Intelligent Device Monitoring</h1>"
+   IL_0177: ldc.i4.0
+   IL_0178: newarr object
+   IL_017d: call string::Format(string, object[])
+   IL_0182: call string::Concat(string, string)
+   IL_0187: stind.ref
+   IL_0188: ret
+
+== METHOD HttpListenerDemo.Program::WriteFileInformationToMeta(ref string, string):void
+   sig: private static void WriteFileInformationToMeta(ref string htmlOutput, string fileName)  rva=16236 size=248
+   locals: ['string', 'string', 'int', 'System.IO.StreamReader']
+   IL_0000: ldsfld HttpListenerDemo.Program::_settingsMgr
+   IL_0005: ldstr "mproj://793registry/Base_Section/Root_Dir"
+   IL_000a: ldstr "D:\\FTIIM"
+   IL_000f: ldc.i4.0
+   IL_0010: callvirt MTS793Boxes.IMTSSettingsMgr::QueryString(string, string, int)
+   IL_0015: stloc.0
+   IL_0016: ldloc.0
+   IL_0017: ldstr "\\"
+   IL_001c: ldarg.1
+   IL_001d: call string::Concat(string, string, string)
+   IL_0022: stloc.1
+   IL_0023: ldarg.0
+   IL_0024: ldstr "<head>"
+   IL_0029: ldc.i4.0
+   IL_002a: newarr object
+   IL_002f: call string::Format(string, object[])
+   IL_0034: stind.ref
+   IL_0035: ldloc.1
+   IL_0036: call System.IO.File::Exists(string)
+   IL_003b: brfalse.s IL_0094
+   IL_003d: ldarg.0
+   IL_003e: dup
+   IL_003f: ldind.ref
+   IL_0040: ldstr "<meta name=\"File Name\" content=\"{0}\" />"
+   IL_0045: ldloc.1
+   IL_0046: call string::Format(string, object)
+   IL_004b: call string::Concat(string, string)
+   IL_0050: stind.ref
+   IL_0051: ldc.i4.1
+   IL_0052: stloc.2
+   IL_0053: ldloc.1
+   IL_0054: newobj System.IO.StreamReader::.ctor(string)
+   IL_0059: stloc.3
+   IL_005a: br.s IL_007f
+   IL_005c: ldarg.0
+   IL_005d: dup
+   IL_005e: ldind.ref
+   IL_005f: ldstr "<meta name=\"Line {0}\" content=\"{1}\" />"
+   IL_0064: ldloc.2
+   IL_0065: dup
+   IL_0066: ldc.i4.1
+   IL_0067: add
+   IL_0068: stloc.2
+   IL_0069: box int
+   IL_006e: ldloc.3
+   IL_006f: callvirt System.IO.TextReader::ReadLine()
+   IL_0074: call string::Format(string, object, object)
+   IL_0079: call string::Concat(string, string)
+   IL_007e: stind.ref
+   IL_007f: ldloc.3
+   IL_0080: callvirt System.IO.TextReader::Peek()
+   IL_0085: ldc.i4.0
+   IL_0086: bge.s IL_005c
+   IL_0088: leave.s IL_00ac
+   IL_008a: ldloc.3
+   IL_008b: brfalse.s IL_0093
+   IL_008d: ldloc.3
+   IL_008e: callvirt System.IDisposable::Dispose()
+   IL_0093: endfinally
+   IL_0094: ldarg.0
+   IL_0095: dup
+   IL_0096: ldind.ref
+   IL_0097: ldstr "<meta name=\"File Name\" content=\"{0}\" />"
+   IL_009c: ldstr "File Not Found!"
+   IL_00a1: call string::Format(string, object)
+   IL_00a6: call string::Concat(string, string)
+   IL_00ab: stind.ref
+   IL_00ac: ldarg.0
+   IL_00ad: dup
+   IL_00ae: ldind.ref
+   IL_00af: ldstr "</head>"
+   IL_00b4: ldc.i4.0
+   IL_00b5: newarr object
+   IL_00ba: call string::Format(string, object[])
+   IL_00bf: call string::Concat(string, string)
+   IL_00c4: stind.ref
+   IL_00c5: ldarg.0
+   IL_00c6: dup
+   IL_00c7: ldind.ref
+   IL_00c8: ldstr "<title>MTS Systems 793 Intelligent Device Monitoring</title>"
+   IL_00cd: ldc.i4.0
+   IL_00ce: newarr object
+   IL_00d3: call string::Format(string, object[])
+   IL_00d8: call string::Concat(string, string)
+   IL_00dd: stind.ref
+   IL_00de: ldarg.0
+   IL_00df: dup
+   IL_00e0: ldind.ref
+   IL_00e1: ldstr "<h1>MTS Systems 793 Intelligent Device Monitoring</h1>"
+   IL_00e6: ldc.i4.0
+   IL_00e7: newarr object
+   IL_00ec: call string::Format(string, object[])
+   IL_00f1: call string::Concat(string, string)
+   IL_00f6: stind.ref
+   IL_00f7: ret
+
+== METHOD HttpListenerDemo.Program::WriteContextInformationToHTML(System.Net.HttpListenerContext, ref string):void
+   sig: private static void WriteContextInformationToHTML(System.Net.HttpListenerContext ctxt, ref string htmlOutput)  rva=16512 size=700
+   locals: ['string', 'string', 'string[]', 'int', 'System.Collections.IEnumerator', 'System.IDisposable']
+   IL_0000: ldarg.1
+   IL_0001: ldstr "<table border=\"2\">"
+   IL_0006: ldc.i4.0
+   IL_0007: newarr object
+   IL_000c: call string::Format(string, object[])
+   IL_0011: stind.ref
+   IL_0012: ldarg.1
+   IL_0013: dup
+   IL_0014: ldind.ref
+   IL_0015: ldstr "<tr><th>Header Information</th></tr>"
+   IL_001a: ldc.i4.0
+   IL_001b: newarr object
+   IL_0020: call string::Format(string, object[])
+   IL_0025: call string::Concat(string, string)
+   IL_002a: stind.ref
+   IL_002b: ldarg.0
+   IL_002c: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0031: callvirt System.Net.HttpListenerRequest::get_Headers()
+   IL_0036: callvirt System.Collections.Specialized.NameValueCollection::get_AllKeys()
+   IL_003b: stloc.2
+   IL_003c: ldc.i4.0
+   IL_003d: stloc.3
+   IL_003e: br.s IL_006d
+   IL_0040: ldloc.2
+   IL_0041: ldloc.3
+   IL_0042: ldelem.ref
+   IL_0043: stloc.0
+   IL_0044: ldarg.1
+   IL_0045: dup
+   IL_0046: ldind.ref
+   IL_0047: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_004c: ldloc.0
+   IL_004d: ldarg.0
+   IL_004e: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0053: callvirt System.Net.HttpListenerRequest::get_Headers()
+   IL_0058: ldloc.0
+   IL_0059: callvirt System.Collections.Specialized.NameValueCollection::get_Item(string)
+   IL_005e: call string::Format(string, object, object)
+   IL_0063: call string::Concat(string, string)
+   IL_0068: stind.ref
+   IL_0069: ldloc.3
+   IL_006a: ldc.i4.1
+   IL_006b: add
+   IL_006c: stloc.3
+   IL_006d: ldloc.3
+   IL_006e: ldloc.2
+   IL_006f: ldlen
+   IL_0070: conv.i4
+   IL_0071: blt.s IL_0040
+   IL_0073: ldarg.0
+   IL_0074: callvirt System.Net.HttpListenerContext::get_User()
+   IL_0079: brfalse.s IL_00da
+   IL_007b: ldarg.1
+   IL_007c: dup
+   IL_007d: ldind.ref
+   IL_007e: ldstr "<tr><th>User Information</th></tr>"
+   IL_0083: ldc.i4.0
+   IL_0084: newarr object
+   IL_0089: call string::Format(string, object[])
+   IL_008e: call string::Concat(string, string)
+   IL_0093: stind.ref
+   IL_0094: ldarg.1
+   IL_0095: dup
+   IL_0096: ldind.ref
+   IL_0097: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_009c: ldstr "User"
+   IL_00a1: ldarg.0
+   IL_00a2: callvirt System.Net.HttpListenerContext::get_User()
+   IL_00a7: call string::Format(string, object, object)
+   IL_00ac: call string::Concat(string, string)
+   IL_00b1: stind.ref
+   IL_00b2: ldarg.1
+   IL_00b3: dup
+   IL_00b4: ldind.ref
+   IL_00b5: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_00ba: ldstr "Name"
+   IL_00bf: ldarg.0
+   IL_00c0: callvirt System.Net.HttpListenerContext::get_User()
+   IL_00c5: callvirt System.Security.Principal.IPrincipal::get_Identity()
+   IL_00ca: callvirt System.Security.Principal.IIdentity::get_Name()
+   IL_00cf: call string::Format(string, object, object)
+   IL_00d4: call string::Concat(string, string)
+   IL_00d9: stind.ref
+   IL_00da: ldarg.1
+   IL_00db: dup
+   IL_00dc: ldind.ref
+   IL_00dd: ldstr "<tr><th>Request Information</th></tr>"
+   IL_00e2: ldc.i4.0
+   IL_00e3: newarr object
+   IL_00e8: call string::Format(string, object[])
+   IL_00ed: call string::Concat(string, string)
+   IL_00f2: stind.ref
+   IL_00f3: ldarg.1
+   IL_00f4: dup
+   IL_00f5: ldind.ref
+   IL_00f6: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_00fb: ldstr "URL"
+   IL_0100: ldarg.0
+   IL_0101: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0106: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_010b: callvirt System.Uri::get_OriginalString()
+   IL_0110: call string::Format(string, object, object)
+   IL_0115: call string::Concat(string, string)
+   IL_011a: stind.ref
+   IL_011b: ldarg.1
+   IL_011c: dup
+   IL_011d: ldind.ref
+   IL_011e: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0123: ldstr "Raw URL"
+   IL_0128: ldarg.0
+   IL_0129: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_012e: callvirt System.Net.HttpListenerRequest::get_RawUrl()
+   IL_0133: call string::Format(string, object, object)
+   IL_0138: call string::Concat(string, string)
+   IL_013d: stind.ref
+   IL_013e: ldarg.1
+   IL_013f: dup
+   IL_0140: ldind.ref
+   IL_0141: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0146: ldstr "Query"
+   IL_014b: ldarg.0
+   IL_014c: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0151: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_0156: call string::Format(string, object, object)
+   IL_015b: call string::Concat(string, string)
+   IL_0160: stind.ref
+   IL_0161: ldarg.1
+   IL_0162: dup
+   IL_0163: ldind.ref
+   IL_0164: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0169: ldstr "Referred by"
+   IL_016e: ldarg.0
+   IL_016f: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0174: callvirt System.Net.HttpListenerRequest::get_UrlReferrer()
+   IL_0179: call string::Format(string, object, object)
+   IL_017e: call string::Concat(string, string)
+   IL_0183: stind.ref
+   IL_0184: ldarg.1
+   IL_0185: dup
+   IL_0186: ldind.ref
+   IL_0187: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_018c: ldstr "HTTP Method"
+   IL_0191: ldarg.0
+   IL_0192: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0197: callvirt System.Net.HttpListenerRequest::get_HttpMethod()
+   IL_019c: call string::Format(string, object, object)
+   IL_01a1: call string::Concat(string, string)
+   IL_01a6: stind.ref
+   IL_01a7: ldarg.1
+   IL_01a8: dup
+   IL_01a9: ldind.ref
+   IL_01aa: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_01af: ldstr "Host name"
+   IL_01b4: ldarg.0
+   IL_01b5: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_01ba: callvirt System.Net.HttpListenerRequest::get_UserHostName()
+   IL_01bf: call string::Format(string, object, object)
+   IL_01c4: call string::Concat(string, string)
+   IL_01c9: stind.ref
+   IL_01ca: ldarg.1
+   IL_01cb: dup
+   IL_01cc: ldind.ref
+   IL_01cd: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_01d2: ldstr "Host address"
+   IL_01d7: ldarg.0
+   IL_01d8: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_01dd: callvirt System.Net.HttpListenerRequest::get_UserHostAddress()
+   IL_01e2: call string::Format(string, object, object)
+   IL_01e7: call string::Concat(string, string)
+   IL_01ec: stind.ref
+   IL_01ed: ldarg.1
+   IL_01ee: dup
+   IL_01ef: ldind.ref
+   IL_01f0: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_01f5: ldstr "User agent"
+   IL_01fa: ldarg.0
+   IL_01fb: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0200: callvirt System.Net.HttpListenerRequest::get_UserAgent()
+   IL_0205: call string::Format(string, object, object)
+   IL_020a: call string::Concat(string, string)
+   IL_020f: stind.ref
+   IL_0210: ldarg.0
+   IL_0211: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0216: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_021b: callvirt System.Collections.Specialized.NameObjectCollectionBase::get_Count()
+   IL_0220: ldc.i4.0
+   IL_0221: ble.s IL_02a2
+   IL_0223: ldarg.1
+   IL_0224: dup
+   IL_0225: ldind.ref
+   IL_0226: ldstr "<tr><th>Query Strings</th></tr>"
+   IL_022b: ldc.i4.0
+   IL_022c: newarr object
+   IL_0231: call string::Format(string, object[])
+   IL_0236: call string::Concat(string, string)
+   IL_023b: stind.ref
+   IL_023c: ldarg.0
+   IL_023d: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0242: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_0247: callvirt System.Collections.Specialized.NameObjectCollectionBase::GetEnumerator()
+   IL_024c: stloc.s 4
+   IL_024e: br.s IL_0282
+   IL_0250: ldloc.s 4
+   IL_0252: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0257: castclass string
+   IL_025c: stloc.1
+   IL_025d: ldarg.1
+   IL_025e: dup
+   IL_025f: ldind.ref
+   IL_0260: ldstr "<tr><td>{0}</td><td>{1}</td></tr>"
+   IL_0265: ldloc.1
+   IL_0266: ldarg.0
+   IL_0267: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_026c: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_0271: ldloc.1
+   IL_0272: callvirt System.Collections.Specialized.NameValueCollection::get_Item(string)
+   IL_0277: call string::Format(string, object, object)
+   IL_027c: call string::Concat(string, string)
+   IL_0281: stind.ref
+   IL_0282: ldloc.s 4
+   IL_0284: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_0289: brtrue.s IL_0250
+   IL_028b: leave.s IL_02a2
+   IL_028d: ldloc.s 4
+   IL_028f: isinst System.IDisposable
+   IL_0294: stloc.s 5
+   IL_0296: ldloc.s 5
+   IL_0298: brfalse.s IL_02a1
+   IL_029a: ldloc.s 5
+   IL_029c: callvirt System.IDisposable::Dispose()
+   IL_02a1: endfinally
+   IL_02a2: ldarg.1
+   IL_02a3: dup
+   IL_02a4: ldind.ref
+   IL_02a5: ldstr "</table>"
+   IL_02aa: ldc.i4.0
+   IL_02ab: newarr object
+   IL_02b0: call string::Format(string, object[])
+   IL_02b5: call string::Concat(string, string)
+   IL_02ba: stind.ref
+   IL_02bb: ret
+
+== METHOD HttpListenerDemo.Program::WriteContextInformation(System.Net.HttpListenerContext):void
+   sig: private static void WriteContextInformation(System.Net.HttpListenerContext ctxt)  rva=17240 size=517
+   locals: ['System.ConsoleColor', 'string', 'string', 'string[]', 'int', 'System.Collections.IEnumerator', 'System.IDisposable']
+   IL_0000: ldstr "Header Information:"
+   IL_0005: call System.Console::WriteLine(string)
+   IL_000a: call System.Console::get_ForegroundColor()
+   IL_000f: stloc.0
+   IL_0010: ldarg.0
+   IL_0011: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0016: callvirt System.Net.HttpListenerRequest::get_Headers()
+   IL_001b: callvirt System.Collections.Specialized.NameValueCollection::get_AllKeys()
+   IL_0020: stloc.3
+   IL_0021: ldc.i4.0
+   IL_0022: stloc.s 4
+   IL_0024: br.s IL_007c
+   IL_0026: ldloc.3
+   IL_0027: ldloc.s 4
+   IL_0029: ldelem.ref
+   IL_002a: stloc.1
+   IL_002b: ldc.i4.s 10
+   IL_002d: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_0032: ldstr "{0}"
+   IL_0037: ldloc.1
+   IL_0038: call System.Console::Write(string, object)
+   IL_003d: ldc.i4.s 25
+   IL_003f: call System.Console::set_CursorLeft(int)
+   IL_0044: ldc.i4.7
+   IL_0045: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_004a: ldstr " : "
+   IL_004f: call System.Console::Write(string)
+   IL_0054: ldc.i4.s 11
+   IL_0056: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_005b: ldstr "{0}"
+   IL_0060: ldarg.0
+   IL_0061: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0066: callvirt System.Net.HttpListenerRequest::get_Headers()
+   IL_006b: ldloc.1
+   IL_006c: callvirt System.Collections.Specialized.NameValueCollection::get_Item(string)
+   IL_0071: call System.Console::WriteLine(string, object)
+   IL_0076: ldloc.s 4
+   IL_0078: ldc.i4.1
+   IL_0079: add
+   IL_007a: stloc.s 4
+   IL_007c: ldloc.s 4
+   IL_007e: ldloc.3
+   IL_007f: ldlen
+   IL_0080: conv.i4
+   IL_0081: blt.s IL_0026
+   IL_0083: ldloc.0
+   IL_0084: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_0089: ldstr "--"
+   IL_008e: call System.Console::WriteLine(string)
+   IL_0093: ldstr "Request Information:"
+   IL_0098: call System.Console::WriteLine(string)
+   IL_009d: ldstr "  URL"
+   IL_00a2: call System.Console::Write(string)
+   IL_00a7: ldc.i4.s 26
+   IL_00a9: call System.Console::set_CursorLeft(int)
+   IL_00ae: ldstr ": {0}"
+   IL_00b3: ldarg.0
+   IL_00b4: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_00b9: callvirt System.Net.HttpListenerRequest::get_Url()
+   IL_00be: callvirt System.Uri::get_OriginalString()
+   IL_00c3: call System.Console::WriteLine(string, object)
+   IL_00c8: ldstr "  Raw URL"
+   IL_00cd: call System.Console::Write(string)
+   IL_00d2: ldc.i4.s 26
+   IL_00d4: call System.Console::set_CursorLeft(int)
+   IL_00d9: ldstr ": {0}"
+   IL_00de: ldarg.0
+   IL_00df: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_00e4: callvirt System.Net.HttpListenerRequest::get_RawUrl()
+   IL_00e9: call System.Console::WriteLine(string, object)
+   IL_00ee: ldstr "  Query"
+   IL_00f3: call System.Console::Write(string)
+   IL_00f8: ldc.i4.s 26
+   IL_00fa: call System.Console::set_CursorLeft(int)
+   IL_00ff: ldstr ": {0}"
+   IL_0104: ldarg.0
+   IL_0105: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_010a: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_010f: call System.Console::WriteLine(string, object)
+   IL_0114: ldstr "  HTTP Method"
+   IL_0119: call System.Console::Write(string)
+   IL_011e: ldc.i4.s 26
+   IL_0120: call System.Console::set_CursorLeft(int)
+   IL_0125: ldstr ": {0}"
+   IL_012a: ldarg.0
+   IL_012b: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0130: callvirt System.Net.HttpListenerRequest::get_HttpMethod()
+   IL_0135: call System.Console::WriteLine(string, object)
+   IL_013a: ldstr "  Host name"
+   IL_013f: call System.Console::Write(string)
+   IL_0144: ldc.i4.s 26
+   IL_0146: call System.Console::set_CursorLeft(int)
+   IL_014b: ldstr ": {0}"
+   IL_0150: ldarg.0
+   IL_0151: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_0156: callvirt System.Net.HttpListenerRequest::get_UserHostName()
+   IL_015b: call System.Console::WriteLine(string, object)
+   IL_0160: ldstr "  Host address"
+   IL_0165: call System.Console::Write(string)
+   IL_016a: ldc.i4.s 26
+   IL_016c: call System.Console::set_CursorLeft(int)
+   IL_0171: ldstr ": {0}"
+   IL_0176: ldarg.0
+   IL_0177: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_017c: callvirt System.Net.HttpListenerRequest::get_UserHostAddress()
+   IL_0181: call System.Console::WriteLine(string, object)
+   IL_0186: ldarg.0
+   IL_0187: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_018c: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_0191: callvirt System.Collections.Specialized.NameObjectCollectionBase::GetEnumerator()
+   IL_0196: stloc.s 5
+   IL_0198: br.s IL_01de
+   IL_019a: ldloc.s 5
+   IL_019c: callvirt System.Collections.IEnumerator::get_Current()
+   IL_01a1: castclass string
+   IL_01a6: stloc.2
+   IL_01a7: ldstr "{0}"
+   IL_01ac: ldloc.2
+   IL_01ad: call System.Console::Write(string, object)
+   IL_01b2: ldc.i4.s 25
+   IL_01b4: call System.Console::set_CursorLeft(int)
+   IL_01b9: ldstr " : "
+   IL_01be: call System.Console::Write(string)
+   IL_01c3: ldstr "{0}"
+   IL_01c8: ldarg.0
+   IL_01c9: callvirt System.Net.HttpListenerContext::get_Request()
+   IL_01ce: callvirt System.Net.HttpListenerRequest::get_QueryString()
+   IL_01d3: ldloc.2
+   IL_01d4: callvirt System.Collections.Specialized.NameValueCollection::get_Item(string)
+   IL_01d9: call System.Console::WriteLine(string, object)
+   IL_01de: ldloc.s 5
+   IL_01e0: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_01e5: brtrue.s IL_019a
+   IL_01e7: leave.s IL_01fe
+   IL_01e9: ldloc.s 5
+   IL_01eb: isinst System.IDisposable
+   IL_01f0: stloc.s 6
+   IL_01f2: ldloc.s 6
+   IL_01f4: brfalse.s IL_01fd
+   IL_01f6: ldloc.s 6
+   IL_01f8: callvirt System.IDisposable::Dispose()
+   IL_01fd: endfinally
+   IL_01fe: ldloc.0
+   IL_01ff: call System.Console::set_ForegroundColor(System.ConsoleColor)
+   IL_0204: ret
+
+== METHOD HttpListenerDemo.Program::.ctor():void
+   sig: public Program()  rva=19078 size=7
+   IL_0000: ldarg.0
+   IL_0001: call object::.ctor()
+   IL_0006: ret
+
+== METHOD HttpListenerDemo.Program::.cctor():void
+   sig: private static Program()  rva=17788 size=1278
+   locals: ['string[0...,0...]', 'string[0...,0...]', 'string[]']
+   IL_0000: ldstr "EndOfList"
+   IL_0005: stsfld HttpListenerDemo.Program::EOL
+   IL_000a: ldc.i4.s 22
+   IL_000c: ldc.i4.3
+   IL_000d: newobj string[0...,0...]::.ctor(int, int)
+   IL_0012: stloc.0
+   IL_0013: ldloc.0
+   IL_0014: ldc.i4.0
+   IL_0015: ldc.i4.0
+   IL_0016: ldstr "793.02 Calculations"
+   IL_001b: call string[0...,0...]::Set(int, int, string)
+   IL_0020: ldloc.0
+   IL_0021: ldc.i4.0
+   IL_0022: ldc.i4.1
+   IL_0023: ldstr "HMD-71953"
+   IL_0028: call string[0...,0...]::Set(int, int, string)
+   IL_002d: ldloc.0
+   IL_002e: ldc.i4.0
+   IL_002f: ldc.i4.2
+   IL_0030: ldstr "Calculations_Enabled"
+   IL_0035: call string[0...,0...]::Set(int, int, string)
+   IL_003a: ldloc.0
+   IL_003b: ldc.i4.1
+   IL_003c: ldc.i4.0
+   IL_003d: ldstr "793.03 Calculations with Outputs"
+   IL_0042: call string[0...,0...]::Set(int, int, string)
+   IL_0047: ldloc.0
+   IL_0048: ldc.i4.1
+   IL_0049: ldc.i4.1
+   IL_004a: ldstr "YFK-80434"
+   IL_004f: call string[0...,0...]::Set(int, int, string)
+   IL_0054: ldloc.0
+   IL_0055: ldc.i4.1
+   IL_0056: ldc.i4.2
+   IL_0057: ldstr "Output_Calcs_Enabled"
+   IL_005c: call string[0...,0...]::Set(int, int, string)
+   IL_0061: ldloc.0
+   IL_0062: ldc.i4.2
+   IL_0063: ldc.i4.0
+   IL_0064: ldstr "793.04 PC-Per-Station"
+   IL_0069: call string[0...,0...]::Set(int, int, string)
+   IL_006e: ldloc.0
+   IL_006f: ldc.i4.2
+   IL_0070: ldc.i4.1
+   IL_0071: ldstr "JBS-10087"
+   IL_0076: call string[0...,0...]::Set(int, int, string)
+   IL_007b: ldloc.0
+   IL_007c: ldc.i4.2
+   IL_007d: ldc.i4.2
+   IL_007e: ldstr "PC_Per_Station_Installed"
+   IL_0083: call string[0...,0...]::Set(int, int, string)
+   IL_0088: ldloc.0
+   IL_0089: ldc.i4.3
+   IL_008a: ldc.i4.0
+   IL_008b: ldstr "793.05 Amplitude Phase Control"
+   IL_0090: call string[0...,0...]::Set(int, int, string)
+   IL_0095: ldloc.0
+   IL_0096: ldc.i4.3
+   IL_0097: ldc.i4.1
+   IL_0098: ldstr "ARC-08028"
+   IL_009d: call string[0...,0...]::Set(int, int, string)
+   IL_00a2: ldloc.0
+   IL_00a3: ldc.i4.3
+   IL_00a4: ldc.i4.2
+   IL_00a5: ldstr "APC_Optimizer_Enabled"
+   IL_00aa: call string[0...,0...]::Set(int, int, string)
+   IL_00af: ldloc.0
+   IL_00b0: ldc.i4.4
+   IL_00b1: ldc.i4.0
+   IL_00b2: ldstr "793.06 Adaptive Inverse Control"
+   IL_00b7: call string[0...,0...]::Set(int, int, string)
+   IL_00bc: ldloc.0
+   IL_00bd: ldc.i4.4
+   IL_00be: ldc.i4.1
+   IL_00bf: ldstr "GHM-12197"
+   IL_00c4: call string[0...,0...]::Set(int, int, string)
+   IL_00c9: ldloc.0
+   IL_00ca: ldc.i4.4
+   IL_00cb: ldc.i4.2
+   IL_00cc: ldstr "AIC_Optimizer_Enabled"
+   IL_00d1: call string[0...,0...]::Set(int, int, string)
+   IL_00d6: ldloc.0
+   IL_00d7: ldc.i4.5
+   IL_00d8: ldc.i4.0
+   IL_00d9: ldstr "793.07 Arbitrary End-level Control"
+   IL_00de: call string[0...,0...]::Set(int, int, string)
+   IL_00e3: ldloc.0
+   IL_00e4: ldc.i4.5
+   IL_00e5: ldc.i4.1
+   IL_00e6: ldstr "MSD-06002"
+   IL_00eb: call string[0...,0...]::Set(int, int, string)
+   IL_00f0: ldloc.0
+   IL_00f1: ldc.i4.5
+   IL_00f2: ldc.i4.2
+   IL_00f3: ldstr "FromTo_Optimizer_Enabled"
+   IL_00f8: call string[0...,0...]::Set(int, int, string)
+   IL_00fd: ldloc.0
+   IL_00fe: ldc.i4.6
+   IL_00ff: ldc.i4.0
+   IL_0100: ldstr "793.07 High Resolution Arbitrary End-level Control"
+   IL_0105: call string[0...,0...]::Set(int, int, string)
+   IL_010a: ldloc.0
+   IL_010b: ldc.i4.6
+   IL_010c: ldc.i4.1
+   IL_010d: ldstr "AMG-16073"
+   IL_0112: call string[0...,0...]::Set(int, int, string)
+   IL_0117: ldloc.0
+   IL_0118: ldc.i4.6
+   IL_0119: ldc.i4.2
+   IL_011a: ldstr "FromTo_Optimizer_Enabled"
+   IL_011f: call string[0...,0...]::Set(int, int, string)
+   IL_0124: ldloc.0
+   IL_0125: ldc.i4.7
+   IL_0126: ldc.i4.0
+   IL_0127: ldstr "793.08 Peak Valley Phase Control"
+   IL_012c: call string[0...,0...]::Set(int, int, string)
+   IL_0131: ldloc.0
+   IL_0132: ldc.i4.7
+   IL_0133: ldc.i4.1
+   IL_0134: ldstr ""
+   IL_0139: call string[0...,0...]::Set(int, int, string)
+   IL_013e: ldloc.0
+   IL_013f: ldc.i4.7
+   IL_0140: ldc.i4.2
+   IL_0141: ldstr ""
+   IL_0146: call string[0...,0...]::Set(int, int, string)
+   IL_014b: ldloc.0
+   IL_014c: ldc.i4.8
+   IL_014d: ldc.i4.0
+   IL_014e: ldstr "793.10 MultiPurpose TestWare"
+   IL_0153: call string[0...,0...]::Set(int, int, string)
+   IL_0158: ldloc.0
+   IL_0159: ldc.i4.8
+   IL_015a: ldc.i4.1
+   IL_015b: ldstr "TGN-09169"
+   IL_0160: call string[0...,0...]::Set(int, int, string)
+   IL_0165: ldloc.0
+   IL_0166: ldc.i4.8
+   IL_0167: ldc.i4.2
+   IL_0168: ldstr "MPT_Installed"
+   IL_016d: call string[0...,0...]::Set(int, int, string)
+   IL_0172: ldloc.0
+   IL_0173: ldc.i4.s 9
+   IL_0175: ldc.i4.0
+   IL_0176: ldstr "793.11 Profile Editor"
+   IL_017b: call string[0...,0...]::Set(int, int, string)
+   IL_0180: ldloc.0
+   IL_0181: ldc.i4.s 9
+   IL_0183: ldc.i4.1
+   IL_0184: ldstr "PWG-10201"
+   IL_0189: call string[0...,0...]::Set(int, int, string)
+   IL_018e: ldloc.0
+   IL_018f: ldc.i4.s 9
+   IL_0191: ldc.i4.2
+   IL_0192: ldstr "ProfEdit_Installed"
+   IL_0197: call string[0...,0...]::Set(int, int, string)
+   IL_019c: ldloc.0
+   IL_019d: ldc.i4.s 10
+   IL_019f: ldc.i4.0
+   IL_01a0: ldstr "793.12 Trend Monitoring"
+   IL_01a5: call string[0...,0...]::Set(int, int, string)
+   IL_01aa: ldloc.0
+   IL_01ab: ldc.i4.s 10
+   IL_01ad: ldc.i4.1
+   IL_01ae: ldstr "PNS-27652"
+   IL_01b3: call string[0...,0...]::Set(int, int, string)
+   IL_01b8: ldloc.0
+   IL_01b9: ldc.i4.s 10
+   IL_01bb: ldc.i4.2
+   IL_01bc: ldstr "Trend_Installed"
+   IL_01c1: call string[0...,0...]::Set(int, int, string)
+   IL_01c6: ldloc.0
+   IL_01c7: ldc.i4.s 11
+   IL_01c9: ldc.i4.0
+   IL_01ca: ldstr "793.14 Fatigue Monitoring"
+   IL_01cf: call string[0...,0...]::Set(int, int, string)
+   IL_01d4: ldloc.0
+   IL_01d5: ldc.i4.s 11
+   IL_01d7: ldc.i4.1
+   IL_01d8: ldstr "BXT-39163"
+   IL_01dd: call string[0...,0...]::Set(int, int, string)
+   IL_01e2: ldloc.0
+   IL_01e3: ldc.i4.s 11
+   IL_01e5: ldc.i4.2
+   IL_01e6: ldstr "Fatigue_Installed"
+   IL_01eb: call string[0...,0...]::Set(int, int, string)
+   IL_01f0: ldloc.0
+   IL_01f1: ldc.i4.s 12
+   IL_01f3: ldc.i4.0
+   IL_01f4: ldstr "793.15 Degree of Freedom Control"
+   IL_01f9: call string[0...,0...]::Set(int, int, string)
+   IL_01fe: ldloc.0
+   IL_01ff: ldc.i4.s 12
+   IL_0201: ldc.i4.1
+   IL_0202: ldstr "UYM-17147"
+   IL_0207: call string[0...,0...]::Set(int, int, string)
+   IL_020c: ldloc.0
+   IL_020d: ldc.i4.s 12
+   IL_020f: ldc.i4.2
+   IL_0210: ldstr "DOF_Enabled"
+   IL_0215: call string[0...,0...]::Set(int, int, string)
+   IL_021a: ldloc.0
+   IL_021b: ldc.i4.s 13
+   IL_021d: ldc.i4.0
+   IL_021e: ldstr "793.16 Three Variable Control"
+   IL_0223: call string[0...,0...]::Set(int, int, string)
+   IL_0228: ldloc.0
+   IL_0229: ldc.i4.s 13
+   IL_022b: ldc.i4.1
+   IL_022c: ldstr "XLE-15955"
+   IL_0231: call string[0...,0...]::Set(int, int, string)
+   IL_0236: ldloc.0
+   IL_0237: ldc.i4.s 13
+   IL_0239: ldc.i4.2
+   IL_023a: ldstr "TVC_Enabled"
+   IL_023f: call string[0...,0...]::Set(int, int, string)
+   IL_0244: ldloc.0
+   IL_0245: ldc.i4.s 14
+   IL_0247: ldc.i4.0
+   IL_0248: ldstr "793.18 Adaptive Harmonic Cancellation"
+   IL_024d: call string[0...,0...]::Set(int, int, string)
+   IL_0252: ldloc.0
+   IL_0253: ldc.i4.s 14
+   IL_0255: ldc.i4.1
+   IL_0256: ldstr "WQL-44167"
+   IL_025b: call string[0...,0...]::Set(int, int, string)
+   IL_0260: ldloc.0
+   IL_0261: ldc.i4.s 14
+   IL_0263: ldc.i4.2
+   IL_0264: ldstr "AHC_Enabled"
+   IL_0269: call string[0...,0...]::Set(int, int, string)
+   IL_026e: ldloc.0
+   IL_026f: ldc.i4.s 15
+   IL_0271: ldc.i4.0
+   IL_0272: ldstr "793.21 Cascade Control"
+   IL_0277: call string[0...,0...]::Set(int, int, string)
+   IL_027c: ldloc.0
+   IL_027d: ldc.i4.s 15
+   IL_027f: ldc.i4.1
+   IL_0280: ldstr "HQT-38064"
+   IL_0285: call string[0...,0...]::Set(int, int, string)
+   IL_028a: ldloc.0
+   IL_028b: ldc.i4.s 15
+   IL_028d: ldc.i4.2
+   IL_028e: ldstr "CASC_Enabled"
+   IL_0293: call string[0...,0...]::Set(int, int, string)
+   IL_0298: ldloc.0
+   IL_0299: ldc.i4.s 16
+   IL_029b: ldc.i4.0
+   IL_029c: ldstr "793.23 MPT Variables"
+   IL_02a1: call string[0...,0...]::Set(int, int, string)
+   IL_02a6: ldloc.0
+   IL_02a7: ldc.i4.s 16
+   IL_02a9: ldc.i4.1
+   IL_02aa: ldstr "NOP-84091"
+   IL_02af: call string[0...,0...]::Set(int, int, string)
+   IL_02b4: ldloc.0
+   IL_02b5: ldc.i4.s 16
+   IL_02b7: ldc.i4.2
+   IL_02b8: ldstr "MPT_Variables_Enabled"
+   IL_02bd: call string[0...,0...]::Set(int, int, string)
+   IL_02c2: ldloc.0
+   IL_02c3: ldc.i4.s 17
+   IL_02c5: ldc.i4.0
+   IL_02c6: ldstr "793.25 CAN Bus Support"
+   IL_02cb: call string[0...,0...]::Set(int, int, string)
+   IL_02d0: ldloc.0
+   IL_02d1: ldc.i4.s 17
+   IL_02d3: ldc.i4.1
+   IL_02d4: ldstr "ROB-60381"
+   IL_02d9: call string[0...,0...]::Set(int, int, string)
+   IL_02de: ldloc.0
+   IL_02df: ldc.i4.s 17
+   IL_02e1: ldc.i4.2
+   IL_02e2: ldstr "CAN_Bus_Enabled"
+   IL_02e7: call string[0...,0...]::Set(int, int, string)
+   IL_02ec: ldloc.0
+   IL_02ed: ldc.i4.s 18
+   IL_02ef: ldc.i4.0
+   IL_02f0: ldstr "793.26 Signal Based Command"
+   IL_02f5: call string[0...,0...]::Set(int, int, string)
+   IL_02fa: ldloc.0
+   IL_02fb: ldc.i4.s 18
+   IL_02fd: ldc.i4.1
+   IL_02fe: ldstr "JMX-17105"
+   IL_0303: call string[0...,0...]::Set(int, int, string)
+   IL_0308: ldloc.0
+   IL_0309: ldc.i4.s 18
+   IL_030b: ldc.i4.2
+   IL_030c: ldstr "MPT_SBC_Installed"
+   IL_0311: call string[0...,0...]::Set(int, int, string)
+   IL_0316: ldloc.0
+   IL_0317: ldc.i4.s 19
+   IL_0319: ldc.i4.0
+   IL_031a: ldstr "793.71 Time History Playout"
+   IL_031f: call string[0...,0...]::Set(int, int, string)
+   IL_0324: ldloc.0
+   IL_0325: ldc.i4.s 19
+   IL_0327: ldc.i4.1
+   IL_0328: ldstr "KJS-01177"
+   IL_032d: call string[0...,0...]::Set(int, int, string)
+   IL_0332: ldloc.0
+   IL_0333: ldc.i4.s 19
+   IL_0335: ldc.i4.2
+   IL_0336: ldstr "TH_Play"
+   IL_033b: call string[0...,0...]::Set(int, int, string)
+   IL_0340: ldloc.0
+   IL_0341: ldc.i4.s 20
+   IL_0343: ldc.i4.0
+   IL_0344: ldstr "793.72 Time History Playout with Data Acquisition"
+   IL_0349: call string[0...,0...]::Set(int, int, string)
+   IL_034e: ldloc.0
+   IL_034f: ldc.i4.s 20
+   IL_0351: ldc.i4.1
+   IL_0352: ldstr "JAC-03254"
+   IL_0357: call string[0...,0...]::Set(int, int, string)
+   IL_035c: ldloc.0
+   IL_035d: ldc.i4.s 20
+   IL_035f: ldc.i4.2
+   IL_0360: ldstr "TH_Acq"
+   IL_0365: call string[0...,0...]::Set(int, int, string)
+   IL_036a: ldloc.0
+   IL_036b: ldc.i4.s 21
+   IL_036d: ldc.i4.0
+   IL_036e: ldsfld HttpListenerDemo.Program::EOL
+   IL_0373: call string[0...,0...]::Set(int, int, string)
+   IL_0378: ldloc.0
+   IL_0379: ldc.i4.s 21
+   IL_037b: ldc.i4.1
+   IL_037c: ldstr ""
+   IL_0381: call string[0...,0...]::Set(int, int, string)
+   IL_0386: ldloc.0
+   IL_0387: ldc.i4.s 21
+   IL_0389: ldc.i4.2
+   IL_038a: ldstr ""
+   IL_038f: call string[0...,0...]::Set(int, int, string)
+   IL_0394: ldloc.0
+   IL_0395: stsfld HttpListenerDemo.Program::ProdOptionsTable
+   IL_039a: ldc.i4.8
+   IL_039b: ldc.i4.2
+   IL_039c: newobj string[0...,0...]::.ctor(int, int)
+   IL_03a1: stloc.1
+   IL_03a2: ldloc.1
+   IL_03a3: ldc.i4.0
+   IL_03a4: ldc.i4.0
+   IL_03a5: ldstr "793.17 Dynamic Property Monitor"
+   IL_03aa: call string[0...,0...]::Set(int, int, string)
+   IL_03af: ldloc.1
+   IL_03b0: ldc.i4.0
+   IL_03b1: ldc.i4.1
+   IL_03b2: ldstr "mpDpm.dll"
+   IL_03b7: call string[0...,0...]::Set(int, int, string)
+   IL_03bc: ldloc.1
+   IL_03bd: ldc.i4.1
+   IL_03be: ldc.i4.0
+   IL_03bf: ldstr "793.31 Dynamic Characterization"
+   IL_03c4: call string[0...,0...]::Set(int, int, string)
+   IL_03c9: ldloc.1
+   IL_03ca: ldc.i4.1
+   IL_03cb: ldc.i4.1
+   IL_03cc: ldstr "mpChar.dll"
+   IL_03d1: call string[0...,0...]::Set(int, int, string)
+   IL_03d6: ldloc.1
+   IL_03d7: ldc.i4.2
+   IL_03d8: ldc.i4.0
+   IL_03d9: ldstr "793.32 Advanced Dynamic Characterization"
+   IL_03de: call string[0...,0...]::Set(int, int, string)
+   IL_03e3: ldloc.1
+   IL_03e4: ldc.i4.2
+   IL_03e5: ldc.i4.1
+   IL_03e6: ldstr "mpdca.dll"
+   IL_03eb: call string[0...,0...]::Set(int, int, string)
+   IL_03f0: ldloc.1
+   IL_03f1: ldc.i4.3
+   IL_03f2: ldc.i4.0
+   IL_03f3: ldstr "793.33 Static Deflection"
+   IL_03f8: call string[0...,0...]::Set(int, int, string)
+   IL_03fd: ldloc.1
+   IL_03fe: ldc.i4.3
+   IL_03ff: ldc.i4.1
+   IL_0400: ldstr "mpSD.dll"
+   IL_0405: call string[0...,0...]::Set(int, int, string)
+   IL_040a: ldloc.1
+   IL_040b: ldc.i4.4
+   IL_040c: ldc.i4.0
+   IL_040d: ldstr "793.37 Resonant Search - Resonant Dwell"
+   IL_0412: call string[0...,0...]::Set(int, int, string)
+   IL_0417: ldloc.1
+   IL_0418: ldc.i4.4
+   IL_0419: ldc.i4.1
+   IL_041a: ldstr "mprd.dll"
+   IL_041f: call string[0...,0...]::Set(int, int, string)
+   IL_0424: ldloc.1
+   IL_0425: ldc.i4.5
+   IL_0426: ldc.i4.0
+   IL_0427: ldstr "793.39 Pulse, Sine-on-Sine"
+   IL_042c: call string[0...,0...]::Set(int, int, string)
+   IL_0431: ldloc.1
+   IL_0432: ldc.i4.5
+   IL_0433: ldc.i4.1
+   IL_0434: ldstr "mpsos.dll"
+   IL_0439: call string[0...,0...]::Set(int, int, string)
+   IL_043e: ldloc.1
+   IL_043f: ldc.i4.6
+   IL_0440: ldc.i4.0
+   IL_0441: ldstr "793.86 Blade"
+   IL_0446: call string[0...,0...]::Set(int, int, string)
+   IL_044b: ldloc.1
+   IL_044c: ldc.i4.6
+   IL_044d: ldc.i4.1
+   IL_044e: ldstr "mpbrs.dll"
+   IL_0453: call string[0...,0...]::Set(int, int, string)
+   IL_0458: ldloc.1
+   IL_0459: ldc.i4.7
+   IL_045a: ldc.i4.0
+   IL_045b: ldsfld HttpListenerDemo.Program::EOL
+   IL_0460: call string[0...,0...]::Set(int, int, string)
+   IL_0465: ldloc.1
+   IL_0466: ldc.i4.7
+   IL_0467: ldc.i4.1
+   IL_0468: ldstr ""
+   IL_046d: call string[0...,0...]::Set(int, int, string)
+   IL_0472: ldloc.1
+   IL_0473: stsfld HttpListenerDemo.Program::ElastMPTTable
+   IL_0478: ldc.i4.4
+   IL_0479: newarr string
+   IL_047e: stloc.2
+   IL_047f: ldloc.2
+   IL_0480: ldc.i4.0
+   IL_0481: ldstr "793.20 Cyclic Fatigue"
+   IL_0486: stelem.ref
+   IL_0487: ldloc.2
+   IL_0488: ldc.i4.1
+   IL_0489: ldstr "793.40 Fatigue Crack Growth"
+   IL_048e: stelem.ref
+   IL_048f: ldloc.2
+   IL_0490: ldc.i4.2
+   IL_0491: ldstr "793.50 Fracture Toughness"
+   IL_0496: stelem.ref
+   IL_0497: ldloc.2
+   IL_0498: ldc.i4.3
+   IL_0499: ldsfld HttpListenerDemo.Program::EOL
+   IL_049e: stelem.ref
+   IL_049f: ldloc.2
+   IL_04a0: stsfld HttpListenerDemo.Program::ElastOptions
+   IL_04a5: ldc.i4.1
+   IL_04a6: stsfld HttpListenerDemo.Program::_keepAppRunning
+   IL_04ab: ldnull
+   IL_04ac: stsfld HttpListenerDemo.Program::_listeningThread
+   IL_04b1: ldstr "00E1E0A6-EF0D-4F96-A30C-E05976AEA0DD"
+   IL_04b6: newobj System.Guid::.ctor(string)
+   IL_04bb: call System.Type::GetTypeFromCLSID(System.Guid)
+   IL_04c0: call System.Activator::CreateInstance(System.Type)
+   IL_04c5: castclass MTS793Boxes.MTSSettingsMgr
+   IL_04ca: stsfld HttpListenerDemo.Program::_settingsMgr
+   IL_04cf: ldstr "78FA07AB-15A6-40AF-BB71-D185CE27EF8A"
+   IL_04d4: newobj System.Guid::.ctor(string)
+   IL_04d9: call System.Type::GetTypeFromCLSID(System.Guid)
+   IL_04de: call System.Activator::CreateInstance(System.Type)
+   IL_04e3: castclass MTS793Boxes.MTSBoxInfo
+   IL_04e8: stsfld HttpListenerDemo.Program::_boxInfo
+   IL_04ed: ldnull
+   IL_04ee: stsfld HttpListenerDemo.Program::_host
+   IL_04f3: ldstr ""
+   IL_04f8: stsfld HttpListenerDemo.Program::_curIp
+   IL_04fd: ret

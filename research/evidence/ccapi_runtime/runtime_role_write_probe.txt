@@ -1,0 +1,40 @@
+time=2026-12-22T09:21:27.5993835+08:00
+Simulation = True
+Initial ApplicationType after FindStationByName = Control
+Chosen channel: Ch 1 type=RChannel
+=== role Monitor (4) ===
+set_ApplicationType = ok
+get_ApplicationType = Monitor
+setpoint before = 0
+JamSetpointToValue(0.1) = NoError
+setpoint after jam 0.1 = 0.0999999974737875
+Ch 1 Command signal = 0.0999999974737875
+Ch 1 Active Feedback = 0
+JamSetpointToValue(0.0) restore = NoError
+setpoint after restore = 0
+=== role Summary (8) ===
+set_ApplicationType = ok
+get_ApplicationType = Summary
+setpoint before = 0
+JamSetpointToValue(0.1) = NoError
+setpoint after jam 0.1 = 0.0999999974737875
+Ch 1 Command signal = 0.0999999974737875
+Ch 1 Active Feedback = 0
+JamSetpointToValue(0.0) restore = NoError
+setpoint after restore = 0
+=== role Control (2) ===
+set_ApplicationType = ok
+get_ApplicationType = Control
+setpoint before = 0
+JamSetpointToValue(0.1) = NoError
+setpoint after jam 0.1 = 0.0999999974737875
+Ch 1 Command signal = 0.0999999974737875
+Ch 1 Active Feedback = 0
+JamSetpointToValue(0.0) restore = NoError
+setpoint after restore = 0
+=== enum acceptance check (Unknown, Manager) ===
+set Unknown = ok -> Unknown
+set Manager = ok -> Manager
+restore Control = now Control
+setpoint final = 0
+DISCONNECT_OK

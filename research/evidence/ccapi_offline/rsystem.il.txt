@@ -1,0 +1,1158 @@
+### TYPE MTS.Controller.CCAPI.Oliver.RSystem extends=MTS.Controller.CCAPI.Oliver.RObject interfaces=['MTS.Controller.ICCAPI.ISystem', 'MTS.Controller.ICCAPI.IObject', 'MTS.Core.Parameters.IParameter', 'System.IDisposable', 'MTS.Controller.ICCAPI.IUniqueIDContainer']
+  FIELD gSysObj : MTS.Controller.CCAPI.Oliver.Coops.Proxy.gSystem mods=[]
+  FIELD watchDogEvent : MTS.Controller.CCAPI.Oliver.REvent mods=[]
+  FIELD coopsClassName : string mods=['static', 'readonly']
+  FIELD ConnectionStateChanged : System.EventHandler<MTS.Core.OneEventArgs<bool>> mods=[]
+  FIELD sequenceList : System.Collections.Generic.Dictionary<string, MTS.Controller.CCAPI.Oliver.RSequence> mods=[]
+  FIELD WatchdogReceived : MTS.Controller.ICCAPI.WatchdogHandler mods=[]
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::CoopsClassName():string
+   sig: public static string CoopsClassName()  rva=287297 size=6
+   IL_0000: ldsfld MTS.Controller.CCAPI.Oliver.RSystem::coopsClassName
+   IL_0005: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::.ctor():void
+   sig: public RSystem()  rva=287304 size=52
+   IL_0000: ldarg.0
+   IL_0001: newobj System.Collections.Generic.Dictionary<string, MTS.Controller.CCAPI.Oliver.RSequence>::.ctor()
+   IL_0006: stfld MTS.Controller.CCAPI.Oliver.RSystem::sequenceList
+   IL_000b: ldarg.0
+   IL_000c: call MTS.Controller.CCAPI.Oliver.RObject::.ctor()
+   IL_0011: ldarg.0
+   IL_0012: newobj MTS.Controller.CCAPI.Oliver.RContext::.ctor()
+   IL_0017: call MTS.Controller.CCAPI.Oliver.RObject::set_Context(MTS.Controller.CCAPI.Oliver.RContext)
+   IL_001c: ldarg.0
+   IL_001d: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0022: ldarg.0
+   IL_0023: ldftn MTS.Controller.CCAPI.Oliver.RSystem::Context_ConnectionStateChanged(object, MTS.Core.OneEventArgs<bool>)
+   IL_0029: newobj System.EventHandler<MTS.Core.OneEventArgs<bool>>::.ctor(object, nint)
+   IL_002e: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::add_ConnectionStateChanged(System.EventHandler<MTS.Core.OneEventArgs<bool>>)
+   IL_0033: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::Dispose():void
+   sig: public virtual void Dispose()  rva=287357 size=21
+   IL_0000: ldarg.0
+   IL_0001: ldc.i4.1
+   IL_0002: call MTS.Core.Parameters.Parameter::set_Disposing(bool)
+   IL_0007: ldarg.0
+   IL_0008: ldc.i4.1
+   IL_0009: callvirt MTS.Controller.CCAPI.Oliver.RObject::Dispose(bool)
+   IL_000e: ldarg.0
+   IL_000f: call System.GC::SuppressFinalize(object)
+   IL_0014: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::Dispose(bool):void
+   sig: protected virtual void Dispose(bool disposing)  rva=287380 size=122
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.RObject::disposed
+   IL_0006: brtrue.s IL_0072
+   IL_0008: ldarg.1
+   IL_0009: brfalse.s IL_006a
+   IL_000b: ldarg.0
+   IL_000c: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0011: brfalse.s IL_0025
+   IL_0013: ldarg.0
+   IL_0014: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0019: callvirt MTS.Controller.CCAPI.Oliver.RObject::Dispose()
+   IL_001e: ldarg.0
+   IL_001f: ldnull
+   IL_0020: stfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0025: ldarg.0
+   IL_0026: callvirt MTS.Controller.CCAPI.Oliver.RObject::DisposeChildren()
+   IL_002b: leave.s IL_0035
+   IL_002d: ldarg.0
+   IL_002e: ldc.i4.1
+   IL_002f: call MTS.Controller.CCAPI.Oliver.RObject::Dispose(bool)
+   IL_0034: endfinally
+   IL_0035: ldarg.0
+   IL_0036: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_003b: brfalse.s IL_0079
+   IL_003d: ldarg.0
+   IL_003e: call MTS.Controller.CCAPI.Oliver.RSystem::IsConnected()
+   IL_0043: brfalse.s IL_004b
+   IL_0045: ldarg.0
+   IL_0046: call MTS.Controller.CCAPI.Oliver.RSystem::DisconnectFromController()
+   IL_004b: ldarg.0
+   IL_004c: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0051: ldarg.0
+   IL_0052: ldftn MTS.Controller.CCAPI.Oliver.RSystem::Context_ConnectionStateChanged(object, MTS.Core.OneEventArgs<bool>)
+   IL_0058: newobj System.EventHandler<MTS.Core.OneEventArgs<bool>>::.ctor(object, nint)
+   IL_005d: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::remove_ConnectionStateChanged(System.EventHandler<MTS.Core.OneEventArgs<bool>>)
+   IL_0062: ldarg.0
+   IL_0063: ldnull
+   IL_0064: call MTS.Controller.CCAPI.Oliver.RObject::set_Context(MTS.Controller.CCAPI.Oliver.RContext)
+   IL_0069: ret
+   IL_006a: ldarg.0
+   IL_006b: ldc.i4.0
+   IL_006c: call MTS.Controller.CCAPI.Oliver.RObject::Dispose(bool)
+   IL_0071: ret
+   IL_0072: ldarg.0
+   IL_0073: ldc.i4.0
+   IL_0074: call MTS.Controller.CCAPI.Oliver.RObject::Dispose(bool)
+   IL_0079: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::Finalize():void
+   sig: protected virtual void Finalize()  rva=287532 size=17
+   IL_0000: ldarg.0
+   IL_0001: ldc.i4.0
+   IL_0002: callvirt MTS.Controller.CCAPI.Oliver.RObject::Dispose(bool)
+   IL_0007: leave.s IL_0010
+   IL_0009: ldarg.0
+   IL_000a: call MTS.Controller.CCAPI.Oliver.RObject::Finalize()
+   IL_000f: endfinally
+   IL_0010: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::ConnectToController(string):void
+   sig: public virtual sealed void ConnectToController(string controllerName)  rva=287580 size=155
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'System.EventHandler<MTS.Core.OneEventArgs<bool>>']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::Connect(string)
+   IL_000c: ldarg.0
+   IL_000d: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0012: ldstr "system"
+   IL_0017: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_001c: stloc.0
+   IL_001d: ldarg.0
+   IL_001e: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0023: ldloc.0
+   IL_0024: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetProxy(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0029: castclass MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy
+   IL_002e: stloc.1
+   IL_002f: ldarg.0
+   IL_0030: ldstr "system"
+   IL_0035: call MTS.Core.Parameters.Text::op_Implicit(string)
+   IL_003a: call MTS.Core.Parameters.Parameter::set_Name(MTS.Core.Parameters.Text)
+   IL_003f: ldarg.0
+   IL_0040: ldloc.1
+   IL_0041: call MTS.Controller.CCAPI.Oliver.RObject::set_Remote(MTS.Controller.CCAPI.Oliver.Coops.ICoopsObj)
+   IL_0046: ldarg.0
+   IL_0047: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_004c: ldstr "gSysObject"
+   IL_0051: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_0056: stloc.2
+   IL_0057: ldloca.s 2
+   IL_0059: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::IsNull()
+   IL_005e: brtrue.s IL_0077
+   IL_0060: ldarg.0
+   IL_0061: ldarg.0
+   IL_0062: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0067: ldloc.2
+   IL_0068: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetProxy(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_006d: castclass MTS.Controller.CCAPI.Oliver.Coops.Proxy.gSystem
+   IL_0072: stfld MTS.Controller.CCAPI.Oliver.RSystem::gSysObj
+   IL_0077: ldarg.0
+   IL_0078: ldfld MTS.Controller.CCAPI.Oliver.RSystem::ConnectionStateChanged
+   IL_007d: stloc.3
+   IL_007e: ldloc.3
+   IL_007f: brfalse.s IL_008e
+   IL_0081: ldloc.3
+   IL_0082: ldarg.0
+   IL_0083: ldc.i4.1
+   IL_0084: newobj MTS.Core.OneEventArgs<bool>::.ctor(bool)
+   IL_0089: callvirt System.EventHandler<MTS.Core.OneEventArgs<bool>>::Invoke(object, MTS.Core.OneEventArgs<bool>)
+   IL_008e: ldarg.0
+   IL_008f: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0094: ldarg.0
+   IL_0095: callvirt MTS.Controller.CCAPI.Oliver.RContext::set_RSystem(MTS.Controller.CCAPI.Oliver.RSystem)
+   IL_009a: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::Context_ConnectionStateChanged(object, MTS.Core.OneEventArgs<bool>):void
+   sig: private void Context_ConnectionStateChanged(object sender, MTS.Core.OneEventArgs<bool> e)  rva=287748 size=32
+   locals: ['System.EventHandler<MTS.Core.OneEventArgs<bool>>']
+   IL_0000: ldarg.2
+   IL_0001: callvirt MTS.Core.OneEventArgs<bool>::get_TValue()
+   IL_0006: brtrue.s IL_001f
+   IL_0008: ldarg.0
+   IL_0009: ldfld MTS.Controller.CCAPI.Oliver.RSystem::ConnectionStateChanged
+   IL_000e: stloc.0
+   IL_000f: ldloc.0
+   IL_0010: brfalse.s IL_001f
+   IL_0012: ldloc.0
+   IL_0013: ldarg.0
+   IL_0014: ldc.i4.0
+   IL_0015: newobj MTS.Core.OneEventArgs<bool>::.ctor(bool)
+   IL_001a: callvirt System.EventHandler<MTS.Core.OneEventArgs<bool>>::Invoke(object, MTS.Core.OneEventArgs<bool>)
+   IL_001f: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::DisconnectFromController():void
+   sig: public virtual sealed void DisconnectFromController()  rva=287792 size=12
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::Disconnect()
+   IL_000b: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::IsConnected():bool
+   sig: public virtual sealed bool IsConnected()  rva=287805 size=22
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: brtrue.s IL_000a
+   IL_0008: ldc.i4.0
+   IL_0009: ret
+   IL_000a: ldarg.0
+   IL_000b: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0010: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::IsConnected()
+   IL_0015: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::add_ConnectionStateChanged(System.EventHandler<MTS.Core.OneEventArgs<bool>>):void
+   sig: public virtual sealed void add_ConnectionStateChanged(System.EventHandler<MTS.Core.OneEventArgs<bool>> value)  rva=287828 size=41
+   locals: ['System.EventHandler<MTS.Core.OneEventArgs<bool>>', 'System.EventHandler<MTS.Core.OneEventArgs<bool>>', 'System.EventHandler<MTS.Core.OneEventArgs<bool>>']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.RSystem::ConnectionStateChanged
+   IL_0006: stloc.0
+   IL_0007: ldloc.0
+   IL_0008: stloc.1
+   IL_0009: ldloc.1
+   IL_000a: ldarg.1
+   IL_000b: call System.Delegate::Combine(System.Delegate, System.Delegate)
+   IL_0010: castclass System.EventHandler<MTS.Core.OneEventArgs<bool>>
+   IL_0015: stloc.2
+   IL_0016: ldarg.0
+   IL_0017: ldflda MTS.Controller.CCAPI.Oliver.RSystem::ConnectionStateChanged
+   IL_001c: ldloc.2
+   IL_001d: ldloc.1
+   IL_001e: call System.Threading.Interlocked::CompareExchange(ref System.EventHandler<MTS.Core.OneEventArgs<bool>>, System.EventHandler<MTS.Core.OneEventArgs<bool>>, System.EventHandler<MTS.Core.OneEventArgs<bool>>)<System.EventHandler<MTS.Core.OneEventArgs<bool>>>
+   IL_0023: stloc.0
+   IL_0024: ldloc.0
+   IL_0025: ldloc.1
+   IL_0026: bne.un.s IL_0007
+   IL_0028: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::remove_ConnectionStateChanged(System.EventHandler<MTS.Core.OneEventArgs<bool>>):void
+   sig: public virtual sealed void remove_ConnectionStateChanged(System.EventHandler<MTS.Core.OneEventArgs<bool>> value)  rva=287884 size=41
+   locals: ['System.EventHandler<MTS.Core.OneEventArgs<bool>>', 'System.EventHandler<MTS.Core.OneEventArgs<bool>>', 'System.EventHandler<MTS.Core.OneEventArgs<bool>>']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.RSystem::ConnectionStateChanged
+   IL_0006: stloc.0
+   IL_0007: ldloc.0
+   IL_0008: stloc.1
+   IL_0009: ldloc.1
+   IL_000a: ldarg.1
+   IL_000b: call System.Delegate::Remove(System.Delegate, System.Delegate)
+   IL_0010: castclass System.EventHandler<MTS.Core.OneEventArgs<bool>>
+   IL_0015: stloc.2
+   IL_0016: ldarg.0
+   IL_0017: ldflda MTS.Controller.CCAPI.Oliver.RSystem::ConnectionStateChanged
+   IL_001c: ldloc.2
+   IL_001d: ldloc.1
+   IL_001e: call System.Threading.Interlocked::CompareExchange(ref System.EventHandler<MTS.Core.OneEventArgs<bool>>, System.EventHandler<MTS.Core.OneEventArgs<bool>>, System.EventHandler<MTS.Core.OneEventArgs<bool>>)<System.EventHandler<MTS.Core.OneEventArgs<bool>>>
+   IL_0023: stloc.0
+   IL_0024: ldloc.0
+   IL_0025: ldloc.1
+   IL_0026: bne.un.s IL_0007
+   IL_0028: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::FindStationByName(string):MTS.Controller.ICCAPI.IStation
+   sig: public virtual sealed MTS.Controller.ICCAPI.IStation FindStationByName(string stationName)  rva=287940 size=149
+   locals: ['MTS.Controller.CCAPI.Oliver.RStation', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnAppClass', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnApp']
+   IL_0000: ldnull
+   IL_0001: stloc.0
+   IL_0002: ldarg.0
+   IL_0003: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0008: ldarg.1
+   IL_0009: callvirt string::get_Length()
+   IL_000e: ldarg.1
+   IL_000f: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::findStation(int, string)
+   IL_0014: stloc.1
+   IL_0015: ldloca.s 1
+   IL_0017: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::IsNull()
+   IL_001c: brtrue.s IL_0093
+   IL_001e: ldarg.0
+   IL_001f: ldloc.1
+   IL_0020: ldarg.1
+   IL_0021: call MTS.Controller.CCAPI.Oliver.RSystem::FindStation(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, string)
+   IL_0026: stloc.0
+   IL_0027: ldloc.0
+   IL_0028: callvirt MTS.Controller.CCAPI.Oliver.RStation::get_LoadState()
+   IL_002d: pop
+   IL_002e: ldarg.0
+   IL_002f: ldloc.0
+   IL_0030: callvirt MTS.Controller.CCAPI.Oliver.RObject::AddChild(MTS.Controller.CCAPI.Oliver.RObject)
+   IL_0035: ldloc.0
+   IL_0036: callvirt MTS.Controller.CCAPI.Oliver.RStation::get_StationApp()
+   IL_003b: brtrue.s IL_0093
+   IL_003d: ldarg.0
+   IL_003e: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0043: ldstr "StnApp"
+   IL_0048: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetClassProxy(string)
+   IL_004d: castclass MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnAppClass
+   IL_0052: stloc.2
+   IL_0053: ldarg.0
+   IL_0054: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0059: ldstr "application"
+   IL_005e: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_0063: stloc.3
+   IL_0064: ldloc.2
+   IL_0065: ldloc.3
+   IL_0066: ldc.i4.2
+   IL_0067: ldloc.1
+   IL_0068: ldc.i4.0
+   IL_0069: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnAppClass::nnew(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, int, MTS.Controller.CCAPI.Oliver.Coops.CoopsId, int)
+   IL_006e: stloc.s 4
+   IL_0070: ldarg.0
+   IL_0071: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0076: ldloc.s 4
+   IL_0078: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetProxy(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_007d: castclass MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnApp
+   IL_0082: stloc.s 5
+   IL_0084: ldloc.0
+   IL_0085: ldloc.s 5
+   IL_0087: callvirt MTS.Controller.CCAPI.Oliver.RStation::set_StationApp(MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnApp)
+   IL_008c: ldloc.0
+   IL_008d: ldc.i4.2
+   IL_008e: callvirt MTS.Controller.CCAPI.Oliver.RStation::set_ApplicationType(MTS.Controller.ICCAPI.ApplicationType)
+   IL_0093: ldloc.0
+   IL_0094: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::FindStation(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, string):MTS.Controller.CCAPI.Oliver.RStation
+   sig: private MTS.Controller.CCAPI.Oliver.RStation FindStation(MTS.Controller.CCAPI.Oliver.Coops.CoopsId stnObjId, string stationName)  rva=288104 size=122
+   locals: ['MTS.Controller.CCAPI.Oliver.RStation', 'MTS.Controller.CCAPI.Oliver.Coops.ICoopsObj', 'MTS.Controller.CCAPI.Oliver.RStation']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.RContext::GetRObjectIfAdded(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_000c: castclass MTS.Controller.CCAPI.Oliver.RStation
+   IL_0011: stloc.0
+   IL_0012: ldloc.0
+   IL_0013: brfalse.s IL_0017
+   IL_0015: ldloc.0
+   IL_0016: ret
+   IL_0017: ldstr "AeroData"
+   IL_001c: ldstr "AeroStation"
+   IL_0021: ldstr "Make"
+   IL_0026: call MTS.Controller.CCAPI.Oliver.RSystem::InvokeOliverMethod(string, string, string)
+   IL_002b: castclass MTS.Controller.CCAPI.Oliver.RStation
+   IL_0030: stloc.0
+   IL_0031: ldloc.0
+   IL_0032: brfalse.s IL_005f
+   IL_0034: ldarg.0
+   IL_0035: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_003a: ldarg.1
+   IL_003b: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetProxy(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0040: stloc.1
+   IL_0041: ldloc.0
+   IL_0042: ldarg.0
+   IL_0043: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0048: callvirt MTS.Controller.CCAPI.Oliver.RObject::set_Context(MTS.Controller.CCAPI.Oliver.RContext)
+   IL_004d: ldloc.0
+   IL_004e: ldarg.2
+   IL_004f: call MTS.Controller.CCAPI.Oliver.ParameterExtensions::NameSetter(MTS.Core.Parameters.Parameter, string)
+   IL_0054: ldloc.0
+   IL_0055: ldloc.1
+   IL_0056: callvirt MTS.Controller.CCAPI.Oliver.RObject::set_Remote(MTS.Controller.CCAPI.Oliver.Coops.ICoopsObj)
+   IL_005b: ldloc.0
+   IL_005c: stloc.2
+   IL_005d: leave.s IL_0078
+   IL_005f: leave.s IL_0064
+   IL_0061: pop
+   IL_0062: leave.s IL_0064
+   IL_0064: ldarg.0
+   IL_0065: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_006a: ldarg.1
+   IL_006b: ldarg.2
+   IL_006c: ldnull
+   IL_006d: callvirt MTS.Controller.CCAPI.Oliver.RContext::GetRObject(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, string, string)
+   IL_0072: castclass MTS.Controller.CCAPI.Oliver.RStation
+   IL_0077: ret
+   IL_0078: ldloc.2
+   IL_0079: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::InvokeOliverMethod(string, string, string):object
+   sig: private static object InvokeOliverMethod(string assemblyName, string className, string propertyName)  rva=288256 size=108
+   locals: ['string', 'string', 'string[]', 'object[]']
+   IL_0000: ldc.i4.4
+   IL_0001: newarr string
+   IL_0006: stloc.2
+   IL_0007: ldloc.2
+   IL_0008: ldc.i4.0
+   IL_0009: ldc.i4.s 43
+   IL_000b: call System.Environment::GetFolderPath(System.Environment/SpecialFolder)
+   IL_0010: stelem.ref
+   IL_0011: ldloc.2
+   IL_0012: ldc.i4.1
+   IL_0013: ldstr "MTS Shared"
+   IL_0018: stelem.ref
+   IL_0019: ldloc.2
+   IL_001a: ldc.i4.2
+   IL_001b: ldstr "Assemblies"
+   IL_0020: stelem.ref
+   IL_0021: ldloc.2
+   IL_0022: ldc.i4.3
+   IL_0023: ldstr "MTS.Controller.CCAPI.Oliver."
+   IL_0028: ldarg.0
+   IL_0029: ldstr ".dll"
+   IL_002e: call string::Concat(string, string, string)
+   IL_0033: stelem.ref
+   IL_0034: ldloc.2
+   IL_0035: call MTS.Controller.CCAPI.Oliver.RSystem::InvokePathCombine(string[])
+   IL_003a: stloc.0
+   IL_003b: ldc.i4.4
+   IL_003c: newarr object
+   IL_0041: stloc.3
+   IL_0042: ldloc.3
+   IL_0043: ldc.i4.0
+   IL_0044: ldstr "MTS.Controller.CCAPI.Oliver."
+   IL_0049: stelem.ref
+   IL_004a: ldloc.3
+   IL_004b: ldc.i4.1
+   IL_004c: ldarg.0
+   IL_004d: stelem.ref
+   IL_004e: ldloc.3
+   IL_004f: ldc.i4.2
+   IL_0050: ldc.i4.s 46
+   IL_0052: box char
+   IL_0057: stelem.ref
+   IL_0058: ldloc.3
+   IL_0059: ldc.i4.3
+   IL_005a: ldarg.1
+   IL_005b: stelem.ref
+   IL_005c: ldloc.3
+   IL_005d: call string::Concat(object[])
+   IL_0062: stloc.1
+   IL_0063: ldloc.0
+   IL_0064: ldloc.1
+   IL_0065: ldarg.2
+   IL_0066: call MTS.Controller.CCAPI.Oliver.RSystem::InvokeStaticMethod(string, string, string)
+   IL_006b: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::InvokeStaticMethod(string, string, string):object
+   sig: private static object InvokeStaticMethod(string assemblyPathName, string classFullName, string methodName)  rva=288376 size=34
+   locals: ['System.Reflection.Assembly', 'System.Type', 'System.Reflection.MethodInfo', 'object']
+   IL_0000: ldarg.0
+   IL_0001: call System.Reflection.Assembly::LoadFrom(string)
+   IL_0006: stloc.0
+   IL_0007: ldloc.0
+   IL_0008: ldarg.1
+   IL_0009: callvirt System.Reflection.Assembly::GetType(string)
+   IL_000e: stloc.1
+   IL_000f: ldloc.1
+   IL_0010: ldarg.2
+   IL_0011: callvirt System.Type::GetMethod(string)
+   IL_0016: stloc.2
+   IL_0017: ldloc.2
+   IL_0018: ldnull
+   IL_0019: ldnull
+   IL_001a: callvirt System.Reflection.MethodBase::Invoke(object, object[])
+   IL_001f: stloc.3
+   IL_0020: ldloc.3
+   IL_0021: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::InvokePathCombine(string[]):string
+   sig: private static string InvokePathCombine(string[] paths)  rva=288422 size=33
+   IL_0000: ldarg.0
+   IL_0001: brtrue.s IL_000e
+   IL_0003: ldstr "paths"
+   IL_0008: newobj System.ArgumentNullException::.ctor(string)
+   IL_000d: throw
+   IL_000e: ldarg.0
+   IL_000f: ldnull
+   IL_0010: ldftn System.IO.Path::Combine(string, string)
+   IL_0016: newobj System.Func<string, string, string>::.ctor(object, nint)
+   IL_001b: call System.Linq.Enumerable::Aggregate(System.Collections.Generic.IEnumerable<string>, System.Func<string, string, string>)<string>
+   IL_0020: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::GetPathToNTBin():string
+   sig: private static string GetPathToNTBin()  rva=288456 size=151
+   locals: ['string', 'string[]', 'string', 'string[]', 'string', 'string', 'char[]', 'string[]', 'int', 'string[]', 'int']
+   IL_0000: ldstr "Path"
+   IL_0005: call System.Environment::GetEnvironmentVariable(string)
+   IL_000a: stloc.0
+   IL_000b: ldloc.0
+   IL_000c: brfalse IL_0092
+   IL_0011: ldloc.0
+   IL_0012: ldc.i4.1
+   IL_0013: newarr char
+   IL_0018: stloc.s 6
+   IL_001a: ldloc.s 6
+   IL_001c: ldc.i4.0
+   IL_001d: ldc.i4.s 59
+   IL_001f: stelem.i2
+   IL_0020: ldloc.s 6
+   IL_0022: callvirt string::Split(char[])
+   IL_0027: stloc.1
+   IL_0028: ldloc.1
+   IL_0029: stloc.s 7
+   IL_002b: ldc.i4.0
+   IL_002c: stloc.s 8
+   IL_002e: br.s IL_008a
+   IL_0030: ldloc.s 7
+   IL_0032: ldloc.s 8
+   IL_0034: ldelem.ref
+   IL_0035: stloc.2
+   IL_0036: ldloc.2
+   IL_0037: ldstr "NTBin"
+   IL_003c: ldc.i4.5
+   IL_003d: callvirt string::EndsWith(string, System.StringComparison)
+   IL_0042: brfalse.s IL_0084
+   IL_0044: ldloc.2
+   IL_0045: call System.IO.Directory::Exists(string)
+   IL_004a: brfalse.s IL_0084
+   IL_004c: ldloc.2
+   IL_004d: call System.IO.Directory::GetFiles(string)
+   IL_0052: stloc.3
+   IL_0053: ldloc.3
+   IL_0054: stloc.s 9
+   IL_0056: ldc.i4.0
+   IL_0057: stloc.s 10
+   IL_0059: br.s IL_007c
+   IL_005b: ldloc.s 9
+   IL_005d: ldloc.s 10
+   IL_005f: ldelem.ref
+   IL_0060: stloc.s 4
+   IL_0062: ldloc.s 4
+   IL_0064: ldstr "Stmgr.exe"
+   IL_0069: ldc.i4.5
+   IL_006a: callvirt string::EndsWith(string, System.StringComparison)
+   IL_006f: brfalse.s IL_0076
+   IL_0071: ldloc.2
+   IL_0072: stloc.s 5
+   IL_0074: leave.s IL_0094
+   IL_0076: ldloc.s 10
+   IL_0078: ldc.i4.1
+   IL_0079: add
+   IL_007a: stloc.s 10
+   IL_007c: ldloc.s 10
+   IL_007e: ldloc.s 9
+   IL_0080: ldlen
+   IL_0081: conv.i4
+   IL_0082: blt.s IL_005b
+   IL_0084: ldloc.s 8
+   IL_0086: ldc.i4.1
+   IL_0087: add
+   IL_0088: stloc.s 8
+   IL_008a: ldloc.s 8
+   IL_008c: ldloc.s 7
+   IL_008e: ldlen
+   IL_008f: conv.i4
+   IL_0090: blt.s IL_0030
+   IL_0092: ldnull
+   IL_0093: ret
+   IL_0094: ldloc.s 5
+   IL_0096: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::TryFindStationByName(string, ref MTS.Controller.ICCAPI.IStation, ref MTS.Controller.ICCAPI.StationLoadState):bool
+   sig: public virtual sealed bool TryFindStationByName(string stationName, ref MTS.Controller.ICCAPI.IStation station, ref MTS.Controller.ICCAPI.StationLoadState state)  rva=288619 size=11
+   IL_0000: ldarg.0
+   IL_0001: ldarg.1
+   IL_0002: ldarg.2
+   IL_0003: ldarg.3
+   IL_0004: ldc.i4.0
+   IL_0005: call MTS.Controller.CCAPI.Oliver.RSystem::TryFindStationByNameWithTolerance(string, ref MTS.Controller.ICCAPI.IStation, ref MTS.Controller.ICCAPI.StationLoadState, bool)
+   IL_000a: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::TryFindStationByNameWithTolerance(string, ref MTS.Controller.ICCAPI.IStation, ref MTS.Controller.ICCAPI.StationLoadState, bool):bool
+   sig: public bool TryFindStationByNameWithTolerance(string stationName, ref MTS.Controller.ICCAPI.IStation station, ref MTS.Controller.ICCAPI.StationLoadState state, bool appTolerance)  rva=288632 size=226
+   locals: ['MTS.Controller.CCAPI.Oliver.RStation', 'bool', 'MTS.Controller.ICCAPI.StationLoadState', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnAppClass', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnApp']
+   IL_0000: ldnull
+   IL_0001: stloc.0
+   IL_0002: ldc.i4.0
+   IL_0003: stloc.1
+   IL_0004: ldc.i4.0
+   IL_0005: stloc.2
+   IL_0006: ldarg.0
+   IL_0007: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_000c: ldarg.1
+   IL_000d: callvirt string::get_Length()
+   IL_0012: ldarg.1
+   IL_0013: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::findStation(int, string)
+   IL_0018: stloc.3
+   IL_0019: ldloca.s 3
+   IL_001b: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::IsNull()
+   IL_0020: brtrue IL_00da
+   IL_0025: ldarg.0
+   IL_0026: ldloc.3
+   IL_0027: ldarg.1
+   IL_0028: call MTS.Controller.CCAPI.Oliver.RSystem::FindStation(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, string)
+   IL_002d: stloc.0
+   IL_002e: ldloc.0
+   IL_002f: callvirt MTS.Controller.CCAPI.Oliver.RStation::get_LoadState()
+   IL_0034: stloc.2
+   IL_0035: ldloc.0
+   IL_0036: callvirt MTS.Controller.CCAPI.Oliver.RObject::get_ROwner()
+   IL_003b: brfalse.s IL_003f
+   IL_003d: ldc.i4.1
+   IL_003e: stloc.1
+   IL_003f: ldloc.2
+   IL_0040: ldc.i4.3
+   IL_0041: beq.s IL_0051
+   IL_0043: ldloc.2
+   IL_0044: ldc.i4.5
+   IL_0045: bne.un IL_00d2
+   IL_004a: ldarg.s 4
+   IL_004c: brfalse IL_00d2
+   IL_0051: ldarg.0
+   IL_0052: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0057: ldstr "StnApp"
+   IL_005c: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetClassProxy(string)
+   IL_0061: castclass MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnAppClass
+   IL_0066: stloc.s 4
+   IL_0068: ldarg.0
+   IL_0069: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_006e: ldstr "application"
+   IL_0073: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_0078: stloc.s 5
+   IL_007a: ldloc.s 4
+   IL_007c: ldloc.s 5
+   IL_007e: ldc.i4.2
+   IL_007f: ldloc.3
+   IL_0080: ldarg.s 4
+   IL_0082: brtrue.s IL_0087
+   IL_0084: ldc.i4.0
+   IL_0085: br.s IL_0088
+   IL_0087: ldc.i4.1
+   IL_0088: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnAppClass::nnew(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, int, MTS.Controller.CCAPI.Oliver.Coops.CoopsId, int)
+   IL_008d: stloc.s 6
+   IL_008f: ldloca.s 6
+   IL_0091: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::IsNull()
+   IL_0096: brfalse.s IL_00a4
+   IL_0098: ldc.i4.5
+   IL_0099: stloc.2
+   IL_009a: ldloc.0
+   IL_009b: callvirt MTS.Controller.CCAPI.Oliver.RObject::Dispose()
+   IL_00a0: ldnull
+   IL_00a1: stloc.0
+   IL_00a2: br.s IL_00da
+   IL_00a4: ldarg.0
+   IL_00a5: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_00aa: ldloc.s 6
+   IL_00ac: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetProxy(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_00b1: castclass MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnApp
+   IL_00b6: stloc.s 7
+   IL_00b8: ldloc.0
+   IL_00b9: ldloc.s 7
+   IL_00bb: callvirt MTS.Controller.CCAPI.Oliver.RStation::set_StationApp(MTS.Controller.CCAPI.Oliver.Coops.Proxy.StnApp)
+   IL_00c0: ldloc.0
+   IL_00c1: ldc.i4.2
+   IL_00c2: callvirt MTS.Controller.CCAPI.Oliver.RStation::set_ApplicationType(MTS.Controller.ICCAPI.ApplicationType)
+   IL_00c7: ldarg.0
+   IL_00c8: ldloc.0
+   IL_00c9: callvirt MTS.Controller.CCAPI.Oliver.RObject::AddChild(MTS.Controller.CCAPI.Oliver.RObject)
+   IL_00ce: ldc.i4.1
+   IL_00cf: stloc.1
+   IL_00d0: br.s IL_00da
+   IL_00d2: ldloc.0
+   IL_00d3: callvirt MTS.Controller.CCAPI.Oliver.RObject::Dispose()
+   IL_00d8: ldnull
+   IL_00d9: stloc.0
+   IL_00da: ldarg.2
+   IL_00db: ldloc.0
+   IL_00dc: stind.ref
+   IL_00dd: ldarg.3
+   IL_00de: ldloc.2
+   IL_00df: stind.i4
+   IL_00e0: ldloc.1
+   IL_00e1: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::GetStationNameList():System.Collections.Generic.List<string>
+   sig: public virtual sealed System.Collections.Generic.List<string> GetStationNameList()  rva=288872 size=77
+   locals: ['string', 'int', 'string[]', 'System.Collections.Generic.List<string>', 'int', 'char[]']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldc.i4 1024
+   IL_000b: ldloca.s 0
+   IL_000d: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::getStation(int, ref string)
+   IL_0012: stloc.1
+   IL_0013: ldloc.0
+   IL_0014: ldc.i4.1
+   IL_0015: newarr char
+   IL_001a: stloc.s 5
+   IL_001c: ldloc.s 5
+   IL_001e: ldc.i4.0
+   IL_001f: ldc.i4.s 9
+   IL_0021: stelem.i2
+   IL_0022: ldloc.s 5
+   IL_0024: callvirt string::Split(char[])
+   IL_0029: stloc.2
+   IL_002a: ldloc.1
+   IL_002b: newobj System.Collections.Generic.List<string>::.ctor(int)
+   IL_0030: stloc.3
+   IL_0031: ldc.i4.0
+   IL_0032: stloc.s 4
+   IL_0034: br.s IL_0046
+   IL_0036: ldloc.3
+   IL_0037: ldloc.2
+   IL_0038: ldloc.s 4
+   IL_003a: ldelem.ref
+   IL_003b: callvirt System.Collections.Generic.List<string>::Add(string)
+   IL_0040: ldloc.s 4
+   IL_0042: ldc.i4.1
+   IL_0043: add
+   IL_0044: stloc.s 4
+   IL_0046: ldloc.s 4
+   IL_0048: ldloc.1
+   IL_0049: blt.s IL_0036
+   IL_004b: ldloc.3
+   IL_004c: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::GetStringData(int):string
+   sig: public string GetStringData(int id)  rva=288964 size=23
+   locals: ['string']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldc.i4.0
+   IL_0007: ldarg.1
+   IL_0008: ldc.i4 128
+   IL_000d: ldloca.s 0
+   IL_000f: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::getStringData(int, int, int, ref string)
+   IL_0014: pop
+   IL_0015: ldloc.0
+   IL_0016: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::Measure(int, float[]):int
+   sig: public virtual sealed int Measure(int size, float[] temperatures)  rva=288999 size=19
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldarg.1
+   IL_0007: ldarg.2
+   IL_0008: call MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>::op_Implicit(float[])
+   IL_000d: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::measure(int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>)
+   IL_0012: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::FindId(string):MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   sig: public MTS.Controller.CCAPI.Oliver.Coops.CoopsId FindId(string name)  rva=289020 size=65
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.RSystem::gSysObj
+   IL_0006: brfalse.s IL_002c
+   IL_0008: ldarg.0
+   IL_0009: ldfld MTS.Controller.CCAPI.Oliver.RSystem::gSysObj
+   IL_000e: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::get_Id()
+   IL_0013: stloc.1
+   IL_0014: ldloca.s 1
+   IL_0016: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::IsNull()
+   IL_001b: brtrue.s IL_002c
+   IL_001d: ldarg.0
+   IL_001e: ldfld MTS.Controller.CCAPI.Oliver.RSystem::gSysObj
+   IL_0023: ldarg.1
+   IL_0024: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.gSystem::find(string)
+   IL_0029: stloc.0
+   IL_002a: br.s IL_003f
+   IL_002c: ldarg.0
+   IL_002d: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0032: ldarg.1
+   IL_0033: callvirt string::get_Length()
+   IL_0038: ldarg.1
+   IL_0039: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::get(int, string)
+   IL_003e: stloc.0
+   IL_003f: ldloc.0
+   IL_0040: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::FindSequence(string):MTS.Controller.ICCAPI.ISequence
+   sig: public virtual sealed MTS.Controller.ICCAPI.ISequence FindSequence(string name)  rva=289100 size=180
+   locals: ['MTS.Controller.CCAPI.Oliver.RSequence', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'System.Collections.Generic.Dictionary<string, MTS.Controller.CCAPI.Oliver.RSequence>', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId']
+   IL_0000: ldnull
+   IL_0001: stloc.0
+   IL_0002: ldarg.1
+   IL_0003: call string::IsNullOrEmpty(string)
+   IL_0008: brtrue IL_00b2
+   IL_000d: ldarg.0
+   IL_000e: ldfld MTS.Controller.CCAPI.Oliver.RSystem::sequenceList
+   IL_0013: dup
+   IL_0014: stloc.2
+   IL_0015: call System.Threading.Monitor::Enter(object)
+   IL_001a: ldarg.0
+   IL_001b: ldfld MTS.Controller.CCAPI.Oliver.RSystem::sequenceList
+   IL_0020: ldarg.1
+   IL_0021: ldloca.s 0
+   IL_0023: callvirt System.Collections.Generic.Dictionary<string, MTS.Controller.CCAPI.Oliver.RSequence>::TryGetValue(string, ref MTS.Controller.CCAPI.Oliver.RSequence)
+   IL_0028: brtrue.s IL_00a9
+   IL_002a: ldarg.0
+   IL_002b: ldfld MTS.Controller.CCAPI.Oliver.RSystem::gSysObj
+   IL_0030: brfalse.s IL_005c
+   IL_0032: ldarg.0
+   IL_0033: ldfld MTS.Controller.CCAPI.Oliver.RSystem::gSysObj
+   IL_0038: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.ProxyBase::get_Id()
+   IL_003d: stloc.3
+   IL_003e: ldloca.s 3
+   IL_0040: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::IsNull()
+   IL_0045: brtrue.s IL_005c
+   IL_0047: ldarg.0
+   IL_0048: ldfld MTS.Controller.CCAPI.Oliver.RSystem::gSysObj
+   IL_004d: ldarg.1
+   IL_004e: callvirt string::get_Length()
+   IL_0053: ldarg.1
+   IL_0054: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.gSystem::findSequence(int, string)
+   IL_0059: stloc.1
+   IL_005a: br.s IL_006f
+   IL_005c: ldarg.0
+   IL_005d: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0062: ldarg.1
+   IL_0063: callvirt string::get_Length()
+   IL_0068: ldarg.1
+   IL_0069: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::findSequence(int, string)
+   IL_006e: stloc.1
+   IL_006f: ldloca.s 1
+   IL_0071: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::IsNull()
+   IL_0076: brtrue.s IL_00a9
+   IL_0078: ldarg.0
+   IL_0079: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_007e: ldloc.1
+   IL_007f: ldarg.1
+   IL_0080: ldarg.1
+   IL_0081: callvirt MTS.Controller.CCAPI.Oliver.RContext::GetRObject(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, string, string)
+   IL_0086: isinst MTS.Controller.CCAPI.Oliver.RSequence
+   IL_008b: stloc.0
+   IL_008c: ldloc.0
+   IL_008d: brfalse.s IL_00a9
+   IL_008f: ldarg.0
+   IL_0090: ldloc.0
+   IL_0091: callvirt MTS.Controller.CCAPI.Oliver.RObject::AddChild(MTS.Controller.CCAPI.Oliver.RObject)
+   IL_0096: ldloc.0
+   IL_0097: callvirt MTS.Controller.CCAPI.Oliver.RObject::RInit()
+   IL_009c: ldarg.0
+   IL_009d: ldfld MTS.Controller.CCAPI.Oliver.RSystem::sequenceList
+   IL_00a2: ldarg.1
+   IL_00a3: ldloc.0
+   IL_00a4: callvirt System.Collections.Generic.Dictionary<string, MTS.Controller.CCAPI.Oliver.RSequence>::Add(string, MTS.Controller.CCAPI.Oliver.RSequence)
+   IL_00a9: leave.s IL_00b2
+   IL_00ab: ldloc.2
+   IL_00ac: call System.Threading.Monitor::Exit(object)
+   IL_00b1: endfinally
+   IL_00b2: ldloc.0
+   IL_00b3: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::EnableMainThreadWatchdog(bool):bool
+   sig: public virtual sealed bool EnableMainThreadWatchdog(bool state)  rva=289308 size=70
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application', 'int']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: ldstr "application"
+   IL_000b: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_0010: pop
+   IL_0011: ldarg.0
+   IL_0012: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0017: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::get_ApplicationObj()
+   IL_001c: stloc.0
+   IL_001d: ldarg.0
+   IL_001e: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0023: brtrue.s IL_0031
+   IL_0025: ldarg.0
+   IL_0026: ldloc.0
+   IL_0027: call MTS.Controller.CCAPI.Oliver.RSystem::ConnectMainThreadWatchdog(MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application)
+   IL_002c: ldarg.1
+   IL_002d: brtrue.s IL_0031
+   IL_002f: ldc.i4.0
+   IL_0030: ret
+   IL_0031: ldloc.0
+   IL_0032: ldarg.1
+   IL_0033: brtrue.s IL_0038
+   IL_0035: ldc.i4.0
+   IL_0036: br.s IL_0039
+   IL_0038: ldc.i4.1
+   IL_0039: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application::enable(int)
+   IL_003e: stloc.1
+   IL_003f: ldloc.1
+   IL_0040: brtrue.s IL_0044
+   IL_0042: ldc.i4.0
+   IL_0043: ret
+   IL_0044: ldc.i4.1
+   IL_0045: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SetMainThreadWatchdogTimeout(int):void
+   sig: public virtual sealed void SetMainThreadWatchdogTimeout(int timeout)  rva=289392 size=39
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: ldstr "application"
+   IL_000b: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_0010: pop
+   IL_0011: ldarg.0
+   IL_0012: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0017: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::get_ApplicationObj()
+   IL_001c: stloc.0
+   IL_001d: ldloc.0
+   IL_001e: ldarg.1
+   IL_001f: ldc.i4.0
+   IL_0020: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application::setTimeout(int, int)
+   IL_0025: pop
+   IL_0026: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SetTemporarilyMainThreadWatchdogTimeout(int):void
+   sig: public virtual sealed void SetTemporarilyMainThreadWatchdogTimeout(int timeout)  rva=289444 size=39
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: ldstr "application"
+   IL_000b: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_0010: pop
+   IL_0011: ldarg.0
+   IL_0012: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0017: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::get_ApplicationObj()
+   IL_001c: stloc.0
+   IL_001d: ldloc.0
+   IL_001e: ldarg.1
+   IL_001f: ldc.i4.1
+   IL_0020: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application::setTimeout(int, int)
+   IL_0025: pop
+   IL_0026: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::MainThreadWatchDogPing():void
+   sig: public virtual sealed void MainThreadWatchDogPing()  rva=289496 size=37
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: ldstr "application"
+   IL_000b: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::GetObject(string)
+   IL_0010: pop
+   IL_0011: ldarg.0
+   IL_0012: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0017: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::get_ApplicationObj()
+   IL_001c: stloc.0
+   IL_001d: ldloc.0
+   IL_001e: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application::pping()
+   IL_0023: pop
+   IL_0024: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::add_WatchdogReceived(MTS.Controller.ICCAPI.WatchdogHandler):void
+   sig: public virtual sealed void add_WatchdogReceived(MTS.Controller.ICCAPI.WatchdogHandler value)  rva=289548 size=41
+   locals: ['MTS.Controller.ICCAPI.WatchdogHandler', 'MTS.Controller.ICCAPI.WatchdogHandler', 'MTS.Controller.ICCAPI.WatchdogHandler']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.RSystem::WatchdogReceived
+   IL_0006: stloc.0
+   IL_0007: ldloc.0
+   IL_0008: stloc.1
+   IL_0009: ldloc.1
+   IL_000a: ldarg.1
+   IL_000b: call System.Delegate::Combine(System.Delegate, System.Delegate)
+   IL_0010: castclass MTS.Controller.ICCAPI.WatchdogHandler
+   IL_0015: stloc.2
+   IL_0016: ldarg.0
+   IL_0017: ldflda MTS.Controller.CCAPI.Oliver.RSystem::WatchdogReceived
+   IL_001c: ldloc.2
+   IL_001d: ldloc.1
+   IL_001e: call System.Threading.Interlocked::CompareExchange(ref MTS.Controller.ICCAPI.WatchdogHandler, MTS.Controller.ICCAPI.WatchdogHandler, MTS.Controller.ICCAPI.WatchdogHandler)<MTS.Controller.ICCAPI.WatchdogHandler>
+   IL_0023: stloc.0
+   IL_0024: ldloc.0
+   IL_0025: ldloc.1
+   IL_0026: bne.un.s IL_0007
+   IL_0028: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::remove_WatchdogReceived(MTS.Controller.ICCAPI.WatchdogHandler):void
+   sig: public virtual sealed void remove_WatchdogReceived(MTS.Controller.ICCAPI.WatchdogHandler value)  rva=289604 size=41
+   locals: ['MTS.Controller.ICCAPI.WatchdogHandler', 'MTS.Controller.ICCAPI.WatchdogHandler', 'MTS.Controller.ICCAPI.WatchdogHandler']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.RSystem::WatchdogReceived
+   IL_0006: stloc.0
+   IL_0007: ldloc.0
+   IL_0008: stloc.1
+   IL_0009: ldloc.1
+   IL_000a: ldarg.1
+   IL_000b: call System.Delegate::Remove(System.Delegate, System.Delegate)
+   IL_0010: castclass MTS.Controller.ICCAPI.WatchdogHandler
+   IL_0015: stloc.2
+   IL_0016: ldarg.0
+   IL_0017: ldflda MTS.Controller.CCAPI.Oliver.RSystem::WatchdogReceived
+   IL_001c: ldloc.2
+   IL_001d: ldloc.1
+   IL_001e: call System.Threading.Interlocked::CompareExchange(ref MTS.Controller.ICCAPI.WatchdogHandler, MTS.Controller.ICCAPI.WatchdogHandler, MTS.Controller.ICCAPI.WatchdogHandler)<MTS.Controller.ICCAPI.WatchdogHandler>
+   IL_0023: stloc.0
+   IL_0024: ldloc.0
+   IL_0025: ldloc.1
+   IL_0026: bne.un.s IL_0007
+   IL_0028: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::ClockRate(MTS.Controller.CCAPI.Oliver.ClockRateType):double
+   sig: internal double ClockRate(MTS.Controller.CCAPI.Oliver.ClockRateType whichOne)  rva=289657 size=14
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::rate(int)
+   IL_000c: conv.r8
+   IL_000d: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SimClockFreeze():bool
+   sig: public bool SimClockFreeze()  rva=289672 size=8
+   IL_0000: ldarg.0
+   IL_0001: ldc.i4.0
+   IL_0002: call MTS.Controller.CCAPI.Oliver.RSystem::SimClockStep(int)
+   IL_0007: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SimClockContinue():bool
+   sig: public bool SimClockContinue()  rva=289681 size=8
+   IL_0000: ldarg.0
+   IL_0001: ldc.i4.m1
+   IL_0002: call MTS.Controller.CCAPI.Oliver.RSystem::SimClockStep(int)
+   IL_0007: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SimClockStep(int):bool
+   sig: public bool SimClockStep(int numSteps)  rva=289692 size=25
+   locals: ['int']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::step(int)
+   IL_000c: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0011: stloc.0
+   IL_0012: ldloc.0
+   IL_0013: brfalse.s IL_0017
+   IL_0015: ldc.i4.1
+   IL_0016: ret
+   IL_0017: ldc.i4.0
+   IL_0018: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SimClockStepWait(int):bool
+   sig: public bool SimClockStepWait(int numSteps)  rva=289732 size=25
+   locals: ['int']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::step2(int)
+   IL_000c: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0011: stloc.0
+   IL_0012: ldloc.0
+   IL_0013: brfalse.s IL_0017
+   IL_0015: ldc.i4.1
+   IL_0016: ret
+   IL_0017: ldc.i4.0
+   IL_0018: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SimClockStepCount():int
+   sig: public int SimClockStepCount()  rva=289772 size=14
+   locals: ['int']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::decay()
+   IL_000b: stloc.0
+   IL_000c: ldloc.0
+   IL_000d: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SimClockSetScaler(float):bool
+   sig: public bool SimClockSetScaler(float scale)  rva=289800 size=20
+   locals: ['int']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::setScaler(float)
+   IL_000c: stloc.0
+   IL_000d: ldloc.0
+   IL_000e: brfalse.s IL_0012
+   IL_0010: ldc.i4.1
+   IL_0011: ret
+   IL_0012: ldc.i4.0
+   IL_0013: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SimClockScaler():double
+   sig: public double SimClockScaler()  rva=289832 size=13
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::scaler()
+   IL_000b: conv.r8
+   IL_000c: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::Simulation():bool
+   sig: public virtual sealed bool Simulation()  rva=289848 size=20
+   locals: ['int']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::mode()
+   IL_000b: stloc.0
+   IL_000c: ldc.i4.1
+   IL_000d: ldloc.0
+   IL_000e: beq.s IL_0012
+   IL_0010: ldc.i4.0
+   IL_0011: ret
+   IL_0012: ldc.i4.1
+   IL_0013: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::SetExternalLogger(MTS.Core.IExternalLogger):void
+   sig: public virtual sealed void SetExternalLogger(MTS.Core.IExternalLogger externalLogger)  rva=289880 size=13
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::SetExternalLogger(MTS.Core.IExternalLogger)
+   IL_000c: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::getUniqueControllerId():byte[]
+   sig: public byte[] getUniqueControllerId()  rva=289894 size=12
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0006: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::macAddress()
+   IL_000b: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::ConnectMainThreadWatchdog(MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application):void
+   sig: private void ConnectMainThreadWatchdog(MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application app)  rva=289908 size=138
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.Local.CEvent']
+   IL_0000: newobj MTS.Controller.CCAPI.Oliver.Coops.Local.CEvent::.ctor()
+   IL_0005: stloc.0
+   IL_0006: ldarg.0
+   IL_0007: newobj MTS.Controller.CCAPI.Oliver.REvent::.ctor()
+   IL_000c: stfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0011: ldarg.0
+   IL_0012: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0017: ldloc.0
+   IL_0018: callvirt MTS.Controller.CCAPI.Oliver.Coops.AppLinkContext::AddObject(MTS.Controller.CCAPI.Oliver.Coops.Local.CObject)
+   IL_001d: ldarg.0
+   IL_001e: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0023: ldarg.0
+   IL_0024: call MTS.Controller.CCAPI.Oliver.RObject::get_Context()
+   IL_0029: callvirt MTS.Controller.CCAPI.Oliver.RObject::set_Context(MTS.Controller.CCAPI.Oliver.RContext)
+   IL_002e: ldarg.0
+   IL_002f: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0034: ldloc.0
+   IL_0035: callvirt MTS.Controller.CCAPI.Oliver.RObject::set_Remote(MTS.Controller.CCAPI.Oliver.Coops.ICoopsObj)
+   IL_003a: ldarg.0
+   IL_003b: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0040: ldarg.0
+   IL_0041: ldftn MTS.Controller.CCAPI.Oliver.RSystem::notifyCB(int, int)
+   IL_0047: newobj MTS.Controller.ICCAPI.ActionCallback::.ctor(object, nint)
+   IL_004c: callvirt MTS.Controller.CCAPI.Oliver.REvent::Add(MTS.Controller.ICCAPI.ActionCallback)
+   IL_0051: ldloc.0
+   IL_0052: ldarg.0
+   IL_0053: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_0058: ldftn MTS.Controller.CCAPI.Oliver.REvent::TriggerEvent(object, MTS.Core.TwoEventArgs<int, int>)
+   IL_005e: newobj System.EventHandler<MTS.Core.TwoEventArgs<int, int>>::.ctor(object, nint)
+   IL_0063: callvirt MTS.Controller.CCAPI.Oliver.Coops.Local.CEvent::add_MessageEvent(System.EventHandler<MTS.Core.TwoEventArgs<int, int>>)
+   IL_0068: ldarg.1
+   IL_0069: ldarg.0
+   IL_006a: ldfld MTS.Controller.CCAPI.Oliver.RSystem::watchDogEvent
+   IL_006f: callvirt MTS.Controller.CCAPI.Oliver.RObject::get_Remote()
+   IL_0074: callvirt MTS.Controller.CCAPI.Oliver.Coops.ICoopsId::get_Id()
+   IL_0079: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.Application::connectTimeOut(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_007e: pop
+   IL_007f: ldstr "Enabled watchdog"
+   IL_0084: call System.Console::WriteLine(string)
+   IL_0089: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::notifyCB(int, int):void
+   sig: private void notifyCB(int p1, int p2)  rva=290060 size=19
+   locals: ['MTS.Controller.ICCAPI.WatchdogHandler']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.RSystem::WatchdogReceived
+   IL_0006: stloc.0
+   IL_0007: ldloc.0
+   IL_0008: brfalse.s IL_0012
+   IL_000a: ldloc.0
+   IL_000b: ldarg.0
+   IL_000c: ldnull
+   IL_000d: callvirt MTS.Controller.ICCAPI.WatchdogHandler::Invoke(object, System.EventArgs)
+   IL_0012: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::Reset(int):void
+   sig: public void Reset(int timeout)  rva=290091 size=14
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RObject::CoopsProxy()<MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy>
+   IL_0006: ldarg.1
+   IL_0007: callvirt MTS.Controller.CCAPI.Oliver.Coops.Proxy.SystemProxy::reset(int)
+   IL_000c: pop
+   IL_000d: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::get_UniqueID():string
+   sig: public virtual sealed string get_UniqueID()  rva=290108 size=26
+   locals: ['byte[]', 'string']
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.RSystem::getUniqueControllerId()
+   IL_0006: stloc.0
+   IL_0007: ldloc.0
+   IL_0008: call System.BitConverter::ToString(byte[])
+   IL_000d: stloc.1
+   IL_000e: ldstr "O-{0}"
+   IL_0013: ldloc.1
+   IL_0014: call string::Format(string, object)
+   IL_0019: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.RSystem::.cctor():void
+   sig: private static RSystem()  rva=290146 size=11
+   IL_0000: ldstr "System"
+   IL_0005: stsfld MTS.Controller.CCAPI.Oliver.RSystem::coopsClassName
+   IL_000a: ret

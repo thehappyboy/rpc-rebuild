@@ -1,0 +1,23 @@
+ipFromBoxId(0,False) -> 148.150.203.8
+ipFromBoxId(1,False) -> 148.150.203.16
+ipFromBoxId(2,False) -> 148.150.203.24
+ipFromBoxId(15,False) -> 148.150.203.128
+ipFromBoxId(16,False) -> EXC CCApiLinkErrorException: Applink:ipFromBoxId Invalid box id value.
+ipFromBoxId(-1,False) -> 148.150.203.0
+ipFromBoxId(0,True) -> localhost
+ipFromBoxId(1,True) -> localhost
+ipFromBoxId(2,True) -> localhost
+ipFromBoxId(15,True) -> localhost
+ipFromBoxId(16,True) -> EXC CCApiLinkErrorException: Applink:ipFromBoxId Invalid box id value.
+ipFromBoxId(-1,True) -> localhost
+SocketDownlink.CoopsPort = 58582
+SocketDownlink.SocketPortSize = 81920
+SocketDownlink.CHECK_SUM_LEADING = 2785017690
+SocketDownlink.CHECK_SUM_TRAINLING = 4289026815
+SocketDownlink.CHECKSUM_BYTE_LENGTH = 12
+AppLinkContext.MTS_REALTIME_NET_1 = 148.150.203.
+ApplicationType.Unknown = 0
+ApplicationType.Manager = 1
+ApplicationType.Control = 2
+ApplicationType.Monitor = 4
+ApplicationType.Summary = 8

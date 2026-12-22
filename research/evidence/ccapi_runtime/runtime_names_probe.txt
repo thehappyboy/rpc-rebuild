@@ -1,0 +1,11 @@
+=== target localhost ===
+CONNECT_OK elapsed_ms=202 Simulation=True IsConnected=True Stations=demo.cfg
+DISCONNECT_OK
+=== target 127.0.0.1 ===
+CONNECT_OK elapsed_ms=92 Simulation=True IsConnected=True Stations=demo.cfg
+DISCONNECT_OK
+=== target 10.69.35.180 ===
+CONNECT_OK elapsed_ms=88 Simulation=True IsConnected=True Stations=demo.cfg
+DISCONNECT_OK
+=== target no-such-controller.invalid ===
+CONNECT_FAIL elapsed_ms=275 :: CCApiException: Controller shutdown the socket connection

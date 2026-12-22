@@ -1,0 +1,127 @@
+Library: RPC3FILEIOLib  version 2.0  guid={CC6BF906-7B42-11D3-891C-00A0C99D6736}  (11 types)  file=C:/Program Files (x86)/MTS Systems Corporation/RPCPro/Bin/RPC3FileIO.dll
+
+[enum] OpenFlags  guid={00000000-0000-0000-0000-000000000000}
+    rpc3ModeRead = 0
+    rpc3ModeWrite = 1
+    rpc3ModeReadWrite = 2
+    rpc3ShareCompat = 0
+    rpc3ShareExclusive = 16
+    rpc3ShareDenyWrite = 32
+    rpc3ShareDenyRead = 48
+    rpc3ShareDenyNone = 64
+    rpc3ModeNoInherit = 128
+    rpc3ModeCreate = 4096
+    rpc3ModeNoTruncate = 8192
+
+[coclass] RPC3File  guid={CC6BF907-7B42-11D3-891C-00A0C99D6736}
+    doc: RPC3File Class - read/write the properties and data of an RPC3 file
+    implements: IRPC3File  (flags=0x1)
+
+[dispatch] IRPC3File  guid={CC6BF905-7B42-11D3-891C-00A0C99D6736}
+    doc: IRPC3File Interface
+    VARIANT FileName()  [memid=6 get dispatch oVft=112]
+    VARIANT Item(VARIANT* )  [memid=0 get dispatch oVft=56]
+    VARIANT Items()  [memid=17 func dispatch oVft=200]
+    VARIANT Keys()  [memid=8 func dispatch oVft=128]
+    VARIANT_BOOL Exists(VARIANT* )  [memid=5 func dispatch oVft=104]
+    long Count()  [memid=4 get dispatch oVft=96]
+    long FileSize()  [memid=2 get dispatch oVft=80]
+    long OpenFlags()  [memid=14 get dispatch oVft=176]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void Abort()  [memid=13 func dispatch oVft=168]
+    void Add(VARIANT* , VARIANT* )  [memid=1 func dispatch oVft=72]
+    void AddProperties(IDispatch* )  [memid=16 func dispatch oVft=192]
+    void Close()  [memid=3 func dispatch oVft=88]
+    void CopyProperties(IDispatch* )  [memid=15 func dispatch oVft=184]
+    void GetData(long , long , VARIANT* )  [memid=7 func dispatch oVft=120]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void Item(VARIANT* , VARIANT* )  [memid=0 put dispatch oVft=64]
+    void Open(VARIANT* , OpenFlags )  [memid=9 func dispatch oVft=136]
+    void PutData(long , long , VARIANT* )  [memid=10 func dispatch oVft=144]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]
+    void Remove(VARIANT* )  [memid=11 func dispatch oVft=152]
+    void RemoveAll()  [memid=12 func dispatch oVft=160]
+
+[coclass] PropertySet  guid={47A202A6-CEA2-11D3-AE64-F60F2CE53913}
+    doc: PropertySet Class - a dictionary of (key, value) pairs
+    implements: IPropertySet  (flags=0x1)
+
+[dispatch] IPropertySet  guid={47A202A3-CEA2-11D3-AE64-F60F2CE53913}
+    doc: IPropertySet Interface
+    VARIANT Item(VARIANT* )  [memid=0 get dispatch oVft=56]
+    VARIANT Items()  [memid=6 func dispatch oVft=112]
+    VARIANT Keys()  [memid=7 func dispatch oVft=120]
+    VARIANT_BOOL Exists(VARIANT* )  [memid=5 func dispatch oVft=104]
+    long Count()  [memid=4 get dispatch oVft=96]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void Add(VARIANT* , VARIANT* )  [memid=1 func dispatch oVft=72]
+    void AddProperties(IDispatch* )  [memid=2 func dispatch oVft=80]
+    void CopyProperties(IDispatch* )  [memid=3 func dispatch oVft=88]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void Item(VARIANT* , VARIANT* )  [memid=0 put dispatch oVft=64]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]
+    void Remove(VARIANT* )  [memid=8 func dispatch oVft=128]
+    void RemoveAll()  [memid=9 func dispatch oVft=136]
+
+[coclass] DataPacket  guid={0EAED6EF-D280-11D3-892D-00A0C99D6736}
+    doc: DataPacket Class -- Attach or Detach a SafeArray of data. In Visual Basic, the array should be declared as a dynamic array.
+    implements: IDataPacket  (flags=0x1)
+
+[dispatch] IDataPacket  guid={0EAED6EE-D280-11D3-892D-00A0C99D6736}
+    doc: IDataPacket Interface
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void Attach(VARIANT* )  [memid=1 func dispatch oVft=56]
+    void Detach(VARIANT* )  [memid=2 func dispatch oVft=64]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]
+
+[coclass] RPC3Document  guid={B759AD67-DFD9-11D3-892F-00A0C99D6736}
+    doc: RPC3Document -- similar to an RPC3File, but uses Document semantics, meaning that the underlying file is not modified until Save is called; any modifications are made to a temp-file copy. Implements PropertySet interface for access to header properties.
+    implements: IRPC3Document  (flags=0x1)
+
+[dispatch] IRPC3Document  guid={B759AD66-DFD9-11D3-892F-00A0C99D6736}
+    doc: IRPC3Document Interface
+    VARIANT FileName()  [memid=3 get dispatch oVft=72]
+    VARIANT_BOOL IsModified()  [memid=4 get dispatch oVft=88]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void Close()  [memid=8 func dispatch oVft=120]
+    void FileName(VARIANT )  [memid=3 put dispatch oVft=80]
+    void GetData(long , long , VARIANT* )  [memid=5 func dispatch oVft=96]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void Open(VARIANT* )  [memid=1 func dispatch oVft=56]
+    void PutData(long , long , VARIANT* )  [memid=6 func dispatch oVft=104]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]
+    void Save(VARIANT* )  [memid=2 func dispatch oVft=64]
+    void SetModifiedFlag()  [memid=7 func dispatch oVft=112]
+
+[coclass] Versionable  guid={EB16A099-2105-11D4-893E-00A0C99D6736}
+    doc: Versionable Class
+    implements: IVersionable  (flags=0x1)
+
+[dispatch] IVersionable  guid={EB16A098-2105-11D4-893E-00A0C99D6736}
+    doc: IVersionable Interface
+    long NewVersionNumber()  [memid=2 func dispatch oVft=64]
+    long VersionNumber()  [memid=1 get dispatch oVft=56]
+    unsigned long AddRef()  [memid=1610612737 func dispatch oVft=8]
+    unsigned long Release()  [memid=1610612738 func dispatch oVft=16]
+    void GetIDsOfNames(GUID* , char** , unsigned int , unsigned long , long* )  [memid=1610678274 func dispatch oVft=40]
+    void GetTypeInfo(unsigned int , unsigned long , void** )  [memid=1610678273 func dispatch oVft=32]
+    void GetTypeInfoCount(unsigned int* )  [memid=1610678272 func dispatch oVft=24]
+    void Invoke(long , GUID* , unsigned long , unsigned short , DISPPARAMS* , VARIANT* , EXCEPINFO* , unsigned int* )  [memid=1610678275 func dispatch oVft=48]
+    void QueryInterface(GUID* , void** )  [memid=1610612736 func dispatch oVft=0]

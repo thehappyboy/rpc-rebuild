@@ -1,0 +1,2343 @@
+### TYPE MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink extends=object interfaces=['System.IDisposable']
+  FIELD CoopsPort : int  mods=['static', 'const']
+  FIELD SocketPortSize : int  mods=['static', 'const']
+  FIELD CHECK_SUM_LEADING : uint  mods=['static', 'const']
+  FIELD CHECK_SUM_TRAINLING : uint  mods=['static', 'const']
+  FIELD CHECKSUM_BYTE_LENGTH : ulong  mods=['static', 'const']
+  FIELD syncSocket : System.Net.Sockets.Socket  mods=[]
+  FIELD asyncSocket : System.Net.Sockets.Socket  mods=[]
+  FIELD connected : int  mods=[]
+  FIELD nodeId : int  mods=[]
+  FIELD syncObj : object  mods=[]
+  FIELD portBuffer : byte[]  mods=[]
+  FIELD parentContext : MTS.Controller.CCAPI.Oliver.Coops.IContext  mods=[]
+  FIELD macAddr : byte[]  mods=[]
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::.ctor(MTS.Controller.CCAPI.Oliver.Coops.IContext):void
+   sig: public SocketDownlink(MTS.Controller.CCAPI.Oliver.Coops.IContext context)  rva=488119 size=53 attrs=False
+   IL_0000: ldarg.0
+   IL_0001: ldc.i4.6
+   IL_0002: newarr byte
+   IL_0007: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::macAddr
+   IL_000c: ldarg.0
+   IL_000d: call object::.ctor()
+   IL_0012: ldarg.0
+   IL_0013: ldc.i4 81920
+   IL_0018: newarr byte
+   IL_001d: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::portBuffer
+   IL_0022: ldarg.0
+   IL_0023: newobj object::.ctor()
+   IL_0028: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncObj
+   IL_002d: ldarg.0
+   IL_002e: ldarg.1
+   IL_002f: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::parentContext
+   IL_0034: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::get_NodeId():int
+   sig: public int get_NodeId()  rva=488173 size=7 attrs=False
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_0006: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::set_NodeId(int):void
+   sig: public void set_NodeId(int value)  rva=488181 size=8 attrs=False
+   IL_0000: ldarg.0
+   IL_0001: ldarg.1
+   IL_0002: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_0007: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::MaxMessageSize():int
+   sig: public int MaxMessageSize()  rva=488190 size=6 attrs=False
+   IL_0000: ldc.i4 81320
+   IL_0005: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::getMacAddr():byte[]
+   sig: public byte[] getMacAddr()  rva=488197 size=7 attrs=False
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::macAddr
+   IL_0006: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets():void
+   sig: private void CleanupSockets()  rva=488208 size=126 attrs=False
+   locals: ['object']
+   IL_0000: ldarg.0
+   IL_0001: ldflda MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_0006: ldc.i4.0
+   IL_0007: call System.Threading.Interlocked::Exchange(ref int, int)
+   IL_000c: pop
+   IL_000d: ldarg.0
+   IL_000e: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncObj
+   IL_0013: dup
+   IL_0014: stloc.0
+   IL_0015: call System.Threading.Monitor::Enter(object)
+   IL_001a: ldarg.0
+   IL_001b: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0020: brfalse.s IL_0047
+   IL_0022: ldarg.0
+   IL_0023: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0028: callvirt System.Net.Sockets.Socket::get_Connected()
+   IL_002d: brfalse.s IL_0047
+   IL_002f: ldarg.0
+   IL_0030: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0035: ldc.i4.2
+   IL_0036: callvirt System.Net.Sockets.Socket::Shutdown(System.Net.Sockets.SocketShutdown)
+   IL_003b: ldarg.0
+   IL_003c: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0041: ldc.i4.0
+   IL_0042: callvirt System.Net.Sockets.Socket::Disconnect(bool)
+   IL_0047: ldarg.0
+   IL_0048: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_004d: brfalse.s IL_0074
+   IL_004f: ldarg.0
+   IL_0050: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_0055: callvirt System.Net.Sockets.Socket::get_Connected()
+   IL_005a: brfalse.s IL_0074
+   IL_005c: ldarg.0
+   IL_005d: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_0062: ldc.i4.2
+   IL_0063: callvirt System.Net.Sockets.Socket::Shutdown(System.Net.Sockets.SocketShutdown)
+   IL_0068: ldarg.0
+   IL_0069: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_006e: ldc.i4.0
+   IL_006f: callvirt System.Net.Sockets.Socket::Disconnect(bool)
+   IL_0074: leave.s IL_007d
+   IL_0076: ldloc.0
+   IL_0077: call System.Threading.Monitor::Exit(object)
+   IL_007c: endfinally
+   IL_007d: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::SendARP(int, int, byte[], ref uint):int
+   sig: public static extern int SendARP(int DestIP, int SrcIP, byte[] pMacAddr, ref uint PhyAddrLen)  rva=0 size=None attrs=True
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::verifyRecvSockServerAccept(System.Net.Sockets.Socket, int):void
+   sig: private void verifyRecvSockServerAccept(System.Net.Sockets.Socket verifyAcceptSock, int networkPortAddr)  rva=488364 size=113 attrs=False
+   locals: ['byte[]', 'int', 'int', 'int', 'System.Net.Sockets.SocketException', 'uint']
+   IL_0000: ldc.i4.4
+   IL_0001: newarr byte
+   IL_0006: stloc.0
+   IL_0007: ldc.i4.0
+   IL_0008: stloc.1
+   IL_0009: ldloc.0
+   IL_000a: ldlen
+   IL_000b: conv.i4
+   IL_000c: stloc.2
+   IL_000d: br.s IL_0030
+   IL_000f: ldarg.1
+   IL_0010: ldloc.0
+   IL_0011: ldloc.1
+   IL_0012: ldloc.2
+   IL_0013: ldc.i4.0
+   IL_0014: callvirt System.Net.Sockets.Socket::Receive(byte[], int, int, System.Net.Sockets.SocketFlags)
+   IL_0019: stloc.3
+   IL_001a: ldloc.3
+   IL_001b: brtrue.s IL_0028
+   IL_001d: ldstr "Controller shutdown the socket connection"
+   IL_0022: newobj MTS.Controller.ICCAPI.CCApiException::.ctor(string)
+   IL_0027: throw
+   IL_0028: ldloc.2
+   IL_0029: ldloc.3
+   IL_002a: sub
+   IL_002b: stloc.2
+   IL_002c: ldloc.1
+   IL_002d: ldloc.3
+   IL_002e: add
+   IL_002f: stloc.1
+   IL_0030: ldloc.2
+   IL_0031: ldc.i4.0
+   IL_0032: bgt.s IL_000f
+   IL_0034: leave.s IL_0051
+   IL_0036: stloc.s 4
+   IL_0038: ldstr "Socket Exception while waiting for port number: "
+   IL_003d: ldloc.s 4
+   IL_003f: callvirt System.Exception::get_Message()
+   IL_0044: call string::Concat(string, string)
+   IL_0049: ldloc.s 4
+   IL_004b: newobj MTS.Controller.ICCAPI.CCApiException::.ctor(string, System.Exception)
+   IL_0050: throw
+   IL_0051: ldloc.0
+   IL_0052: ldc.i4.0
+   IL_0053: call System.BitConverter::ToUInt32(byte[], int)
+   IL_0058: stloc.s 5
+   IL_005a: ldloc.s 5
+   IL_005c: ldarg.2
+   IL_005d: ldc.i4 -1515870811
+   IL_0062: xor
+   IL_0063: beq.s IL_0070
+   IL_0065: ldstr "Controller shutdown the socket connection before acceptance"
+   IL_006a: newobj MTS.Controller.ICCAPI.CCApiException::.ctor(string)
+   IL_006f: throw
+   IL_0070: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Connect(string):void
+   sig: public void Connect(string server)  rva=488508 size=294 attrs=False
+   locals: ['System.Net.IPAddress[]', 'byte[]', 'int', 'int', 'int', 'System.Net.Sockets.SocketException', 'int', 'int', 'object']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncObj
+   IL_0006: dup
+   IL_0007: stloc.s 8
+   IL_0009: call System.Threading.Monitor::Enter(object)
+   IL_000e: ldarg.0
+   IL_000f: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_0014: ldc.i4.1
+   IL_0015: bne.un.s IL_001d
+   IL_0017: ldarg.0
+   IL_0018: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_001d: ldarg.1
+   IL_001e: call System.Net.Dns::GetHostAddresses(string)
+   IL_0023: stloc.0
+   IL_0024: ldarg.0
+   IL_0025: ldc.i4.2
+   IL_0026: ldc.i4.1
+   IL_0027: ldc.i4.6
+   IL_0028: newobj System.Net.Sockets.Socket::.ctor(System.Net.Sockets.AddressFamily, System.Net.Sockets.SocketType, System.Net.Sockets.ProtocolType)
+   IL_002d: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0032: ldarg.0
+   IL_0033: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0038: ldloc.0
+   IL_0039: ldc.i4 58582
+   IL_003e: callvirt System.Net.Sockets.Socket::Connect(System.Net.IPAddress[], int)
+   IL_0043: ldarg.0
+   IL_0044: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0049: ldc.i4 5000
+   IL_004e: callvirt System.Net.Sockets.Socket::set_ReceiveTimeout(int)
+   IL_0053: ldc.i4.4
+   IL_0054: newarr byte
+   IL_0059: stloc.1
+   IL_005a: ldc.i4.0
+   IL_005b: stloc.2
+   IL_005c: ldloc.1
+   IL_005d: ldlen
+   IL_005e: conv.i4
+   IL_005f: stloc.3
+   IL_0060: br.s IL_008c
+   IL_0062: ldarg.0
+   IL_0063: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0068: ldloc.1
+   IL_0069: ldloc.2
+   IL_006a: ldloc.3
+   IL_006b: ldc.i4.0
+   IL_006c: callvirt System.Net.Sockets.Socket::Receive(byte[], int, int, System.Net.Sockets.SocketFlags)
+   IL_0071: stloc.s 4
+   IL_0073: ldloc.s 4
+   IL_0075: brtrue.s IL_0082
+   IL_0077: ldstr "Controller shutdown the socket connection"
+   IL_007c: newobj MTS.Controller.ICCAPI.CCApiException::.ctor(string)
+   IL_0081: throw
+   IL_0082: ldloc.3
+   IL_0083: ldloc.s 4
+   IL_0085: sub
+   IL_0086: stloc.3
+   IL_0087: ldloc.2
+   IL_0088: ldloc.s 4
+   IL_008a: add
+   IL_008b: stloc.2
+   IL_008c: ldloc.3
+   IL_008d: ldc.i4.0
+   IL_008e: bgt.s IL_0062
+   IL_0090: leave.s IL_00ad
+   IL_0092: stloc.s 5
+   IL_0094: ldstr "Socket Exception while waiting for port number: "
+   IL_0099: ldloc.s 5
+   IL_009b: callvirt System.Exception::get_Message()
+   IL_00a0: call string::Concat(string, string)
+   IL_00a5: ldloc.s 5
+   IL_00a7: newobj MTS.Controller.ICCAPI.CCApiException::.ctor(string, System.Exception)
+   IL_00ac: throw
+   IL_00ad: ldarg.0
+   IL_00ae: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_00b3: ldc.i4.m1
+   IL_00b4: callvirt System.Net.Sockets.Socket::set_ReceiveTimeout(int)
+   IL_00b9: ldloc.1
+   IL_00ba: ldc.i4.0
+   IL_00bb: call System.BitConverter::ToInt32(byte[], int)
+   IL_00c0: stloc.s 6
+   IL_00c2: ldloc.s 6
+   IL_00c4: call System.Net.IPAddress::NetworkToHostOrder(int)
+   IL_00c9: stloc.s 7
+   IL_00cb: ldarg.0
+   IL_00cc: ldc.i4.2
+   IL_00cd: ldc.i4.1
+   IL_00ce: ldc.i4.6
+   IL_00cf: newobj System.Net.Sockets.Socket::.ctor(System.Net.Sockets.AddressFamily, System.Net.Sockets.SocketType, System.Net.Sockets.ProtocolType)
+   IL_00d4: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_00d9: ldarg.0
+   IL_00da: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_00df: ldloc.0
+   IL_00e0: ldloc.s 7
+   IL_00e2: callvirt System.Net.Sockets.Socket::Connect(System.Net.IPAddress[], int)
+   IL_00e7: ldarg.0
+   IL_00e8: ldarg.0
+   IL_00e9: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_00ee: ldloc.s 6
+   IL_00f0: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::verifyRecvSockServerAccept(System.Net.Sockets.Socket, int)
+   IL_00f5: ldarg.0
+   IL_00f6: ldarg.1
+   IL_00f7: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::FindMacAddr(string)
+   IL_00fc: brtrue.s IL_0109
+   IL_00fe: ldstr "Couldn't get MAC address of controller"
+   IL_0103: newobj MTS.Controller.ICCAPI.CCApiException::.ctor(string)
+   IL_0108: throw
+   IL_0109: leave.s IL_0114
+   IL_010b: pop
+   IL_010c: ldarg.0
+   IL_010d: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_0112: rethrow
+   IL_0114: ldarg.0
+   IL_0115: ldc.i4.1
+   IL_0116: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_011b: leave.s IL_0125
+   IL_011d: ldloc.s 8
+   IL_011f: call System.Threading.Monitor::Exit(object)
+   IL_0124: endfinally
+   IL_0125: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Disconnect():void
+   sig: public void Disconnect()  rva=488892 size=7 attrs=False
+   IL_0000: ldarg.0
+   IL_0001: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_0006: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::GetDictionary():object
+   sig: public object GetDictionary()  rva=488900 size=46 attrs=False
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_0006: brtrue.s IL_0013
+   IL_0008: ldstr "Link is closed"
+   IL_000d: newobj MTS.Controller.ICCAPI.CCApiLinkClosedException::.ctor(string)
+   IL_0012: throw
+   IL_0013: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor()
+   IL_0018: stloc.0
+   IL_0019: ldloc.0
+   IL_001a: ldc.i4.4
+   IL_001b: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetMessageType(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes)
+   IL_0020: ldarg.0
+   IL_0021: ldloc.0
+   IL_0022: ldstr "O"
+   IL_0027: ldnull
+   IL_0028: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_002d: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::GetTypeString(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, MTS.Controller.CCAPI.Oliver.Coops.Selector):string
+   sig: private string GetTypeString(MTS.Controller.CCAPI.Oliver.Coops.CoopsId receiver, MTS.Controller.CCAPI.Oliver.Coops.Selector selector)  rva=488960 size=72 attrs=False
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer', 'object']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_0006: brtrue.s IL_0013
+   IL_0008: ldstr "Link is closed"
+   IL_000d: newobj MTS.Controller.ICCAPI.CCApiLinkClosedException::.ctor(string)
+   IL_0012: throw
+   IL_0013: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor()
+   IL_0018: stloc.0
+   IL_0019: ldloc.0
+   IL_001a: ldc.i4.6
+   IL_001b: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetMessageType(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes)
+   IL_0020: ldloc.0
+   IL_0021: ldarg.1
+   IL_0022: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0027: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetValueAsInt(int)
+   IL_002c: ldloc.0
+   IL_002d: ldarg.2
+   IL_002e: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetSelector(MTS.Controller.CCAPI.Oliver.Coops.Selector)
+   IL_0033: ldarg.0
+   IL_0034: ldloc.0
+   IL_0035: ldstr ""
+   IL_003a: ldnull
+   IL_003b: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_0040: stloc.1
+   IL_0041: ldloc.1
+   IL_0042: isinst string
+   IL_0047: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Receive(MTS.Controller.CCAPI.Oliver.Coops.IContext):bool
+   sig: public bool Receive(MTS.Controller.CCAPI.Oliver.Coops.IContext appContext)  rva=489044 size=220 attrs=False
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer', 'int', 'int', 'int', 'System.Net.Sockets.SocketException', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_0006: brfalse.s IL_000b
+   IL_0008: ldarg.1
+   IL_0009: brtrue.s IL_000d
+   IL_000b: ldc.i4.0
+   IL_000c: ret
+   IL_000d: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor()
+   IL_0012: stloc.0
+   IL_0013: ldc.i4.0
+   IL_0014: stloc.1
+   IL_0015: call MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::get_ValidMessageSize()
+   IL_001a: stloc.2
+   IL_001b: ldc.i4.0
+   IL_001c: stloc.3
+   IL_001d: br.s IL_0073
+   IL_001f: ldarg.0
+   IL_0020: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_0025: ldc.i4.1
+   IL_0026: bne.un.s IL_003d
+   IL_0028: ldarg.0
+   IL_0029: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_002e: ldloc.0
+   IL_002f: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::Buffer()
+   IL_0034: ldloc.1
+   IL_0035: ldloc.2
+   IL_0036: ldc.i4.0
+   IL_0037: callvirt System.Net.Sockets.Socket::Receive(byte[], int, int, System.Net.Sockets.SocketFlags)
+   IL_003c: stloc.3
+   IL_003d: leave.s IL_0056
+   IL_003f: stloc.s 4
+   IL_0041: ldarg.0
+   IL_0042: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::parentContext
+   IL_0047: ldloc.s 4
+   IL_0049: ldstr "Error occurred while performing asynchronous socket receive."
+   IL_004e: callvirt MTS.Controller.CCAPI.Oliver.Coops.IContext::WriteExceptionEntry(System.Exception, string)
+   IL_0053: ldloc.s 4
+   IL_0055: throw
+   IL_0056: ldarg.0
+   IL_0057: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_005c: brtrue.s IL_0060
+   IL_005e: ldc.i4.0
+   IL_005f: ret
+   IL_0060: ldloc.3
+   IL_0061: brtrue.s IL_006b
+   IL_0063: ldarg.0
+   IL_0064: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_0069: ldc.i4.0
+   IL_006a: ret
+   IL_006b: ldloc.2
+   IL_006c: ldloc.3
+   IL_006d: sub
+   IL_006e: stloc.2
+   IL_006f: ldloc.1
+   IL_0070: ldloc.3
+   IL_0071: add
+   IL_0072: stloc.1
+   IL_0073: ldloc.2
+   IL_0074: ldc.i4.0
+   IL_0075: bgt.s IL_001f
+   IL_0077: ldloc.0
+   IL_0078: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::MessageType()
+   IL_007d: stloc.s 6
+   IL_007f: ldloc.s 6
+   IL_0081: ldc.i4.0
+   IL_0082: beq.s IL_00ce
+   IL_0084: ldloc.s 6
+   IL_0086: ldc.i4.5
+   IL_0087: bne.un.s IL_00da
+   IL_0089: ldloc.0
+   IL_008a: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ValueAsInt()
+   IL_008f: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(int)
+   IL_0094: ldarg.0
+   IL_0095: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_009a: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::ToLocalObj(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, int)
+   IL_009f: stloc.s 5
+   IL_00a1: ldarg.1
+   IL_00a2: ldloc.s 5
+   IL_00a4: ldloc.0
+   IL_00a5: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::Selector()
+   IL_00aa: ldloc.0
+   IL_00ab: ldc.i4.0
+   IL_00ac: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::IntParam(int)
+   IL_00b1: ldloc.0
+   IL_00b2: ldc.i4.1
+   IL_00b3: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::IntParam(int)
+   IL_00b8: ldloc.0
+   IL_00b9: ldc.i4.2
+   IL_00ba: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::IntParam(int)
+   IL_00bf: ldloc.0
+   IL_00c0: ldc.i4.3
+   IL_00c1: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::IntParam(int)
+   IL_00c6: callvirt MTS.Controller.CCAPI.Oliver.Coops.IContext::Dispatch(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, MTS.Controller.CCAPI.Oliver.Coops.Selector, int, int, int, int)
+   IL_00cb: pop
+   IL_00cc: br.s IL_00da
+   IL_00ce: ldloc.0
+   IL_00cf: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ValueAsError()
+   IL_00d4: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_00d9: throw
+   IL_00da: ldc.i4.1
+   IL_00db: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Transmit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, MTS.Controller.CCAPI.Oliver.Coops.Selector, string, object[]):object
+   sig: public object Transmit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId receiver, MTS.Controller.CCAPI.Oliver.Coops.Selector selector, string typestring, object[] frame)  rva=489292 size=106 attrs=False
+   locals: ['string', 'MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer', 'object', 'object']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_0006: brtrue.s IL_0013
+   IL_0008: ldstr "Link is closed"
+   IL_000d: newobj MTS.Controller.ICCAPI.CCApiLinkClosedException::.ctor(string)
+   IL_0012: throw
+   IL_0013: ldarg.0
+   IL_0014: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncObj
+   IL_0019: dup
+   IL_001a: stloc.3
+   IL_001b: call System.Threading.Monitor::Enter(object)
+   IL_0020: ldarg.3
+   IL_0021: dup
+   IL_0022: brtrue.s IL_002d
+   IL_0024: pop
+   IL_0025: ldarg.0
+   IL_0026: ldarg.1
+   IL_0027: ldarg.2
+   IL_0028: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::GetTypeString(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, MTS.Controller.CCAPI.Oliver.Coops.Selector)
+   IL_002d: stloc.0
+   IL_002e: ldarg.0
+   IL_002f: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::portBuffer
+   IL_0034: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor(byte[])
+   IL_0039: stloc.1
+   IL_003a: ldloc.1
+   IL_003b: ldc.i4.5
+   IL_003c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetMessageType(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes)
+   IL_0041: ldloc.1
+   IL_0042: ldarg.1
+   IL_0043: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0048: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetValueAsInt(int)
+   IL_004d: ldloc.1
+   IL_004e: ldarg.2
+   IL_004f: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetSelector(MTS.Controller.CCAPI.Oliver.Coops.Selector)
+   IL_0054: ldarg.0
+   IL_0055: ldloc.1
+   IL_0056: ldloc.0
+   IL_0057: ldarg.s 4
+   IL_0059: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_005e: stloc.2
+   IL_005f: leave.s IL_0068
+   IL_0061: ldloc.3
+   IL_0062: call System.Threading.Monitor::Exit(object)
+   IL_0067: endfinally
+   IL_0068: ldloc.2
+   IL_0069: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::FindMacAddr(string):bool
+   sig: private bool FindMacAddr(string server)  rva=489428 size=221 attrs=False
+   locals: ['System.Net.NetworkInformation.NetworkInterface', 'System.Net.IPAddress[]', 'System.Net.IPAddress', 'int', 'uint', 'bool', 'System.Net.NetworkInformation.NetworkInterface[]', 'int', 'byte[]', 'System.Net.IPAddress[]', 'int']
+   IL_0000: ldarg.1
+   IL_0001: ldstr "127.0.0.1"
+   IL_0006: callvirt string::Equals(string)
+   IL_000b: brtrue.s IL_001b
+   IL_000d: ldarg.1
+   IL_000e: ldstr "localhost"
+   IL_0013: ldc.i4.3
+   IL_0014: callvirt string::Equals(string, System.StringComparison)
+   IL_0019: brfalse.s IL_007a
+   IL_001b: call System.Net.NetworkInformation.NetworkInterface::GetAllNetworkInterfaces()
+   IL_0020: stloc.s 6
+   IL_0022: ldc.i4.0
+   IL_0023: stloc.s 7
+   IL_0025: br.s IL_0060
+   IL_0027: ldloc.s 6
+   IL_0029: ldloc.s 7
+   IL_002b: ldelem.ref
+   IL_002c: stloc.0
+   IL_002d: ldloc.0
+   IL_002e: callvirt System.Net.NetworkInformation.NetworkInterface::get_OperationalStatus()
+   IL_0033: ldc.i4.1
+   IL_0034: bne.un.s IL_005a
+   IL_0036: ldarg.0
+   IL_0037: ldloc.0
+   IL_0038: callvirt System.Net.NetworkInformation.NetworkInterface::GetPhysicalAddress()
+   IL_003d: callvirt System.Net.NetworkInformation.PhysicalAddress::GetAddressBytes()
+   IL_0042: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::macAddr
+   IL_0047: ldarg.0
+   IL_0048: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::macAddr
+   IL_004d: ldlen
+   IL_004e: conv.i4
+   IL_004f: ldc.i4.0
+   IL_0050: ble.s IL_005a
+   IL_0052: ldc.i4.1
+   IL_0053: stloc.s 5
+   IL_0055: leave IL_00da
+   IL_005a: ldloc.s 7
+   IL_005c: ldc.i4.1
+   IL_005d: add
+   IL_005e: stloc.s 7
+   IL_0060: ldloc.s 7
+   IL_0062: ldloc.s 6
+   IL_0064: ldlen
+   IL_0065: conv.i4
+   IL_0066: blt.s IL_0027
+   IL_0068: ldarg.0
+   IL_0069: ldc.i4.6
+   IL_006a: newarr byte
+   IL_006f: stloc.s 8
+   IL_0071: ldloc.s 8
+   IL_0073: stfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::macAddr
+   IL_0078: ldc.i4.1
+   IL_0079: ret
+   IL_007a: ldarg.1
+   IL_007b: call System.Net.Dns::GetHostAddresses(string)
+   IL_0080: stloc.1
+   IL_0081: ldloc.1
+   IL_0082: stloc.s 9
+   IL_0084: ldc.i4.0
+   IL_0085: stloc.s 10
+   IL_0087: br.s IL_00d0
+   IL_0089: ldloc.s 9
+   IL_008b: ldloc.s 10
+   IL_008d: ldelem.ref
+   IL_008e: stloc.2
+   IL_008f: ldloc.2
+   IL_0090: callvirt System.Net.IPAddress::get_AddressFamily()
+   IL_0095: ldc.i4.2
+   IL_0096: bne.un.s IL_00ca
+   IL_0098: ldloc.2
+   IL_0099: callvirt System.Net.IPAddress::GetAddressBytes()
+   IL_009e: ldc.i4.0
+   IL_009f: call System.BitConverter::ToInt32(byte[], int)
+   IL_00a4: stloc.3
+   IL_00a5: ldarg.0
+   IL_00a6: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::macAddr
+   IL_00ab: ldlen
+   IL_00ac: conv.i4
+   IL_00ad: stloc.s 4
+   IL_00af: ldloc.3
+   IL_00b0: ldc.i4.0
+   IL_00b1: ldarg.0
+   IL_00b2: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::macAddr
+   IL_00b7: ldloca.s 4
+   IL_00b9: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::SendARP(int, int, byte[], ref uint)
+   IL_00be: brfalse.s IL_00c5
+   IL_00c0: ldc.i4.0
+   IL_00c1: stloc.s 5
+   IL_00c3: leave.s IL_00da
+   IL_00c5: ldc.i4.1
+   IL_00c6: stloc.s 5
+   IL_00c8: leave.s IL_00da
+   IL_00ca: ldloc.s 10
+   IL_00cc: ldc.i4.1
+   IL_00cd: add
+   IL_00ce: stloc.s 10
+   IL_00d0: ldloc.s 10
+   IL_00d2: ldloc.s 9
+   IL_00d4: ldlen
+   IL_00d5: conv.i4
+   IL_00d6: blt.s IL_0089
+   IL_00d8: ldc.i4.0
+   IL_00d9: ret
+   IL_00da: ldloc.s 5
+   IL_00dc: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Unstackit(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[], ref int, ref int):bool
+   sig: private bool Unstackit(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer msg, string typeStr, object[] frame, ref int readSize, ref int writeSize)  rva=489664 size=2124 attrs=False
+   locals: ['int', 'bool', 'System.CharEnumerator', 'System.Collections.IEnumerator', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsId', 'double[]', 'int', 'int', 'int', 'int', 'int', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<int>', 'char', 'char', 'char', 'char', 'char', 'char', 'char']
+   IL_0000: ldarg.s 4
+   IL_0002: ldc.i4.0
+   IL_0003: stind.i4
+   IL_0004: ldarg.s 5
+   IL_0006: ldc.i4.0
+   IL_0007: stind.i4
+   IL_0008: ldc.i4.0
+   IL_0009: stloc.0
+   IL_000a: ldc.i4.0
+   IL_000b: stloc.1
+   IL_000c: ldarg.2
+   IL_000d: call string::IsNullOrEmpty(string)
+   IL_0012: brfalse.s IL_0016
+   IL_0014: ldc.i4.0
+   IL_0015: ret
+   IL_0016: ldarg.2
+   IL_0017: callvirt string::get_Length()
+   IL_001c: ldc.i4.1
+   IL_001d: bgt.s IL_0021
+   IL_001f: ldc.i4.0
+   IL_0020: ret
+   IL_0021: ldarg.3
+   IL_0022: brtrue.s IL_0026
+   IL_0024: ldc.i4.0
+   IL_0025: ret
+   IL_0026: ldarg.3
+   IL_0027: ldlen
+   IL_0028: conv.i4
+   IL_0029: brtrue.s IL_002d
+   IL_002b: ldc.i4.0
+   IL_002c: ret
+   IL_002d: ldarg.2
+   IL_002e: callvirt string::GetEnumerator()
+   IL_0033: stloc.2
+   IL_0034: ldarg.3
+   IL_0035: callvirt System.Array::GetEnumerator()
+   IL_003a: stloc.3
+   IL_003b: ldloc.2
+   IL_003c: callvirt System.CharEnumerator::MoveNext()
+   IL_0041: pop
+   IL_0042: br IL_083f
+   IL_0047: ldloc.3
+   IL_0048: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_004d: pop
+   IL_004e: ldloc.2
+   IL_004f: callvirt System.CharEnumerator::get_Current()
+   IL_0054: stloc.s 12
+   IL_0056: ldloc.s 12
+   IL_0058: ldc.i4.s 73
+   IL_005a: bgt.s IL_009b
+   IL_005c: ldloc.s 12
+   IL_005e: ldc.i4.s 60
+   IL_0060: sub
+   IL_0061: switch IL_01d0, IL_0834, IL_03f6
+   IL_0072: ldloc.s 12
+   IL_0074: ldc.i4.s 66
+   IL_0076: sub
+   IL_0077: switch IL_00e4, IL_0834, IL_0198, IL_0834, IL_017d
+   IL_0090: ldloc.s 12
+   IL_0092: ldc.i4.s 73
+   IL_0094: beq.s IL_00e4
+   IL_0096: br IL_0834
+   IL_009b: ldloc.s 12
+   IL_009d: ldc.i4.s 83
+   IL_009f: bgt.s IL_00cd
+   IL_00a1: ldloc.s 12
+   IL_00a3: ldc.i4.s 76
+   IL_00a5: sub
+   IL_00a6: switch IL_00e4, IL_0834, IL_0834, IL_00ff, IL_012e
+   IL_00bf: ldloc.s 12
+   IL_00c1: ldc.i4.s 83
+   IL_00c3: beq IL_014e
+   IL_00c8: br IL_0834
+   IL_00cd: ldloc.s 12
+   IL_00cf: ldc.i4.s 87
+   IL_00d1: beq IL_0172
+   IL_00d6: ldloc.s 12
+   IL_00d8: ldc.i4.s 123
+   IL_00da: beq IL_063b
+   IL_00df: br IL_0834
+   IL_00e4: ldarg.1
+   IL_00e5: ldloc.0
+   IL_00e6: dup
+   IL_00e7: ldc.i4.1
+   IL_00e8: add
+   IL_00e9: stloc.0
+   IL_00ea: ldloc.3
+   IL_00eb: callvirt System.Collections.IEnumerator::get_Current()
+   IL_00f0: unbox.any int
+   IL_00f5: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_00fa: br IL_083f
+   IL_00ff: ldloc.3
+   IL_0100: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0105: unbox.any MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   IL_010a: ldarg.0
+   IL_010b: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_0110: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::ToRemoteObj(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, int)
+   IL_0115: stloc.s 4
+   IL_0117: ldarg.1
+   IL_0118: ldloc.0
+   IL_0119: dup
+   IL_011a: ldc.i4.1
+   IL_011b: add
+   IL_011c: stloc.0
+   IL_011d: ldloc.s 4
+   IL_011f: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0124: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0129: br IL_083f
+   IL_012e: ldarg.1
+   IL_012f: ldloc.0
+   IL_0130: dup
+   IL_0131: ldc.i4.1
+   IL_0132: add
+   IL_0133: stloc.0
+   IL_0134: ldloc.3
+   IL_0135: callvirt System.Collections.IEnumerator::get_Current()
+   IL_013a: unbox.any MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   IL_013f: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(MTS.Controller.CCAPI.Oliver.Coops.CoopsId)
+   IL_0144: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0149: br IL_083f
+   IL_014e: ldarg.1
+   IL_014f: ldloc.0
+   IL_0150: dup
+   IL_0151: ldc.i4.1
+   IL_0152: add
+   IL_0153: stloc.0
+   IL_0154: ldloc.3
+   IL_0155: callvirt System.Collections.IEnumerator::get_Current()
+   IL_015a: isinst string
+   IL_015f: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetStringParam(int, string)
+   IL_0164: ldarg.s 5
+   IL_0166: ldarg.1
+   IL_0167: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_016c: stind.i4
+   IL_016d: br IL_083f
+   IL_0172: ldstr "SocketDownLink - Wide character strings have not been implemented"
+   IL_0177: newobj System.NotImplementedException::.ctor(string)
+   IL_017c: throw
+   IL_017d: ldarg.1
+   IL_017e: ldloc.0
+   IL_017f: dup
+   IL_0180: ldc.i4.1
+   IL_0181: add
+   IL_0182: stloc.0
+   IL_0183: ldloc.3
+   IL_0184: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0189: unbox.any float
+   IL_018e: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetFloatParam(int, float)
+   IL_0193: br IL_083f
+   IL_0198: ldc.i4.1
+   IL_0199: newarr double
+   IL_019e: stloc.s 5
+   IL_01a0: ldloc.s 5
+   IL_01a2: ldc.i4.0
+   IL_01a3: ldloc.3
+   IL_01a4: callvirt System.Collections.IEnumerator::get_Current()
+   IL_01a9: unbox.any double
+   IL_01ae: stelem.r8
+   IL_01af: ldarg.1
+   IL_01b0: ldloc.0
+   IL_01b1: dup
+   IL_01b2: ldc.i4.1
+   IL_01b3: add
+   IL_01b4: stloc.0
+   IL_01b5: ldc.i4.1
+   IL_01b6: ldloc.s 5
+   IL_01b8: call MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>::op_Implicit(double[])
+   IL_01bd: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetDoubleArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>)
+   IL_01c2: ldarg.s 5
+   IL_01c4: ldarg.1
+   IL_01c5: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_01ca: stind.i4
+   IL_01cb: br IL_083f
+   IL_01d0: ldc.i4.0
+   IL_01d1: stloc.s 6
+   IL_01d3: ldloc.2
+   IL_01d4: callvirt System.CharEnumerator::MoveNext()
+   IL_01d9: pop
+   IL_01da: ldloc.2
+   IL_01db: callvirt System.CharEnumerator::get_Current()
+   IL_01e0: stloc.s 13
+   IL_01e2: ldloc.s 13
+   IL_01e4: ldc.i4.s 73
+   IL_01e6: beq.s IL_01ee
+   IL_01e8: ldloc.s 13
+   IL_01ea: ldc.i4.s 76
+   IL_01ec: bne.un.s IL_0204
+   IL_01ee: ldloc.3
+   IL_01ef: callvirt System.Collections.IEnumerator::get_Current()
+   IL_01f4: unbox.any int
+   IL_01f9: stloc.s 6
+   IL_01fb: ldloc.3
+   IL_01fc: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_0201: pop
+   IL_0202: br.s IL_020f
+   IL_0204: ldstr "SocketDownLink - Invalid type string"
+   IL_0209: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_020e: throw
+   IL_020f: ldloc.2
+   IL_0210: callvirt System.CharEnumerator::MoveNext()
+   IL_0215: pop
+   IL_0216: ldloc.2
+   IL_0217: callvirt System.CharEnumerator::get_Current()
+   IL_021c: stloc.s 14
+   IL_021e: ldloc.s 14
+   IL_0220: ldc.i4.s 80
+   IL_0222: bgt.s IL_026b
+   IL_0224: ldloc.s 14
+   IL_0226: ldc.i4.s 66
+   IL_0228: sub
+   IL_0229: switch IL_0288, IL_03e4, IL_0384, IL_03e4, IL_0354
+   IL_0242: ldloc.s 14
+   IL_0244: ldc.i4.s 73
+   IL_0246: beq.s IL_0288
+   IL_0248: ldloc.s 14
+   IL_024a: ldc.i4.s 76
+   IL_024c: sub
+   IL_024d: switch IL_0288, IL_03e4, IL_03e4, IL_02ee, IL_0321
+   IL_0266: br IL_03e4
+   IL_026b: ldloc.s 14
+   IL_026d: ldc.i4.s 83
+   IL_026f: beq IL_03b4
+   IL_0274: ldloc.s 14
+   IL_0276: ldc.i4.s 87
+   IL_0278: beq IL_03d9
+   IL_027d: ldloc.s 14
+   IL_027f: ldc.i4.s 98
+   IL_0281: beq.s IL_02bb
+   IL_0283: br IL_03e4
+   IL_0288: ldarg.1
+   IL_0289: ldloc.0
+   IL_028a: dup
+   IL_028b: ldc.i4.1
+   IL_028c: add
+   IL_028d: stloc.0
+   IL_028e: ldloc.s 6
+   IL_0290: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0295: ldarg.1
+   IL_0296: ldloc.0
+   IL_0297: dup
+   IL_0298: ldc.i4.1
+   IL_0299: add
+   IL_029a: stloc.0
+   IL_029b: ldloc.s 6
+   IL_029d: ldloc.3
+   IL_029e: callvirt System.Collections.IEnumerator::get_Current()
+   IL_02a3: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>
+   IL_02a8: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveIntArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>)
+   IL_02ad: ldarg.s 4
+   IL_02af: ldarg.1
+   IL_02b0: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_02b5: stind.i4
+   IL_02b6: br IL_03ef
+   IL_02bb: ldarg.1
+   IL_02bc: ldloc.0
+   IL_02bd: dup
+   IL_02be: ldc.i4.1
+   IL_02bf: add
+   IL_02c0: stloc.0
+   IL_02c1: ldloc.s 6
+   IL_02c3: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_02c8: ldarg.1
+   IL_02c9: ldloc.0
+   IL_02ca: dup
+   IL_02cb: ldc.i4.1
+   IL_02cc: add
+   IL_02cd: stloc.0
+   IL_02ce: ldloc.s 6
+   IL_02d0: ldloc.3
+   IL_02d1: callvirt System.Collections.IEnumerator::get_Current()
+   IL_02d6: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>
+   IL_02db: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveByteArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>)
+   IL_02e0: ldarg.s 4
+   IL_02e2: ldarg.1
+   IL_02e3: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_02e8: stind.i4
+   IL_02e9: br IL_03ef
+   IL_02ee: ldarg.1
+   IL_02ef: ldloc.0
+   IL_02f0: dup
+   IL_02f1: ldc.i4.1
+   IL_02f2: add
+   IL_02f3: stloc.0
+   IL_02f4: ldloc.s 6
+   IL_02f6: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_02fb: ldarg.1
+   IL_02fc: ldloc.0
+   IL_02fd: dup
+   IL_02fe: ldc.i4.1
+   IL_02ff: add
+   IL_0300: stloc.0
+   IL_0301: ldloc.s 6
+   IL_0303: ldloc.3
+   IL_0304: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0309: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_030e: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveIDArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_0313: ldarg.s 4
+   IL_0315: ldarg.1
+   IL_0316: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_031b: stind.i4
+   IL_031c: br IL_03ef
+   IL_0321: ldarg.1
+   IL_0322: ldloc.0
+   IL_0323: dup
+   IL_0324: ldc.i4.1
+   IL_0325: add
+   IL_0326: stloc.0
+   IL_0327: ldloc.s 6
+   IL_0329: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_032e: ldarg.1
+   IL_032f: ldloc.0
+   IL_0330: dup
+   IL_0331: ldc.i4.1
+   IL_0332: add
+   IL_0333: stloc.0
+   IL_0334: ldloc.s 6
+   IL_0336: ldloc.3
+   IL_0337: callvirt System.Collections.IEnumerator::get_Current()
+   IL_033c: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_0341: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveIDArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_0346: ldarg.s 4
+   IL_0348: ldarg.1
+   IL_0349: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_034e: stind.i4
+   IL_034f: br IL_03ef
+   IL_0354: ldarg.1
+   IL_0355: ldloc.0
+   IL_0356: dup
+   IL_0357: ldc.i4.1
+   IL_0358: add
+   IL_0359: stloc.0
+   IL_035a: ldloc.s 6
+   IL_035c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0361: ldarg.1
+   IL_0362: ldloc.0
+   IL_0363: dup
+   IL_0364: ldc.i4.1
+   IL_0365: add
+   IL_0366: stloc.0
+   IL_0367: ldloc.s 6
+   IL_0369: ldloc.3
+   IL_036a: callvirt System.Collections.IEnumerator::get_Current()
+   IL_036f: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>
+   IL_0374: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveFloatArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>)
+   IL_0379: ldarg.s 4
+   IL_037b: ldarg.1
+   IL_037c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_0381: stind.i4
+   IL_0382: br.s IL_03ef
+   IL_0384: ldarg.1
+   IL_0385: ldloc.0
+   IL_0386: dup
+   IL_0387: ldc.i4.1
+   IL_0388: add
+   IL_0389: stloc.0
+   IL_038a: ldloc.s 6
+   IL_038c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0391: ldarg.1
+   IL_0392: ldloc.0
+   IL_0393: dup
+   IL_0394: ldc.i4.1
+   IL_0395: add
+   IL_0396: stloc.0
+   IL_0397: ldloc.s 6
+   IL_0399: ldloc.3
+   IL_039a: callvirt System.Collections.IEnumerator::get_Current()
+   IL_039f: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>
+   IL_03a4: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveDoubleArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>)
+   IL_03a9: ldarg.s 4
+   IL_03ab: ldarg.1
+   IL_03ac: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_03b1: stind.i4
+   IL_03b2: br.s IL_03ef
+   IL_03b4: ldarg.1
+   IL_03b5: ldloc.0
+   IL_03b6: dup
+   IL_03b7: ldc.i4.1
+   IL_03b8: add
+   IL_03b9: stloc.0
+   IL_03ba: ldloc.s 6
+   IL_03bc: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_03c1: ldarg.1
+   IL_03c2: ldloc.0
+   IL_03c3: dup
+   IL_03c4: ldc.i4.1
+   IL_03c5: add
+   IL_03c6: stloc.0
+   IL_03c7: ldloc.s 6
+   IL_03c9: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveStringArrayParam(int, int)
+   IL_03ce: ldarg.s 4
+   IL_03d0: ldarg.1
+   IL_03d1: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_03d6: stind.i4
+   IL_03d7: br.s IL_03ef
+   IL_03d9: ldstr "SocketDownLink - Wide character strings have not been implemented"
+   IL_03de: newobj System.NotImplementedException::.ctor(string)
+   IL_03e3: throw
+   IL_03e4: ldstr "SocketDownLink - Invalid type string"
+   IL_03e9: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_03ee: throw
+   IL_03ef: ldc.i4.1
+   IL_03f0: stloc.1
+   IL_03f1: br IL_083f
+   IL_03f6: ldc.i4.0
+   IL_03f7: stloc.s 7
+   IL_03f9: ldloc.2
+   IL_03fa: callvirt System.CharEnumerator::MoveNext()
+   IL_03ff: pop
+   IL_0400: ldloc.2
+   IL_0401: callvirt System.CharEnumerator::get_Current()
+   IL_0406: stloc.s 15
+   IL_0408: ldloc.s 15
+   IL_040a: ldc.i4.s 73
+   IL_040c: beq.s IL_0414
+   IL_040e: ldloc.s 15
+   IL_0410: ldc.i4.s 76
+   IL_0412: bne.un.s IL_042a
+   IL_0414: ldloc.3
+   IL_0415: callvirt System.Collections.IEnumerator::get_Current()
+   IL_041a: unbox.any int
+   IL_041f: stloc.s 7
+   IL_0421: ldloc.3
+   IL_0422: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_0427: pop
+   IL_0428: br.s IL_0435
+   IL_042a: ldstr "SocketDownLink - Invalid type string"
+   IL_042f: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_0434: throw
+   IL_0435: ldloc.2
+   IL_0436: callvirt System.CharEnumerator::MoveNext()
+   IL_043b: pop
+   IL_043c: ldloc.2
+   IL_043d: callvirt System.CharEnumerator::get_Current()
+   IL_0442: stloc.s 16
+   IL_0444: ldloc.s 16
+   IL_0446: ldc.i4.s 80
+   IL_0448: bgt.s IL_0491
+   IL_044a: ldloc.s 16
+   IL_044c: ldc.i4.s 66
+   IL_044e: sub
+   IL_044f: switch IL_04ae, IL_0630, IL_05b9, IL_0630, IL_0586
+   IL_0468: ldloc.s 16
+   IL_046a: ldc.i4.s 73
+   IL_046c: beq.s IL_04ae
+   IL_046e: ldloc.s 16
+   IL_0470: ldc.i4.s 76
+   IL_0472: sub
+   IL_0473: switch IL_04ae, IL_0630, IL_0630, IL_0514, IL_054d
+   IL_048c: br IL_0630
+   IL_0491: ldloc.s 16
+   IL_0493: ldc.i4.s 83
+   IL_0495: beq IL_05ec
+   IL_049a: ldloc.s 16
+   IL_049c: ldc.i4.s 87
+   IL_049e: beq IL_0625
+   IL_04a3: ldloc.s 16
+   IL_04a5: ldc.i4.s 98
+   IL_04a7: beq.s IL_04e1
+   IL_04a9: br IL_0630
+   IL_04ae: ldarg.1
+   IL_04af: ldloc.0
+   IL_04b0: dup
+   IL_04b1: ldc.i4.1
+   IL_04b2: add
+   IL_04b3: stloc.0
+   IL_04b4: ldloc.s 7
+   IL_04b6: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_04bb: ldarg.1
+   IL_04bc: ldloc.0
+   IL_04bd: dup
+   IL_04be: ldc.i4.1
+   IL_04bf: add
+   IL_04c0: stloc.0
+   IL_04c1: ldloc.s 7
+   IL_04c3: ldloc.3
+   IL_04c4: callvirt System.Collections.IEnumerator::get_Current()
+   IL_04c9: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>
+   IL_04ce: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>)
+   IL_04d3: ldarg.s 5
+   IL_04d5: ldarg.1
+   IL_04d6: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_04db: stind.i4
+   IL_04dc: br IL_083f
+   IL_04e1: ldarg.1
+   IL_04e2: ldloc.0
+   IL_04e3: dup
+   IL_04e4: ldc.i4.1
+   IL_04e5: add
+   IL_04e6: stloc.0
+   IL_04e7: ldloc.s 7
+   IL_04e9: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_04ee: ldarg.1
+   IL_04ef: ldloc.0
+   IL_04f0: dup
+   IL_04f1: ldc.i4.1
+   IL_04f2: add
+   IL_04f3: stloc.0
+   IL_04f4: ldloc.s 7
+   IL_04f6: ldloc.3
+   IL_04f7: callvirt System.Collections.IEnumerator::get_Current()
+   IL_04fc: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>
+   IL_0501: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveByteArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>)
+   IL_0506: ldarg.s 5
+   IL_0508: ldarg.1
+   IL_0509: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_050e: stind.i4
+   IL_050f: br IL_083f
+   IL_0514: ldarg.1
+   IL_0515: ldloc.0
+   IL_0516: dup
+   IL_0517: ldc.i4.1
+   IL_0518: add
+   IL_0519: stloc.0
+   IL_051a: ldloc.s 7
+   IL_051c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0521: ldarg.1
+   IL_0522: ldloc.0
+   IL_0523: dup
+   IL_0524: ldc.i4.1
+   IL_0525: add
+   IL_0526: stloc.0
+   IL_0527: ldloc.s 7
+   IL_0529: ldarg.0
+   IL_052a: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_052f: ldloc.3
+   IL_0530: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0535: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_053a: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIDArrayParam(int, int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_053f: ldarg.s 5
+   IL_0541: ldarg.1
+   IL_0542: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_0547: stind.i4
+   IL_0548: br IL_083f
+   IL_054d: ldarg.1
+   IL_054e: ldloc.0
+   IL_054f: dup
+   IL_0550: ldc.i4.1
+   IL_0551: add
+   IL_0552: stloc.0
+   IL_0553: ldloc.s 7
+   IL_0555: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_055a: ldarg.1
+   IL_055b: ldloc.0
+   IL_055c: dup
+   IL_055d: ldc.i4.1
+   IL_055e: add
+   IL_055f: stloc.0
+   IL_0560: ldloc.s 7
+   IL_0562: ldarg.0
+   IL_0563: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_0568: ldloc.3
+   IL_0569: callvirt System.Collections.IEnumerator::get_Current()
+   IL_056e: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_0573: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIDArrayParam(int, int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_0578: ldarg.s 5
+   IL_057a: ldarg.1
+   IL_057b: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_0580: stind.i4
+   IL_0581: br IL_083f
+   IL_0586: ldarg.1
+   IL_0587: ldloc.0
+   IL_0588: dup
+   IL_0589: ldc.i4.1
+   IL_058a: add
+   IL_058b: stloc.0
+   IL_058c: ldloc.s 7
+   IL_058e: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0593: ldarg.1
+   IL_0594: ldloc.0
+   IL_0595: dup
+   IL_0596: ldc.i4.1
+   IL_0597: add
+   IL_0598: stloc.0
+   IL_0599: ldloc.s 7
+   IL_059b: ldloc.3
+   IL_059c: callvirt System.Collections.IEnumerator::get_Current()
+   IL_05a1: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>
+   IL_05a6: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetFloatArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>)
+   IL_05ab: ldarg.s 5
+   IL_05ad: ldarg.1
+   IL_05ae: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_05b3: stind.i4
+   IL_05b4: br IL_083f
+   IL_05b9: ldarg.1
+   IL_05ba: ldloc.0
+   IL_05bb: dup
+   IL_05bc: ldc.i4.1
+   IL_05bd: add
+   IL_05be: stloc.0
+   IL_05bf: ldloc.s 7
+   IL_05c1: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_05c6: ldarg.1
+   IL_05c7: ldloc.0
+   IL_05c8: dup
+   IL_05c9: ldc.i4.1
+   IL_05ca: add
+   IL_05cb: stloc.0
+   IL_05cc: ldloc.s 7
+   IL_05ce: ldloc.3
+   IL_05cf: callvirt System.Collections.IEnumerator::get_Current()
+   IL_05d4: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>
+   IL_05d9: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetDoubleArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>)
+   IL_05de: ldarg.s 5
+   IL_05e0: ldarg.1
+   IL_05e1: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_05e6: stind.i4
+   IL_05e7: br IL_083f
+   IL_05ec: ldloc.0
+   IL_05ed: dup
+   IL_05ee: ldc.i4.1
+   IL_05ef: add
+   IL_05f0: stloc.0
+   IL_05f1: stloc.s 8
+   IL_05f3: ldarg.1
+   IL_05f4: ldloc.0
+   IL_05f5: dup
+   IL_05f6: ldc.i4.1
+   IL_05f7: add
+   IL_05f8: stloc.0
+   IL_05f9: ldloc.s 7
+   IL_05fb: ldloc.3
+   IL_05fc: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0601: castclass string
+   IL_0606: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetStringArrayParam(int, int, string)
+   IL_060b: stloc.s 9
+   IL_060d: ldarg.1
+   IL_060e: ldloc.s 8
+   IL_0610: ldloc.s 9
+   IL_0612: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0617: ldarg.s 5
+   IL_0619: ldarg.1
+   IL_061a: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_061f: stind.i4
+   IL_0620: br IL_083f
+   IL_0625: ldstr "SocketDownLink - Wide character strings have not been implemented"
+   IL_062a: newobj System.NotImplementedException::.ctor(string)
+   IL_062f: throw
+   IL_0630: ldstr "SocketDownLink - Invalid type string"
+   IL_0635: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_063a: throw
+   IL_063b: ldc.i4.0
+   IL_063c: stloc.s 10
+   IL_063e: ldloc.2
+   IL_063f: callvirt System.CharEnumerator::MoveNext()
+   IL_0644: pop
+   IL_0645: ldloc.2
+   IL_0646: callvirt System.CharEnumerator::get_Current()
+   IL_064b: stloc.s 17
+   IL_064d: ldloc.s 17
+   IL_064f: ldc.i4.s 73
+   IL_0651: beq.s IL_0659
+   IL_0653: ldloc.s 17
+   IL_0655: ldc.i4.s 76
+   IL_0657: bne.un.s IL_0678
+   IL_0659: ldloc.3
+   IL_065a: callvirt System.Collections.IEnumerator::get_Current()
+   IL_065f: castclass MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<int>
+   IL_0664: stloc.s 11
+   IL_0666: ldloc.s 11
+   IL_0668: callvirt MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<int>::get_Value()
+   IL_066d: stloc.s 10
+   IL_066f: ldloc.3
+   IL_0670: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_0675: pop
+   IL_0676: br.s IL_0683
+   IL_0678: ldstr "SocketDownLink - Invalid type string"
+   IL_067d: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_0682: throw
+   IL_0683: ldloc.2
+   IL_0684: callvirt System.CharEnumerator::MoveNext()
+   IL_0689: pop
+   IL_068a: ldloc.2
+   IL_068b: callvirt System.CharEnumerator::get_Current()
+   IL_0690: stloc.s 18
+   IL_0692: ldloc.s 18
+   IL_0694: ldc.i4.s 80
+   IL_0696: bgt.s IL_06df
+   IL_0698: ldloc.s 18
+   IL_069a: ldc.i4.s 66
+   IL_069c: sub
+   IL_069d: switch IL_06fc, IL_0825, IL_07c5, IL_0825, IL_0795
+   IL_06b6: ldloc.s 18
+   IL_06b8: ldc.i4.s 73
+   IL_06ba: beq.s IL_06fc
+   IL_06bc: ldloc.s 18
+   IL_06be: ldc.i4.s 76
+   IL_06c0: sub
+   IL_06c1: switch IL_06fc, IL_0825, IL_0825, IL_0762, IL_0762
+   IL_06da: br IL_0825
+   IL_06df: ldloc.s 18
+   IL_06e1: ldc.i4.s 83
+   IL_06e3: beq IL_07f5
+   IL_06e8: ldloc.s 18
+   IL_06ea: ldc.i4.s 87
+   IL_06ec: beq IL_081a
+   IL_06f1: ldloc.s 18
+   IL_06f3: ldc.i4.s 98
+   IL_06f5: beq.s IL_072f
+   IL_06f7: br IL_0825
+   IL_06fc: ldarg.1
+   IL_06fd: ldloc.0
+   IL_06fe: dup
+   IL_06ff: ldc.i4.1
+   IL_0700: add
+   IL_0701: stloc.0
+   IL_0702: ldloc.s 10
+   IL_0704: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0709: ldarg.1
+   IL_070a: ldloc.0
+   IL_070b: dup
+   IL_070c: ldc.i4.1
+   IL_070d: add
+   IL_070e: stloc.0
+   IL_070f: ldloc.s 10
+   IL_0711: ldloc.3
+   IL_0712: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0717: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>
+   IL_071c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveIntArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>)
+   IL_0721: ldarg.s 4
+   IL_0723: ldarg.1
+   IL_0724: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_0729: stind.i4
+   IL_072a: br IL_0830
+   IL_072f: ldarg.1
+   IL_0730: ldloc.0
+   IL_0731: dup
+   IL_0732: ldc.i4.1
+   IL_0733: add
+   IL_0734: stloc.0
+   IL_0735: ldloc.s 10
+   IL_0737: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_073c: ldarg.1
+   IL_073d: ldloc.0
+   IL_073e: dup
+   IL_073f: ldc.i4.1
+   IL_0740: add
+   IL_0741: stloc.0
+   IL_0742: ldloc.s 10
+   IL_0744: ldloc.3
+   IL_0745: callvirt System.Collections.IEnumerator::get_Current()
+   IL_074a: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>
+   IL_074f: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveByteArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>)
+   IL_0754: ldarg.s 4
+   IL_0756: ldarg.1
+   IL_0757: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_075c: stind.i4
+   IL_075d: br IL_0830
+   IL_0762: ldarg.1
+   IL_0763: ldloc.0
+   IL_0764: dup
+   IL_0765: ldc.i4.1
+   IL_0766: add
+   IL_0767: stloc.0
+   IL_0768: ldloc.s 10
+   IL_076a: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_076f: ldarg.1
+   IL_0770: ldloc.0
+   IL_0771: dup
+   IL_0772: ldc.i4.1
+   IL_0773: add
+   IL_0774: stloc.0
+   IL_0775: ldloc.s 10
+   IL_0777: ldloc.3
+   IL_0778: callvirt System.Collections.IEnumerator::get_Current()
+   IL_077d: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_0782: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveIDArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_0787: ldarg.s 4
+   IL_0789: ldarg.1
+   IL_078a: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_078f: stind.i4
+   IL_0790: br IL_0830
+   IL_0795: ldarg.1
+   IL_0796: ldloc.0
+   IL_0797: dup
+   IL_0798: ldc.i4.1
+   IL_0799: add
+   IL_079a: stloc.0
+   IL_079b: ldloc.s 10
+   IL_079d: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_07a2: ldarg.1
+   IL_07a3: ldloc.0
+   IL_07a4: dup
+   IL_07a5: ldc.i4.1
+   IL_07a6: add
+   IL_07a7: stloc.0
+   IL_07a8: ldloc.s 10
+   IL_07aa: ldloc.3
+   IL_07ab: callvirt System.Collections.IEnumerator::get_Current()
+   IL_07b0: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>
+   IL_07b5: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveFloatArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>)
+   IL_07ba: ldarg.s 4
+   IL_07bc: ldarg.1
+   IL_07bd: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_07c2: stind.i4
+   IL_07c3: br.s IL_0830
+   IL_07c5: ldarg.1
+   IL_07c6: ldloc.0
+   IL_07c7: dup
+   IL_07c8: ldc.i4.1
+   IL_07c9: add
+   IL_07ca: stloc.0
+   IL_07cb: ldloc.s 10
+   IL_07cd: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_07d2: ldarg.1
+   IL_07d3: ldloc.0
+   IL_07d4: dup
+   IL_07d5: ldc.i4.1
+   IL_07d6: add
+   IL_07d7: stloc.0
+   IL_07d8: ldloc.s 10
+   IL_07da: ldloc.3
+   IL_07db: callvirt System.Collections.IEnumerator::get_Current()
+   IL_07e0: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>
+   IL_07e5: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveDoubleArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>)
+   IL_07ea: ldarg.s 4
+   IL_07ec: ldarg.1
+   IL_07ed: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_07f2: stind.i4
+   IL_07f3: br.s IL_0830
+   IL_07f5: ldarg.1
+   IL_07f6: ldloc.0
+   IL_07f7: dup
+   IL_07f8: ldc.i4.1
+   IL_07f9: add
+   IL_07fa: stloc.0
+   IL_07fb: ldloc.s 10
+   IL_07fd: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetIntParam(int, int)
+   IL_0802: ldarg.1
+   IL_0803: ldloc.0
+   IL_0804: dup
+   IL_0805: ldc.i4.1
+   IL_0806: add
+   IL_0807: stloc.0
+   IL_0808: ldloc.s 10
+   IL_080a: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ReserveStringArrayParam(int, int)
+   IL_080f: ldarg.s 4
+   IL_0811: ldarg.1
+   IL_0812: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ArrayParmsBytesUsed()
+   IL_0817: stind.i4
+   IL_0818: br.s IL_0830
+   IL_081a: ldstr "SocketDownLink - Wide character strings have not been implemented"
+   IL_081f: newobj System.NotImplementedException::.ctor(string)
+   IL_0824: throw
+   IL_0825: ldstr "SocketDownLink - Invalid type string"
+   IL_082a: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_082f: throw
+   IL_0830: ldc.i4.1
+   IL_0831: stloc.1
+   IL_0832: br.s IL_083f
+   IL_0834: ldstr "SocketDownLink - Invalid type string"
+   IL_0839: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_083e: throw
+   IL_083f: ldloc.2
+   IL_0840: callvirt System.CharEnumerator::MoveNext()
+   IL_0845: brtrue IL_0047
+   IL_084a: ldloc.1
+   IL_084b: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Restackit(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[]):void
+   sig: private void Restackit(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer msg, string typeStr, object[] frame)  rva=491800 size=1192 attrs=False
+   locals: ['int', 'System.CharEnumerator', 'System.Collections.IEnumerator', 'int', 'int', 'string', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>', 'int', 'int', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<int>', 'string', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>', 'char', 'char', 'char', 'char', 'char']
+   IL_0000: ldc.i4.0
+   IL_0001: stloc.0
+   IL_0002: ldarg.2
+   IL_0003: callvirt string::GetEnumerator()
+   IL_0008: stloc.1
+   IL_0009: ldarg.3
+   IL_000a: callvirt System.Array::GetEnumerator()
+   IL_000f: stloc.2
+   IL_0010: ldloc.1
+   IL_0011: callvirt System.CharEnumerator::MoveNext()
+   IL_0016: pop
+   IL_0017: br IL_049c
+   IL_001c: ldloc.2
+   IL_001d: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_0022: pop
+   IL_0023: ldloc.1
+   IL_0024: callvirt System.CharEnumerator::get_Current()
+   IL_0029: stloc.s 12
+   IL_002b: ldloc.s 12
+   IL_002d: ldc.i4.s 80
+   IL_002f: bgt.s IL_0099
+   IL_0031: ldloc.s 12
+   IL_0033: ldc.i4.s 70
+   IL_0035: bgt.s IL_0070
+   IL_0037: ldloc.s 12
+   IL_0039: ldc.i4.s 60
+   IL_003b: sub
+   IL_003c: switch IL_00fc, IL_0491, IL_02b7
+   IL_004d: ldloc.s 12
+   IL_004f: ldc.i4.s 66
+   IL_0051: sub
+   IL_0052: switch IL_00c4, IL_0491, IL_00f3, IL_0491, IL_00ea
+   IL_006b: br IL_0491
+   IL_0070: ldloc.s 12
+   IL_0072: ldc.i4.s 73
+   IL_0074: beq.s IL_00c4
+   IL_0076: ldloc.s 12
+   IL_0078: ldc.i4.s 76
+   IL_007a: sub
+   IL_007b: switch IL_00c4, IL_0491, IL_0491, IL_00c4, IL_00c4
+   IL_0094: br IL_0491
+   IL_0099: ldloc.s 12
+   IL_009b: ldc.i4.s 87
+   IL_009d: bgt.s IL_00b0
+   IL_009f: ldloc.s 12
+   IL_00a1: ldc.i4.s 83
+   IL_00a3: beq.s IL_00d6
+   IL_00a5: ldloc.s 12
+   IL_00a7: ldc.i4.s 87
+   IL_00a9: beq.s IL_00df
+   IL_00ab: br IL_0491
+   IL_00b0: ldloc.s 12
+   IL_00b2: ldc.i4.s 98
+   IL_00b4: beq.s IL_00cd
+   IL_00b6: ldloc.s 12
+   IL_00b8: ldc.i4.s 123
+   IL_00ba: beq IL_02d9
+   IL_00bf: br IL_0491
+   IL_00c4: ldloc.0
+   IL_00c5: ldc.i4.1
+   IL_00c6: add
+   IL_00c7: stloc.0
+   IL_00c8: br IL_049c
+   IL_00cd: ldloc.0
+   IL_00ce: ldc.i4.1
+   IL_00cf: add
+   IL_00d0: stloc.0
+   IL_00d1: br IL_049c
+   IL_00d6: ldloc.0
+   IL_00d7: ldc.i4.1
+   IL_00d8: add
+   IL_00d9: stloc.0
+   IL_00da: br IL_049c
+   IL_00df: ldstr "SocketDownLink - Wide character strings have not been implemented"
+   IL_00e4: newobj System.NotImplementedException::.ctor(string)
+   IL_00e9: throw
+   IL_00ea: ldloc.0
+   IL_00eb: ldc.i4.1
+   IL_00ec: add
+   IL_00ed: stloc.0
+   IL_00ee: br IL_049c
+   IL_00f3: ldloc.0
+   IL_00f4: ldc.i4.1
+   IL_00f5: add
+   IL_00f6: stloc.0
+   IL_00f7: br IL_049c
+   IL_00fc: ldc.i4.0
+   IL_00fd: stloc.3
+   IL_00fe: ldc.i4.0
+   IL_00ff: stloc.s 4
+   IL_0101: ldloc.1
+   IL_0102: callvirt System.CharEnumerator::MoveNext()
+   IL_0107: pop
+   IL_0108: ldloc.1
+   IL_0109: callvirt System.CharEnumerator::get_Current()
+   IL_010e: stloc.s 13
+   IL_0110: ldloc.s 13
+   IL_0112: ldc.i4.s 73
+   IL_0114: beq.s IL_011c
+   IL_0116: ldloc.s 13
+   IL_0118: ldc.i4.s 76
+   IL_011a: bne.un.s IL_013e
+   IL_011c: ldarg.1
+   IL_011d: ldloc.0
+   IL_011e: dup
+   IL_011f: ldc.i4.1
+   IL_0120: add
+   IL_0121: stloc.0
+   IL_0122: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::IntParam(int)
+   IL_0127: stloc.3
+   IL_0128: ldloc.2
+   IL_0129: callvirt System.Collections.IEnumerator::get_Current()
+   IL_012e: unbox.any int
+   IL_0133: stloc.s 4
+   IL_0135: ldloc.2
+   IL_0136: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_013b: pop
+   IL_013c: br.s IL_0149
+   IL_013e: ldstr "SocketDownLink - Invalid type string"
+   IL_0143: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_0148: throw
+   IL_0149: ldloc.1
+   IL_014a: callvirt System.CharEnumerator::MoveNext()
+   IL_014f: pop
+   IL_0150: ldloc.1
+   IL_0151: callvirt System.CharEnumerator::get_Current()
+   IL_0156: stloc.s 14
+   IL_0158: ldloc.s 14
+   IL_015a: ldc.i4.s 80
+   IL_015c: bgt.s IL_01a5
+   IL_015e: ldloc.s 14
+   IL_0160: ldc.i4.s 66
+   IL_0162: sub
+   IL_0163: switch IL_01c2, IL_02ac, IL_025a, IL_02ac, IL_023e
+   IL_017c: ldloc.s 14
+   IL_017e: ldc.i4.s 73
+   IL_0180: beq.s IL_01c2
+   IL_0182: ldloc.s 14
+   IL_0184: ldc.i4.s 76
+   IL_0186: sub
+   IL_0187: switch IL_01c2, IL_02ac, IL_02ac, IL_01fa, IL_021c
+   IL_01a0: br IL_02ac
+   IL_01a5: ldloc.s 14
+   IL_01a7: ldc.i4.s 83
+   IL_01a9: beq IL_0276
+   IL_01ae: ldloc.s 14
+   IL_01b0: ldc.i4.s 87
+   IL_01b2: beq IL_02a1
+   IL_01b7: ldloc.s 14
+   IL_01b9: ldc.i4.s 98
+   IL_01bb: beq.s IL_01de
+   IL_01bd: br IL_02ac
+   IL_01c2: ldarg.1
+   IL_01c3: ldloc.0
+   IL_01c4: dup
+   IL_01c5: ldc.i4.1
+   IL_01c6: add
+   IL_01c7: stloc.0
+   IL_01c8: ldloc.3
+   IL_01c9: ldloc.2
+   IL_01ca: callvirt System.Collections.IEnumerator::get_Current()
+   IL_01cf: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>
+   IL_01d4: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetIntArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>)
+   IL_01d9: br IL_049c
+   IL_01de: ldarg.1
+   IL_01df: ldloc.0
+   IL_01e0: dup
+   IL_01e1: ldc.i4.1
+   IL_01e2: add
+   IL_01e3: stloc.0
+   IL_01e4: ldloc.3
+   IL_01e5: ldloc.2
+   IL_01e6: callvirt System.Collections.IEnumerator::get_Current()
+   IL_01eb: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>
+   IL_01f0: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetByteArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>)
+   IL_01f5: br IL_049c
+   IL_01fa: ldarg.1
+   IL_01fb: ldloc.0
+   IL_01fc: dup
+   IL_01fd: ldc.i4.1
+   IL_01fe: add
+   IL_01ff: stloc.0
+   IL_0200: ldloc.3
+   IL_0201: ldarg.0
+   IL_0202: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_0207: ldloc.2
+   IL_0208: callvirt System.Collections.IEnumerator::get_Current()
+   IL_020d: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_0212: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetIDArrayParam(int, int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_0217: br IL_049c
+   IL_021c: ldarg.1
+   IL_021d: ldloc.0
+   IL_021e: dup
+   IL_021f: ldc.i4.1
+   IL_0220: add
+   IL_0221: stloc.0
+   IL_0222: ldloc.3
+   IL_0223: ldarg.0
+   IL_0224: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_0229: ldloc.2
+   IL_022a: callvirt System.Collections.IEnumerator::get_Current()
+   IL_022f: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_0234: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetIDArrayParam(int, int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_0239: br IL_049c
+   IL_023e: ldarg.1
+   IL_023f: ldloc.0
+   IL_0240: dup
+   IL_0241: ldc.i4.1
+   IL_0242: add
+   IL_0243: stloc.0
+   IL_0244: ldloc.3
+   IL_0245: ldloc.2
+   IL_0246: callvirt System.Collections.IEnumerator::get_Current()
+   IL_024b: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>
+   IL_0250: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetFloatArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>)
+   IL_0255: br IL_049c
+   IL_025a: ldarg.1
+   IL_025b: ldloc.0
+   IL_025c: dup
+   IL_025d: ldc.i4.1
+   IL_025e: add
+   IL_025f: stloc.0
+   IL_0260: ldloc.3
+   IL_0261: ldloc.2
+   IL_0262: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0267: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>
+   IL_026c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetDoubleArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>)
+   IL_0271: br IL_049c
+   IL_0276: ldarg.1
+   IL_0277: ldloc.0
+   IL_0278: dup
+   IL_0279: ldc.i4.1
+   IL_027a: add
+   IL_027b: stloc.0
+   IL_027c: ldloc.s 4
+   IL_027e: ldloc.3
+   IL_027f: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetStringArrayParam(int, int, int)
+   IL_0284: stloc.s 5
+   IL_0286: ldloc.2
+   IL_0287: callvirt System.Collections.IEnumerator::get_Current()
+   IL_028c: isinst MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>
+   IL_0291: stloc.s 6
+   IL_0293: ldloc.s 6
+   IL_0295: ldloc.s 5
+   IL_0297: callvirt MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>::set_Value(string)
+   IL_029c: br IL_049c
+   IL_02a1: ldstr "SocketDownLink - Wide character strings have not been implemented"
+   IL_02a6: newobj System.NotImplementedException::.ctor(string)
+   IL_02ab: throw
+   IL_02ac: ldstr "SocketDownLink - Invalid type string"
+   IL_02b1: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_02b6: throw
+   IL_02b7: ldloc.1
+   IL_02b8: callvirt System.CharEnumerator::MoveNext()
+   IL_02bd: pop
+   IL_02be: ldloc.0
+   IL_02bf: ldc.i4.1
+   IL_02c0: add
+   IL_02c1: stloc.0
+   IL_02c2: ldloc.2
+   IL_02c3: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_02c8: pop
+   IL_02c9: ldloc.1
+   IL_02ca: callvirt System.CharEnumerator::MoveNext()
+   IL_02cf: pop
+   IL_02d0: ldloc.0
+   IL_02d1: ldc.i4.1
+   IL_02d2: add
+   IL_02d3: stloc.0
+   IL_02d4: br IL_049c
+   IL_02d9: ldc.i4.0
+   IL_02da: stloc.s 7
+   IL_02dc: ldc.i4.0
+   IL_02dd: stloc.s 8
+   IL_02df: ldloc.1
+   IL_02e0: callvirt System.CharEnumerator::MoveNext()
+   IL_02e5: pop
+   IL_02e6: ldloc.1
+   IL_02e7: callvirt System.CharEnumerator::get_Current()
+   IL_02ec: stloc.s 15
+   IL_02ee: ldloc.s 15
+   IL_02f0: ldc.i4.s 73
+   IL_02f2: beq.s IL_02fa
+   IL_02f4: ldloc.s 15
+   IL_02f6: ldc.i4.s 76
+   IL_02f8: bne.un.s IL_0340
+   IL_02fa: ldarg.1
+   IL_02fb: ldloc.0
+   IL_02fc: dup
+   IL_02fd: ldc.i4.1
+   IL_02fe: add
+   IL_02ff: stloc.0
+   IL_0300: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::IntParam(int)
+   IL_0305: stloc.s 7
+   IL_0307: ldloc.2
+   IL_0308: callvirt System.Collections.IEnumerator::get_Current()
+   IL_030d: castclass MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<int>
+   IL_0312: stloc.s 9
+   IL_0314: ldloc.s 9
+   IL_0316: callvirt MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<int>::get_Value()
+   IL_031b: stloc.s 8
+   IL_031d: ldloc.s 7
+   IL_031f: ldloc.s 8
+   IL_0321: ble.s IL_032e
+   IL_0323: ldstr "SocketDownLink - Returned array is too large"
+   IL_0328: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_032d: throw
+   IL_032e: ldloc.s 9
+   IL_0330: ldloc.s 7
+   IL_0332: callvirt MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<int>::set_Value(int)
+   IL_0337: ldloc.2
+   IL_0338: callvirt System.Collections.IEnumerator::MoveNext()
+   IL_033d: pop
+   IL_033e: br.s IL_034b
+   IL_0340: ldstr "SocketDownLink - Invalid type string"
+   IL_0345: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_034a: throw
+   IL_034b: ldloc.1
+   IL_034c: callvirt System.CharEnumerator::MoveNext()
+   IL_0351: pop
+   IL_0352: ldloc.1
+   IL_0353: callvirt System.CharEnumerator::get_Current()
+   IL_0358: stloc.s 16
+   IL_035a: ldloc.s 16
+   IL_035c: ldc.i4.s 80
+   IL_035e: bgt.s IL_03a7
+   IL_0360: ldloc.s 16
+   IL_0362: ldc.i4.s 66
+   IL_0364: sub
+   IL_0365: switch IL_03c4, IL_0486, IL_0438, IL_0486, IL_041e
+   IL_037e: ldloc.s 16
+   IL_0380: ldc.i4.s 73
+   IL_0382: beq.s IL_03c4
+   IL_0384: ldloc.s 16
+   IL_0386: ldc.i4.s 76
+   IL_0388: sub
+   IL_0389: switch IL_03c4, IL_0486, IL_0486, IL_03fe, IL_03fe
+   IL_03a2: br IL_0486
+   IL_03a7: ldloc.s 16
+   IL_03a9: ldc.i4.s 83
+   IL_03ab: beq IL_0452
+   IL_03b0: ldloc.s 16
+   IL_03b2: ldc.i4.s 87
+   IL_03b4: beq IL_047b
+   IL_03b9: ldloc.s 16
+   IL_03bb: ldc.i4.s 98
+   IL_03bd: beq.s IL_03e1
+   IL_03bf: br IL_0486
+   IL_03c4: ldarg.1
+   IL_03c5: ldloc.0
+   IL_03c6: dup
+   IL_03c7: ldc.i4.1
+   IL_03c8: add
+   IL_03c9: stloc.0
+   IL_03ca: ldloc.s 7
+   IL_03cc: ldloc.2
+   IL_03cd: callvirt System.Collections.IEnumerator::get_Current()
+   IL_03d2: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>
+   IL_03d7: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetIntArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>)
+   IL_03dc: br IL_049c
+   IL_03e1: ldarg.1
+   IL_03e2: ldloc.0
+   IL_03e3: dup
+   IL_03e4: ldc.i4.1
+   IL_03e5: add
+   IL_03e6: stloc.0
+   IL_03e7: ldloc.s 7
+   IL_03e9: ldloc.2
+   IL_03ea: callvirt System.Collections.IEnumerator::get_Current()
+   IL_03ef: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>
+   IL_03f4: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetByteArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<byte>)
+   IL_03f9: br IL_049c
+   IL_03fe: ldarg.1
+   IL_03ff: ldloc.0
+   IL_0400: dup
+   IL_0401: ldc.i4.1
+   IL_0402: add
+   IL_0403: stloc.0
+   IL_0404: ldloc.s 7
+   IL_0406: ldarg.0
+   IL_0407: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_040c: ldloc.2
+   IL_040d: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0412: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>
+   IL_0417: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetIDArrayParam(int, int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<MTS.Controller.CCAPI.Oliver.Coops.CoopsId>)
+   IL_041c: br.s IL_049c
+   IL_041e: ldarg.1
+   IL_041f: ldloc.0
+   IL_0420: dup
+   IL_0421: ldc.i4.1
+   IL_0422: add
+   IL_0423: stloc.0
+   IL_0424: ldloc.s 7
+   IL_0426: ldloc.2
+   IL_0427: callvirt System.Collections.IEnumerator::get_Current()
+   IL_042c: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>
+   IL_0431: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetFloatArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<float>)
+   IL_0436: br.s IL_049c
+   IL_0438: ldarg.1
+   IL_0439: ldloc.0
+   IL_043a: dup
+   IL_043b: ldc.i4.1
+   IL_043c: add
+   IL_043d: stloc.0
+   IL_043e: ldloc.s 7
+   IL_0440: ldloc.2
+   IL_0441: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0446: unbox.any MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>
+   IL_044b: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetDoubleArrayParam(int, int, MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<double>)
+   IL_0450: br.s IL_049c
+   IL_0452: ldarg.1
+   IL_0453: ldloc.0
+   IL_0454: dup
+   IL_0455: ldc.i4.1
+   IL_0456: add
+   IL_0457: stloc.0
+   IL_0458: ldloc.s 8
+   IL_045a: ldloc.s 7
+   IL_045c: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::GetStringArrayParam(int, int, int)
+   IL_0461: stloc.s 10
+   IL_0463: ldloc.2
+   IL_0464: callvirt System.Collections.IEnumerator::get_Current()
+   IL_0469: isinst MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>
+   IL_046e: stloc.s 11
+   IL_0470: ldloc.s 11
+   IL_0472: ldloc.s 10
+   IL_0474: callvirt MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>::set_Value(string)
+   IL_0479: br.s IL_049c
+   IL_047b: ldstr "SocketDownLink - Wide character strings have not been implemented"
+   IL_0480: newobj System.NotImplementedException::.ctor(string)
+   IL_0485: throw
+   IL_0486: ldstr "SocketDownLink - Invalid type string"
+   IL_048b: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_0490: throw
+   IL_0491: ldstr "SocketDownLink - Invalid type string"
+   IL_0496: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_049b: throw
+   IL_049c: ldloc.1
+   IL_049d: callvirt System.CharEnumerator::MoveNext()
+   IL_04a2: brtrue IL_001c
+   IL_04a7: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[]):object
+   sig: private object Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer msg, string typeStr, object[] frame)  rva=493004 size=585 attrs=False
+   locals: ['bool', 'int', 'int', 'ushort', 'ushort', 'int', 'int', 'int', 'System.Net.Sockets.SocketException', 'int', 'int', 'System.Net.Sockets.SocketException', 'System.Net.Sockets.SocketException', 'object', 'object', 'MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncObj
+   IL_0006: dup
+   IL_0007: stloc.s 14
+   IL_0009: call System.Threading.Monitor::Enter(object)
+   IL_000e: ldc.i4.0
+   IL_000f: stloc.0
+   IL_0010: ldc.i4.0
+   IL_0011: stloc.1
+   IL_0012: ldc.i4.0
+   IL_0013: stloc.2
+   IL_0014: ldarg.2
+   IL_0015: call string::IsNullOrEmpty(string)
+   IL_001a: brtrue.s IL_0033
+   IL_001c: ldarg.1
+   IL_001d: ldarg.2
+   IL_001e: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetTypeString(string)
+   IL_0023: ldarg.0
+   IL_0024: ldarg.1
+   IL_0025: ldarg.2
+   IL_0026: ldarg.3
+   IL_0027: ldloca.s 1
+   IL_0029: ldloca.s 2
+   IL_002b: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Unstackit(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[], ref int, ref int)
+   IL_0030: stloc.0
+   IL_0031: br.s IL_003e
+   IL_0033: ldarg.1
+   IL_0034: ldstr ""
+   IL_0039: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetTypeString(string)
+   IL_003e: ldloc.1
+   IL_003f: ldc.i4.4
+   IL_0040: div
+   IL_0041: conv.u2
+   IL_0042: stloc.3
+   IL_0043: ldloc.2
+   IL_0044: ldc.i4.4
+   IL_0045: div
+   IL_0046: conv.u2
+   IL_0047: stloc.s 4
+   IL_0049: ldarg.1
+   IL_004a: ldloc.3
+   IL_004b: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetReadSize(ushort)
+   IL_0050: ldarg.1
+   IL_0051: ldloc.s 4
+   IL_0053: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetWriteSize(ushort)
+   IL_0058: ldc.i4.0
+   IL_0059: stloc.s 5
+   IL_005b: ldc.i4.0
+   IL_005c: stloc.s 6
+   IL_005e: ldc.i4 600
+   IL_0063: ldloc.2
+   IL_0064: add
+   IL_0065: stloc.s 7
+   IL_0067: br.s IL_008f
+   IL_0069: ldarg.0
+   IL_006a: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_006f: ldarg.1
+   IL_0070: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::Buffer()
+   IL_0075: ldloc.s 6
+   IL_0077: ldloc.s 7
+   IL_0079: ldc.i4.0
+   IL_007a: callvirt System.Net.Sockets.Socket::Send(byte[], int, int, System.Net.Sockets.SocketFlags)
+   IL_007f: stloc.s 5
+   IL_0081: ldloc.s 7
+   IL_0083: ldloc.s 5
+   IL_0085: sub
+   IL_0086: stloc.s 7
+   IL_0088: ldloc.s 6
+   IL_008a: ldloc.s 5
+   IL_008c: add
+   IL_008d: stloc.s 6
+   IL_008f: ldloc.s 7
+   IL_0091: ldc.i4.0
+   IL_0092: bgt.s IL_0069
+   IL_0094: leave.s IL_00ad
+   IL_0096: stloc.s 8
+   IL_0098: ldarg.0
+   IL_0099: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_009e: ldloc.s 8
+   IL_00a0: callvirt System.Exception::get_Message()
+   IL_00a5: ldloc.s 8
+   IL_00a7: newobj MTS.Controller.ICCAPI.CCApiLinkClosedException::.ctor(string, System.Exception)
+   IL_00ac: throw
+   IL_00ad: ldc.i4.0
+   IL_00ae: stloc.s 9
+   IL_00b0: ldc.i4 600
+   IL_00b5: stloc.s 10
+   IL_00b7: ldc.i4.0
+   IL_00b8: stloc.s 5
+   IL_00ba: br.s IL_0123
+   IL_00bc: ldarg.0
+   IL_00bd: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_00c2: ldarg.1
+   IL_00c3: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::Buffer()
+   IL_00c8: ldloc.s 9
+   IL_00ca: ldloc.s 10
+   IL_00cc: ldc.i4.0
+   IL_00cd: callvirt System.Net.Sockets.Socket::Receive(byte[], int, int, System.Net.Sockets.SocketFlags)
+   IL_00d2: stloc.s 5
+   IL_00d4: leave.s IL_00ed
+   IL_00d6: stloc.s 11
+   IL_00d8: ldarg.0
+   IL_00d9: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_00de: ldloc.s 11
+   IL_00e0: callvirt System.Exception::get_Message()
+   IL_00e5: ldloc.s 11
+   IL_00e7: newobj MTS.Controller.ICCAPI.CCApiLinkErrorException::.ctor(string, System.Exception)
+   IL_00ec: throw
+   IL_00ed: ldarg.0
+   IL_00ee: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_00f3: brtrue.s IL_0100
+   IL_00f5: ldstr "Link is closed"
+   IL_00fa: newobj MTS.Controller.ICCAPI.CCApiLinkClosedException::.ctor(string)
+   IL_00ff: throw
+   IL_0100: ldloc.s 5
+   IL_0102: brtrue.s IL_0115
+   IL_0104: ldarg.0
+   IL_0105: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_010a: ldstr "Receive returned with zero bytes."
+   IL_010f: newobj MTS.Controller.ICCAPI.CCApiLinkErrorException::.ctor(string)
+   IL_0114: throw
+   IL_0115: ldloc.s 10
+   IL_0117: ldloc.s 5
+   IL_0119: sub
+   IL_011a: stloc.s 10
+   IL_011c: ldloc.s 9
+   IL_011e: ldloc.s 5
+   IL_0120: add
+   IL_0121: stloc.s 9
+   IL_0123: ldloc.s 10
+   IL_0125: ldc.i4.0
+   IL_0126: bgt.s IL_00bc
+   IL_0128: ldarg.1
+   IL_0129: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::WriteSize()
+   IL_012e: ldc.i4.4
+   IL_012f: mul
+   IL_0130: stloc.s 10
+   IL_0132: br.s IL_019b
+   IL_0134: ldarg.0
+   IL_0135: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_013a: ldarg.1
+   IL_013b: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::Buffer()
+   IL_0140: ldloc.s 9
+   IL_0142: ldloc.s 10
+   IL_0144: ldc.i4.0
+   IL_0145: callvirt System.Net.Sockets.Socket::Receive(byte[], int, int, System.Net.Sockets.SocketFlags)
+   IL_014a: stloc.s 5
+   IL_014c: leave.s IL_0165
+   IL_014e: stloc.s 12
+   IL_0150: ldarg.0
+   IL_0151: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_0156: ldloc.s 12
+   IL_0158: callvirt System.Exception::get_Message()
+   IL_015d: ldloc.s 12
+   IL_015f: newobj MTS.Controller.ICCAPI.CCApiLinkErrorException::.ctor(string, System.Exception)
+   IL_0164: throw
+   IL_0165: ldarg.0
+   IL_0166: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::connected
+   IL_016b: brtrue.s IL_0178
+   IL_016d: ldstr "Link is closed"
+   IL_0172: newobj MTS.Controller.ICCAPI.CCApiLinkClosedException::.ctor(string)
+   IL_0177: throw
+   IL_0178: ldloc.s 5
+   IL_017a: brtrue.s IL_018d
+   IL_017c: ldarg.0
+   IL_017d: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_0182: ldstr "Receive returned with zero bytes."
+   IL_0187: newobj MTS.Controller.ICCAPI.CCApiLinkErrorException::.ctor(string)
+   IL_018c: throw
+   IL_018d: ldloc.s 10
+   IL_018f: ldloc.s 5
+   IL_0191: sub
+   IL_0192: stloc.s 10
+   IL_0194: ldloc.s 9
+   IL_0196: ldloc.s 5
+   IL_0198: add
+   IL_0199: stloc.s 9
+   IL_019b: ldloc.s 10
+   IL_019d: ldc.i4.0
+   IL_019e: bgt.s IL_0134
+   IL_01a0: ldloc.0
+   IL_01a1: brfalse.s IL_01ac
+   IL_01a3: ldarg.0
+   IL_01a4: ldarg.1
+   IL_01a5: ldarg.2
+   IL_01a6: ldarg.3
+   IL_01a7: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Restackit(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_01ac: ldarg.1
+   IL_01ad: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::MessageType()
+   IL_01b2: stloc.s 15
+   IL_01b4: ldloc.s 15
+   IL_01b6: ldc.i4.0
+   IL_01b7: beq.s IL_0227
+   IL_01b9: ldloc.s 15
+   IL_01bb: ldc.i4.7
+   IL_01bc: sub
+   IL_01bd: switch IL_01e0, IL_01e0, IL_020e, IL_0233, IL_021d, IL_0233, IL_01ef
+   IL_01de: br.s IL_0233
+   IL_01e0: ldarg.1
+   IL_01e1: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ValueAsInt()
+   IL_01e6: box int
+   IL_01eb: stloc.s 13
+   IL_01ed: leave.s IL_0246
+   IL_01ef: ldarg.1
+   IL_01f0: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ValueAsInt()
+   IL_01f5: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::op_Explicit(int)
+   IL_01fa: ldarg.0
+   IL_01fb: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::nodeId
+   IL_0200: call MTS.Controller.CCAPI.Oliver.Coops.CoopsId::ToLocalObj(MTS.Controller.CCAPI.Oliver.Coops.CoopsId, int)
+   IL_0205: box MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   IL_020a: stloc.s 13
+   IL_020c: leave.s IL_0246
+   IL_020e: ldarg.1
+   IL_020f: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ValueAsFloat()
+   IL_0214: box float
+   IL_0219: stloc.s 13
+   IL_021b: leave.s IL_0246
+   IL_021d: ldarg.1
+   IL_021e: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ValueAsString()
+   IL_0223: stloc.s 13
+   IL_0225: leave.s IL_0246
+   IL_0227: ldarg.1
+   IL_0228: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::ValueAsError()
+   IL_022d: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_0232: throw
+   IL_0233: ldstr "Unknown message type"
+   IL_0238: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsException::.ctor(string)
+   IL_023d: throw
+   IL_023e: ldloc.s 14
+   IL_0240: call System.Threading.Monitor::Exit(object)
+   IL_0245: endfinally
+   IL_0246: ldloc.s 13
+   IL_0248: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::SetNodeId(int, int):int
+   sig: internal int SetNodeId(int localNode, int remoteNode)  rva=493704 size=60 attrs=False
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer', 'object', 'object[]']
+   IL_0000: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor()
+   IL_0005: stloc.0
+   IL_0006: ldloc.0
+   IL_0007: ldc.i4.s 19
+   IL_0009: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetMessageType(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes)
+   IL_000e: ldarg.0
+   IL_000f: ldloc.0
+   IL_0010: ldstr "LLL"
+   IL_0015: ldc.i4.2
+   IL_0016: newarr object
+   IL_001b: stloc.2
+   IL_001c: ldloc.2
+   IL_001d: ldc.i4.0
+   IL_001e: ldarg.1
+   IL_001f: box int
+   IL_0024: stelem.ref
+   IL_0025: ldloc.2
+   IL_0026: ldc.i4.1
+   IL_0027: ldarg.2
+   IL_0028: box int
+   IL_002d: stelem.ref
+   IL_002e: ldloc.2
+   IL_002f: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_0034: stloc.1
+   IL_0035: ldloc.1
+   IL_0036: unbox.any int
+   IL_003b: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::getNodeId(int):int
+   sig: internal int getNodeId(int whichNode)  rva=493776 size=51 attrs=False
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer', 'object', 'object[]']
+   IL_0000: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor()
+   IL_0005: stloc.0
+   IL_0006: ldloc.0
+   IL_0007: ldc.i4.s 20
+   IL_0009: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetMessageType(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes)
+   IL_000e: ldarg.0
+   IL_000f: ldloc.0
+   IL_0010: ldstr "OL"
+   IL_0015: ldc.i4.1
+   IL_0016: newarr object
+   IL_001b: stloc.2
+   IL_001c: ldloc.2
+   IL_001d: ldc.i4.0
+   IL_001e: ldarg.1
+   IL_001f: box int
+   IL_0024: stelem.ref
+   IL_0025: ldloc.2
+   IL_0026: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_002b: stloc.1
+   IL_002c: ldloc.1
+   IL_002d: unbox.any int
+   IL_0032: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Lookup(string):MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   sig: internal MTS.Controller.CCAPI.Oliver.Coops.CoopsId Lookup(string name)  rva=493840 size=51 attrs=False
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer', 'object', 'object[]']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::portBuffer
+   IL_0006: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor(byte[])
+   IL_000b: stloc.0
+   IL_000c: ldloc.0
+   IL_000d: ldc.i4.2
+   IL_000e: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetMessageType(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes)
+   IL_0013: ldarg.0
+   IL_0014: ldloc.0
+   IL_0015: ldstr "OS"
+   IL_001a: ldc.i4.1
+   IL_001b: newarr object
+   IL_0020: stloc.2
+   IL_0021: ldloc.2
+   IL_0022: ldc.i4.0
+   IL_0023: ldarg.1
+   IL_0024: stelem.ref
+   IL_0025: ldloc.2
+   IL_0026: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_002b: stloc.1
+   IL_002c: ldloc.1
+   IL_002d: unbox.any MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   IL_0032: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::GetVersion(int, ref string, int, int[]):MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   sig: internal MTS.Controller.CCAPI.Oliver.Coops.CoopsId GetVersion(int versionSize, ref string version, int buildSize, int[] buildNum)  rva=493904 size=110 attrs=False
+   locals: ['MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer', 'MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>', 'MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>', 'object', 'object[]']
+   IL_0000: ldarg.0
+   IL_0001: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::portBuffer
+   IL_0006: newobj MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::.ctor(byte[])
+   IL_000b: stloc.0
+   IL_000c: newobj MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>::.ctor()
+   IL_0011: stloc.1
+   IL_0012: ldloca.s 2
+   IL_0014: ldarg.s 4
+   IL_0016: ldc.i4.0
+   IL_0017: ldarg.3
+   IL_0018: call MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>::.ctor(int[], int, int)
+   IL_001d: ldloc.0
+   IL_001e: ldc.i4.s 21
+   IL_0020: callvirt MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer::SetMessageType(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer/MessageTypes)
+   IL_0025: ldarg.0
+   IL_0026: ldloc.0
+   IL_0027: ldstr "O<LS<LL"
+   IL_002c: ldc.i4.4
+   IL_002d: newarr object
+   IL_0032: stloc.s 4
+   IL_0034: ldloc.s 4
+   IL_0036: ldc.i4.0
+   IL_0037: ldarg.1
+   IL_0038: box int
+   IL_003d: stelem.ref
+   IL_003e: ldloc.s 4
+   IL_0040: ldc.i4.1
+   IL_0041: ldloc.1
+   IL_0042: stelem.ref
+   IL_0043: ldloc.s 4
+   IL_0045: ldc.i4.2
+   IL_0046: ldarg.3
+   IL_0047: box int
+   IL_004c: stelem.ref
+   IL_004d: ldloc.s 4
+   IL_004f: ldc.i4.3
+   IL_0050: ldloc.2
+   IL_0051: box MTS.Controller.CCAPI.Oliver.Coops.ArraySlice<int>
+   IL_0056: stelem.ref
+   IL_0057: ldloc.s 4
+   IL_0059: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Write(MTS.Controller.CCAPI.Oliver.Coops.MessageBuffer, string, object[])
+   IL_005e: stloc.3
+   IL_005f: ldarg.2
+   IL_0060: ldloc.1
+   IL_0061: callvirt MTS.Controller.CCAPI.Oliver.Coops.CoopsRefValue<string>::get_Value()
+   IL_0066: stind.ref
+   IL_0067: ldloc.3
+   IL_0068: unbox.any MTS.Controller.CCAPI.Oliver.Coops.CoopsId
+   IL_006d: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::IsVersionOk():bool
+   sig: internal bool IsVersionOk()  rva=494028 size=29 attrs=False
+   locals: ['string', 'int[]']
+   IL_0000: ldc.i4.1
+   IL_0001: newarr int
+   IL_0006: stloc.1
+   IL_0007: ldarg.0
+   IL_0008: ldc.i4 128
+   IL_000d: ldloca.s 0
+   IL_000f: ldc.i4.1
+   IL_0010: ldloc.1
+   IL_0011: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::GetVersion(int, ref string, int, int[])
+   IL_0016: pop
+   IL_0017: ldloc.1
+   IL_0018: ldc.i4.0
+   IL_0019: ldelem.i4
+   IL_001a: pop
+   IL_001b: ldc.i4.1
+   IL_001c: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Dispose():void
+   sig: public virtual sealed void Dispose()  rva=494069 size=14 attrs=False
+   IL_0000: ldarg.0
+   IL_0001: ldc.i4.1
+   IL_0002: callvirt MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Dispose(bool)
+   IL_0007: ldarg.0
+   IL_0008: call System.GC::SuppressFinalize(object)
+   IL_000d: ret
+
+== METHOD MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::Dispose(bool):void
+   sig: protected virtual void Dispose(bool disposing)  rva=494084 size=48 attrs=False
+   IL_0000: ldarg.1
+   IL_0001: brfalse.s IL_002f
+   IL_0003: ldarg.0
+   IL_0004: call MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::CleanupSockets()
+   IL_0009: ldarg.0
+   IL_000a: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_000f: brfalse.s IL_001c
+   IL_0011: ldarg.0
+   IL_0012: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::syncSocket
+   IL_0017: callvirt System.Net.Sockets.Socket::Close()
+   IL_001c: ldarg.0
+   IL_001d: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_0022: brfalse.s IL_002f
+   IL_0024: ldarg.0
+   IL_0025: ldfld MTS.Controller.CCAPI.Oliver.Coops.SocketDownlink::asyncSocket
+   IL_002a: callvirt System.Net.Sockets.Socket::Close()
+   IL_002f: ret

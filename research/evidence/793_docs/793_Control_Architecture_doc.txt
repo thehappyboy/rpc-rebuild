@@ -1,0 +1,697 @@
+
+793 Control Architecture
+
+Summary
+
+The OLIVER development program was started in early 1992 to provide a
+common PC-based software platform for MTD and VDD.  The goals were to
+reduce the number of product platforms, reduce continuation engineering for
+control products, provide a more productive development environment,
+provide common software platform for future PC-based products and support
+existing MTD TestStar and VDD Conan (later called FTIIs ) applications.
+
+
+Timeline
+
+The release of the first 793 based product (FTIIm) was in March 1995.
+Since then there have been 42 different releases to support new features,
+new hardware, performance improvements and bug fixes.
+
+|Date     |Event           |Notes                                    |
+|2/20/1992|Oliver          |Provide a common software and hardware   |
+|         |development     |platform for VDD and MTD PC based        |
+|         |program started.|systems.                                 |
+|3/31/1992|PC Marketing    |Expected first products at the end of    |
+|         |requirements    |FY93                                     |
+|3/14/1995|R1.0A           |First release FTIIm (embedded PC, Mizar  |
+|         |                |DSP, ADDA, 497 )                         |
+|6/1/1995 |R1.1A           |Reduced control delay, Conditioner       |
+|         |                |normalization, External Command,         |
+|         |                |Temposonics and Encoder support,         |
+|         |                |Peak/Valley change detector,             |
+|9/1/1995 |R1.1B           |                                         |
+|3/4/1996 |R1.1C           |                                         |
+|6/1/1996 |R1.1D           |                                         |
+|8/15/1996|R1.2A-AUDI      |Custom for AUDI AGA system only          |
+|9/16/1996|R2.0A           |Windows NT, External PC,  VxWorks,       |
+|         |                |embedded PPC, ADDA, 497, Rework command  |
+|         |                |generation,                              |
+|         |                |Time history playout and acquisition,    |
+|         |                |APC, Null Pacing, Profile editor         |
+|         |                |Obsoleted embedded PC and Mizar DSP      |
+|         |                |hardware                                 |
+|11/05/199|R2.0B           |                                         |
+|6        |                |                                         |
+|2/11/1997|R2.1A           |TSIIs (493 conditioning), RSC, Basic     |
+|         |                |Testware, C++ Programming Library        |
+|6/16/1997|R2.2A           |PVC, PC per station, LabView             |
+|7/21/1997|R2.2B           |                                         |
+|8/5/1997 |R2.2C           |                                         |
+|10/2/1997|R2.2D           |                                         |
+|4/30/1998|R2.3A           |Program Interlock Action, Temp.          |
+|         |                |Controller support, Low rate channels,   |
+|         |                |AIC, Nonsymmetric fullscales,            |
+|         |                |Rework data acquisition, Random function |
+|         |                |generation,                              |
+|8/3/1998 |R2.3B           |ALC, 498.70 DIO                          |
+|11/10/199|R2.4A           |International Languages (German, French),|
+|8        |                |PIDF autotuning, Performance improvements|
+|2/11/1999|R2.4B           |Visual Basic API                         |
+|4/20/1999|R2.4C           |PIDF notch filter, PVP, GRESIII, DUCB    |
+|         |                |6Khz system rate for TSIIs               |
+|9/28/1999|R2.4D           |                                         |
+|10/27/199|R2.4E           |                                         |
+|9        |                |                                         |
+|12/15/199|R2.4F           |                                         |
+|9        |                |                                         |
+|3/2/2000 |R2.4G           |                                         |
+|5/2/2000 |R3.0A           |User Interface redesign, Calculated      |
+|         |                |Signals,                                 |
+|         |                |High speed burst data acq. (50Khz),      |
+|         |                |FTGT (493 I/OCarrier )                   |
+|10/17/200|R3.1A           |Time history acq for 493 based products. |
+|0        |                |Windows 2000                             |
+|12/4/2000|R3.1B           |                                         |
+|6/14/2001|R3.2A           |493.25 Fullrange conditioner.  Multipoint|
+|         |                |linearization.  Master Gain.             |
+|10/4/2001|R3.2B           |Time history acq of internal signals.    |
+|12/3/2001|R3.2C 928       |                                         |
+|12/20/200|R3.2C 929       |                                         |
+|1        |                |                                         |
+|1/15/2002|R3.2C 970       |                                         |
+|3/28/2002|R3.2C 973       |                                         |
+|4/16/2002|R3.2D 975       |                                         |
+|7/16/2002|R3.3A 1178      |FTSE standalone controller,  AeroST      |
+|1/2/2003 |R3.3B 1203      |Windows XP                               |
+|1/20/2003|R3.3B 1205      |                                         |
+|7/17/2003|R3.3C 1209      |                                         |
+|7/1/2003 |R3.4A 1420      |ADDA II, 2Khz system rate for 329’s      |
+|7/30/2003|R3.4B 1427      |                                         |
+|9/18/2003|R3.4B 1442      |                                         |
+|12/2/2003|R3.4B 1454      |                                         |
+|1/5/2004 |R3.4B 1459      |                                         |
+|5/26/2004|R3.5A 1750      |AeroST multi-box, Spanish Language       |
+
+
+
+Business needs
+
+
+Architecture
+
+
+Overview
+
+
+           The following is an excerpt from the ‘793.00 C++ PROGRAMING
+           LIBRARY USERS GUIDE’.  This guide provides additional details
+           that may be useful for understanding the 793 architecture.
+
+
+
+
+
+
+Figure 1 shows an overview of the structure of an MTS 793 system. Refer to
+this diagram in the following discussion.
+
+                                    [pic]
+
+                          Figure 1  System Overview
+
+
+A System consists of a collection of hardware resources and processors. The
+system is initialized when sysload is run. This does any required
+initialization, and creates Hardware Resource objects within the system,
+corresponding to the physical hardware contained in the box (e.g., Analog
+Inputs, Digital Outputs, etc.). The HWI file is used to tell the system
+what it contains. Once sysload has finished this activity, the system is
+ready to have stations loaded into it.
+
+A station is a collection of these hardware resources that will be used to
+perform some test, along with definitions of how these objects will
+interrelate.  The station defines control channels, signals (input and
+output), actions, and detectors.  These logical entities are created when
+the station is loaded, and are hooked up to the hardware resources
+allocated to the station.
+
+A station configuration is the specification of what a station will
+contain, and how it will be configured.  It is a disk file, created and
+maintained by the Station Builder application.  The Station Manager
+application is used to load a station configuration into the machine, thus
+creating a functioning station.
+
+Once a station is loaded, the Station Manager that loaded it is the
+operator’s “window” into that station.  Through the Station Manager, the
+operator can tune the controllers, set operator limits, calibrate feedbacks
+and otherwise adjust the station.  These settings can be saved as parameter
+sets within the station configuration. The operator can also manually
+exercise the control channels on the station, and view the condition of the
+station using a variety of displays, meters, and a scope.
+
+To load a second station, a second instance of Station Manager is invoked.
+Each copy of Station Manager is the window into that particular station.
+
+For performing a test on a station, the operator will run some test
+application.  This may be Multi-Purpose TestWare (MPT), Basic TestWare, or
+some more specific application.  These applications do not load stations.
+They connect up to an existing station, and manipulate it to perform the
+test. The application will manipulate objects already built into the
+station, as well as creating additional objects. These new objects may
+include:
+
+waveforms on the control channels,
+
+data acquisition to collect data from input signals,
+
+detectors for monitoring integer and floating point signals,
+
+actions.
+
+This test application runs in parallel with the Station Manager. While the
+test is in progress, the operator can continue to watch (and to some extent
+control) the station through the Station Manager.
+
+Components
+
+The following figure shows the main components of a 793 based control
+system.
+
+[pic]
+
+DSP provides the tick by tick realtime processing for command generation,
+control, compensators, calculated signals, input and output scaling, limits
+and data acquisition.  This code is written using COOPS.
+
+SUP provides near realtime processing for command and data acquisition
+buffering, System and Station resource management and failed application
+cleanup.  Many objects implement a change notification mechanism to support
+updating multiple applications of parameter value being changed.  Data
+acquisition and command queuing use a shared memory mechanism to improve
+performance. SUP level code is written using COOPS.
+
+Link.dll provides a C++/COOPS interface layer.  Translates  C++ methods
+invocations into COOPS messages.  Asynchronous upward COOPS messages are
+posted to a windows message queue and delivered by RtNotifier as a C++
+callback function.  Link.dll contains a mixture of COOPS and C++ code.
+
+RT is the primary application interface for most 793 based applications.
+APIs for VB and LabView are built upon the RT layer.  Each application has
+its own copy of RT level data.  The RT layer implements a notification
+mechanism for keeping the RT level model consistent with the SUP and DSP
+levels.  This allows model changes made by one application to be known to
+all other applications connected to the same station.
+
+GENUTIL and GENVIEW are 793 libraries containing the model classes for
+numbers, ranges, lists etc and standard views for these models.  They are
+derived from the Allegris Workshop ( formerly C++/Views ).
+
+Applications do not all need to reside on the same PC.
+
+Variations
+
+
+FTSE
+
+FTSE is a standalone controller product.  All of the software components
+run on the one PowerPC processor in the controller.  Link.dll, RT and
+GenUtil were ported to the VxWorks/GNU G++ environment.  The graphical user
+interface was implemented using PEG from Swell Software.  The PEG library
+was ported to VxWorks/GNU G++ environment.
+
+AeroST
+
+Aircraft structural tests often require more hardware resources than can
+fit in a single chassis.  The following figure shows a typical AeroST
+system.
+
+[pic]
+
+
+A layer call GSUP containing proxy classes and objects is added to the
+master box.  This layer provides coordination between boxes and allows the
+multi-box system to appear as a single large system to most applications.
+The RT API was largely unchanged by the addition of multi-box support.
+
+[pic]
+
+Synchronization is managed using a replicated memory network between the
+boxes.  Sync data from each box is written to replicated memory were it
+becomes available to all the other boxes.  Each box the combines the sync
+data to determine the overall sync state for the system.
+
+Hardware base
+
+There are currently ten controller products supported by 793 Control
+Software.
+FTIIm – 4-30 channel controller 497/498 based hardware in a 20 slot VME
+chassis
+FT CTM – 4-16 channel programmer 498 based hardware in a 7 slot VME chassis
+FT CTC – 4 channel controller 497/498 based hardware in a 7 slot VME
+chassis
+TSIIs – 1 channel controller Europa mother board and 493 conditioners
+TSIIAP – 1-2 Channel programmer.  Same chassis as TSIIs using only A/Ds and
+D/As
+FTGT – 4 – 8 Channel controller.  I/O Carrier, 493 conditioners, Transition
+bus hydraulic controls and DIO.  10 Slot VME chassis
+TSIIM – Same as FTGT
+FTSE – 1-2 Channel standalone controller. I/O Carrier, 493 conditioners, 3
+Slot VME Chassis + System Board.
+AERO ST – 30 Channel controller.  Same technology as FTGT.  20 Slot VME
+chassis.
+AERO ST MB – 30 – 350 Channel controller.  Uses multiple AERO ST chassis
+connected with a replicated memory network and Ethernet.
+
+The initial software release in Mar. 1995 ran on an embedded PC with the
+OS2 operating system and a purchased DSP board from Mizar in a VME chassis
+with ADDA based A/Ds and D/As and 497 based conditioners.
+
+Release 2.0 in September 1996 switched to an external PC with Windows NT
+and purchased PowerPC based processor boards from Motorola.  Support for
+the embedded PC and Mizar board was dropped.
+
+Release 2.1 added support for the TSIIs controller.
+Currently supported PowerPC processors include
+MVME1603, MVME1604, MVME2700, MVME2305, MVME2431, MVME2401, MVME2434,
+MVME2100, MVME5100, MVME5110, MVME5500.
+Support for MVME6100 in process.
+
+Targeted user
+
+Primary user is the Test Operator and Test Designer.
+Calculated inputs and outputs allow a System Engineer to customize the
+control system.
+
+Markets
+
+Materials
+Component Tests
+Elastomers
+Test Stand
+4 Poster
+329 Road Simulator
+Aero ST
+Test Stands
+
+
+Strengths
+
+The 793 Platform has grown to support a wide range of test applications
+with standard release software.
+
+Calculations
+Stable API
+
+
+Weaknesses
+
+Cross-coupled compensators
+Command calculations
+
+Type checking of COOPS messages.
+
+
+
+Development Environment
+
+2000 or XP
+Visual C++
+Allegris Workshop
+VxWorks
+GNU C and C++
+
+Features
+
+
+Command Generation
+
+
+Each control channel contains one Segment Generator. This object is
+responsible for generating the waveforms (profiles) to be played out on
+that channel. This object is a rather general device, intended to cover a
+wide variety of requirements. The major tasks which the segment generator
+performs includes:
+
+1. Locking a segment generator (only one source can control it at once).
+1. Queuing profiles to be played out.
+1. Program control  (start/stop, hold/resume).
+1. Maintaining counters and signals.
+1. Controlling span and set point.
+1. Selecting and enabling compensators
+1. Synchronizing multiple channels.
+1. Enabling/disabling the up-sample filter.
+
+The following profile types are supported:
+
+RtProfile – This is the base class for all profiles.  Generically all
+profiles specify a start and end action, a control mode and segment
+generator control flags.  The control flags determine the segment generator
+behavior for start/stop/hold/resume, multi-channel synchronization and
+setpoint manipulation
+
+RtStep – Step to new command level.
+RtStay – Stay at the current level for specified time.
+RtSegment – Transition to new command level in the specified time with the
+specified shape. ( Sine, Square, Ramp )
+RtCyclic2 – Cycle between two specified levels with the specified
+transition time.  Time for the first transition is specified independently.
+RtCyclic – Cyclic waveform of specified amplitude, mean and frequency.
+RtSweep – Subclass of RtCyclic.  Log or linear sweep of the frequency
+between specified sweep limits.
+RtRandom – Random waveform with specified spectral shape.
+RtExternal – Use value of specified signal as command level.
+RtSeries – Time sampled buffers.
+RtBlock – A container for RtProfile objects.  Used to construct complex
+profiles.
+RtCyclic2Buffer – Specialize container for buffering RtCyclic2 profiles.
+
+Data Acquisition
+
+
+Data acquisition consists of collecting data from one or more signals over
+a period of time, and presenting it to the application. The application may
+do with the data as it wishes.
+
+Data may be collected on a constant-interval basis. This is called timed
+data acquisition. Data may also be collected based on peak/valleys, level
+crossing, etc.
+
+[pic]
+
+                  Example of Peak/Valley data acquisition.
+
+
+The process of data acquisition involves configuring up to three types of
+components:
+
+One acquisition object (RtAcq class),
+
+Zero or more buffering objects (RtBuffer subclass), and
+
+One or more triggering objects (RtTrigger subclass).
+
+The figure shows an example of the relationship between these three types
+of classes. It shows an acquisition that collects simultaneous data on
+three signals, based on finding peaks and valleys on the “Axial Load”
+signal.
+
+The acquisition object is the main entity involved in collecting data.
+Through it, the application specifies how much data to collect.
+
+One or more triggering objects are needed to specify when data is to be
+collected. For example, peak/valley data acquisition is accomplished by
+connecting a reversal trigger up to the acquisition. It is possible to hook
+more than one trigger up to a single acquisition object. Data will be
+sampled whenever any trigger fires.
+
+The buffering objects specify what data to collect, and how to buffer it to
+the application. Currently, there are three different classes of buffering
+objects:
+
+1. Linear buffers — collects a specified amount of data and quits.
+1. Linear contiguous buffers — spools an indefinite amount of data to the
+   application.
+2. Circular buffers — collects data indefinitely, keeping just the last
+   buffer full of data.
+
+A buffering object can collect data from either RtFloatSig or RtIntegerSig
+objects.
+
+An application may connect an RtIntegerSig as a gate for the RtAcq to
+enable/disable data acquisition based on the value of the signal.
+Acquisition is enabled when the gate signal’s value is non-zero.  A typical
+application of this is cycle-based acquisition using an RtIntRngDt object
+to enable acquisition during specific cycles of the command.
+
+High-speed data acquisition is an optional mechanism that can collect data
+faster than the system rate. It uses a high-rate stream of data that is
+only available on signals connected to certain types of conditioners.  This
+mechanism uses the same RtAcq and RtBuffer classes, but uses a different
+trigger object.
+
+Time-history data acquisition is yet another optional mechanism for
+collecting data. It collects data from yet another stream that is filtered
+to avoid aliasing, and is synchronized with command generation in special
+ways.
+
+Shutdown recorder this option exist only in 793 for AeroST.  This is a data
+acquisition process that collects data into a circular buffer.  When a
+hydraulic interlock occurs the acquisition is triggered to stop after a
+user specified time.  The data is then written to a flash disk in the
+controller.  The purpose of this is to collect higher rate data around an
+event that causes an abnormal shutdown of a test.
+
+Control Algorithms
+
+There are two basic controller types implemented in 793 realtime software;
+PIDF and CLC
+
+The following shows the diagram of a PIDF control channel.
+
+[pic]
+CLC is the second controller type.  This controller provides proportional
+control of the primary feedback subject to limits on the secondary
+feedback.  This type of control is primarily used for specimen loading.
+The following shows the diagram of the CLC controller.
+
+[pic]
+
+A number of different compensator types have been implemented in 793.
+These include:
+
+Peak/Valley – Adjust the amplitude and mean of compensated command so that
+the feedback achieves the commanded endlevels of a cyclic waveform.
+
+Peak/Valley/Phase –  Adjust the amplitude and mean of compensated command
+the same as Peak/Valley compensator but also includes a phase shift network
+to adjust the phase so that feedback matches command.  Work only for
+sinusoidal commands.
+
+APC – Adjusts the amplitude and phase to match feedback to command.  Works
+only for sinusoidal commands.  Matches RMS level of fundamental frequency.
+Does not work well if endlevels are important.
+
+AIC –  Adaptively creates an inverse model of system.  Uses this model to
+correct the command signal to achieve the desired feedback.
+
+ALC – Constructs a From/To correction matrix to adjust command endlevels.
+
+Static Null Pacing – Holds command at endlevels until feedback achieves
+desired endlevel or a timeout occurs.
+
+Dynamic Null Pacing – Reduces command frequency when tracking error exceeds
+specified level.
+
+Scripting
+
+The 793 platform does not support scripting at this time.
+
+Calculations
+
+The 793 Platform supports user specified calculated signals.
+The calculation uses a ‘C’ like syntax for expressions.
+Supports Real and Integer data types.
+Supports single dimension arrays
+Supports user written functions.  Functions are not shared across
+calculations.
+Result expression includes any signal in the station (must be within the
+same chassis in AeroST MB), constants and calculation parameters.
+Built in transcendental functions.
+Does not support a global variable space.
+User expression compiled to p-code by RtCalculation class.
+
+The following is an example for a crossover filter to combine load signals
+from a load-cell and a load-washer. [pic]
+
+real SampFreq ;
+real CrossOverFreq ;
+real LoadError ;
+real a1,a2,b0,b1,b2 ;
+real y[2] ;
+real x[2] ;
+
+
+function real calcCoef( real Fs , real Fc )
+{
+    real a0,d ;
+
+    d = tan( 2.0 * 3.1415926 * Fc / Fs / 2.0 );
+    a0 = ( 1.0 + sqrt(2.0)*d + d*d ) ;
+    a1 = ((2.0*d*d - 2.0)/a0 ) ;
+    a2 = ((1.0 - sqrt(2.0)*d+d*d)/a0) ;
+
+    b0 = (d*d/a0) ;
+    b1 = (d*d*2.0/a0) ;
+    b2 = b0 ;
+
+   SampFreq = Fs ;
+   CrossOverFreq = Fc ;
+
+}
+
+
+function real doFilter( real inVal )
+{
+    real out ;
+
+    out = b0 * inVal + b1 * x[0] + b2* x[1] - a1 * y[0] - a2 * y[1] ;
+    shift( x , inVal ) ;
+    shift(y,out) ;
+
+    return out ;
+
+}
+
+if( ("FSample" != SampFreq) || ( "FCrossOver" != CrossOverFreq )  )
+{
+    calcCoef( "FSample" ,"FCrossOver" ) ;
+}
+
+LoadError = "Channel 1 Static Load"  - "Dynamic Load"  ;
+
+"Channel 1 Composite Load"  = doFilter( LoadError ) + "Dynamic Load"  ;
+
+
+
+
+
+Limits
+
+
+793 software provides a number of options for limit checking.
+The Station Manager application creates a float limit detector for each
+input signal in the station.  The upper and lower limit value and action
+are independently set.
+
+Station Manager also creates an error detector for each control mode in the
+station.  This detector has inner and outer limit values and actions that
+are independently set.
+
+System that use 497 analog conditioning have the option of using the analog
+limits implemented in the conditioning hardware.  These limits will assert
+a hydraulic interlock.
+
+In 793 for AeroST there is an option for Group Limits.  A group detector
+watches a list of signals with independent upper and lower limit values but
+the same action is taken for any limit.  A lockout mechanism is also
+implemented that will trigger the action only on the first limit.
+
+793 for AeroST also supports an option for A/B compare.  This is a group
+limit detector that watches pairs of signals.  The limit is set on the
+difference between the A and B inputs.
+
+
+
+Units
+
+The realtime system operates in engineering units.  Internal units are MKS
+(mm, kN, sec).  The various view classes in GENVIEW library convert values
+to the user specified display units.
+
+Event Action
+
+
+An action is a defined list of things to do within the machine. The class
+RtAction models this concept.  A few predefined actions always exist within
+a station. In addition, through the Station Manager’s action editor, the
+user can create additional named actions that are available for all
+applications. Finally, applications can create their own (typically
+unnamed) actions for use within the application.
+
+Actions can be triggered from many places in the system. In general, any
+place where the application needs to know about the occurrence of some
+event, an action can be connected to perform that notification. These
+include (but are not limited to):
+
+Limit detectors (floating point and integer),
+Command generation waveform completion,
+Power and program state changes,
+Interlocks,
+Other actions
+Etc.
+
+Currently, the operations an action can perform are:
+
+1. Trigger another action.
+1. Generate a callback into the application .
+1. Change power states (off, low, high)
+2. Assert the program interlock
+1. Assert the station interlock.
+2. Request a test state change.
+3. Pulse, toggle, set or increment the value on an integer signal (usually
+   a digital output)
+4. Log a message.
+5. Initiate a stop action on the segment generators.
+6. Initiate a dynamic mode-switch on a channel.
+7. Delay a specified amount of time before processing subsequent commands
+   in an action.
+
+Safety System
+
+
+Watchdogs
+
+
+Hardware watchdog
+
+      The basic watchdog is implemented in hardware on the what ever board
+supplies the system clocks.  The DSP software writes a count value to a
+register.  An independent clock decrements this value and if it reaches
+zero the hydraulic interlocks for all stations are asserted.  The count is
+typically set for a 3 – 4 mSec timeout.
+
+DSP watchdog
+
+      When a system becomes heavily loaded it is possible that the DSP will
+run often enough to satisfy the hardware watchdog but is missing every
+other or so system tick.  This code looks at the total number of overruns
+in a sliding 1 second window.  If the overruns exceed 5% the software will
+force the hardware watchdog to trip.
+
+ADDA I/O watchdog
+
+      This code monitors the ADDA sequence numbers to ensure that the ADDA
+firmware is still active.  If a problem is detected the hardware watchdog
+is tripped.
+
+Fork queue watchdog
+
+      This code monitors the health of the fork task and fork message
+queue.  The hardware watchdog is tripped if a problem is detected.
+
+Sup watchdog
+
+      This watchdog expects a SUP task to wake up periodically and send a
+message to DSP.  If this fails to occur the hardware watchdog is tripped.
+
+Application link watchdog
+
+      This watchdog verifies that the links to each application are
+functioning.  An asynchronous up-message is sent to the application which
+immediately sends a down message to the SUP application object.  If the
+down message is not received the link is closed down.  If the application
+is Station Manager or the current controlling application the hydraulic
+interlock for the station is asserted.
+
+Application main thread watchdog
+
+      This optional watchdog is used to verify that the application user
+interface thread is still active.  An asynchronous up-message is sent to
+the application.  The return down-message is sent by the user interface
+thread.  If the down message is not received a program interlock is
+asserted to the corresponding station.  This watchdog must be enabled by an
+application.
+
+GUI
+
+      The user interface for 793 system software is based on the Allegris
+Workshop ( C++ Views ) classes.  Allegris Workshop is no longer a supported
+product.
+
+      The FTSE standalone controller product uses PEG (Portable Embedded
+Graphics) from Swell Software.  This library was ported by MTS to the
+VxWorks/GNU G++ environment.
+
+      Applications may also be written using the Visual Basic or LabView
+programming libraries.  A demonstration application has also be written
+using MFC

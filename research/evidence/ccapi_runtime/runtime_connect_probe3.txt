@@ -1,0 +1,7 @@
+target=127.0.0.1 time=2026-12-22T09:17:46.9789029+08:00
+CONNECT_OK elapsed_ms=256
+IsConnected=True
+Simulation=True
+UniqueID=O-70-08-10-FE-9F-16
+StationCount=0
+DISCONNECT_OK

@@ -1,0 +1,714 @@
+﻿Slides: 77
+===== SLIDE 1 =====
+  shape type=14 name=Rectangle 5
+    TEXT: 793 Training for Software Developers
+  shape type=14 name=Rectangle 6
+    TEXT: Overview of software and it’s structure
+===== SLIDE 2 =====
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 2
+  shape type=14 name=Rectangle 2
+    TEXT: Overview
+  shape type=14 name=Rectangle 3
+    TEXT: HWI File Editor – Describes hardware in real-time box | Works with 498, 493, and 494 hardware | Creates hardware description file (.hwi) | System Loader | Downloads real-time software into the box.  | If real-time box already running can cause a re-boot of processors in the box. Once real-time boot is finished download begins. | Using hwi file, builds up data structures for hardware within box. | Usually automatically run from Station Manager.
+===== SLIDE 3 =====
+  shape type=14 name=Title 1
+    TEXT: Overview
+  shape type=14 name=Content Placeholder 2
+    TEXT: Station Builder – Allocates resources from real-time box together to form a station. Creates a config (.cfg) file used to build the station. | Channels | Separate feedbacks for each control modes | Stabilization signals for control modes | Valve Drivers | HSM controls | External command signal | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 3
+===== SLIDE 4 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Station Builder
+  shape type=14 name=Content Placeholder 2
+    TEXT: Auxiliary Inputs – Extra signals not associated with a control channel feedback. | Readouts – Feeds any internal signal (real or virtual) to an analog output for external data acquisition, scopes, or other uses. | Digital Outputs | Digital Inputs | Calculated Outputs – Extra valve drive, D/A, or CAN Bus outputs. | Transformations – for DOF control | Requires user to select DOF transform type and geometry. | Many of these inputs and outputs can be the result of a transformation or calculation as well as an interface signal.
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 4
+===== SLIDE 5 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Station Builder
+  shape type=14 name=Content Placeholder 2
+    TEXT: Multiple stations can be active on a system simultaneously. | Station Builder can help avoid resource conflicts by | Loading multiple stations into Builder will flag conflicts as new stations are loaded. | Builder will remove used resources from the resource list so only unused resources are available to be selected for a new station.
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 5
+===== SLIDE 6 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Station Builder
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 6
+  shape type=1 name=Rectangle 2
+  shape type=7 name=Object 1 progid=Visio.Drawing.11
+===== SLIDE 7 =====
+  shape type=14 name=Title 1
+    TEXT: Overview
+  shape type=14 name=Content Placeholder 2
+    TEXT: Station Manager – Builds the station | Allocates the resources in the real-time box making them unavailable for other stations (no resources can be shared). | Associates a station with a hardware interlock. | Builds software structures for each resource to allow communication and control. | Sets up handset or remote set point if allocated to station. | Provides interfaces to define and edit calculations. | Provides interfaces to define custom actions to be used by detectors. | Can start applications which will run using the station resources.
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 7
+===== SLIDE 8 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Station Manager
+  shape type=14 name=Content Placeholder 2
+    TEXT: Maintains ‘parameter sets’ of information about the station | Calibration information | Valve Driver settings | Tuning information | Limit detector settings – values and actions | Digital input settings – actions | Calculations and event/actions not part of parameter set. | Individual Parameter sets can be saved, recalled, edited, and deleted. | Multiple named parameter sets are stored in config (.cfg) file. | Only one parameter set active at a time. | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 8
+===== SLIDE 9 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Station Manager
+  shape type=14 name=Content Placeholder 2
+    TEXT: Scopes – one or more scopes with up to 8 signals per scope. | Signals vs. time | X-Y plots | Signals vs. frequency – ASD, Amplitude, FRF, Coherence | Meters – 1 or 2 meter panels with up to 16 signals per panel. | Show voltages or engineering values | Adjustable number of digits of accuracy | Display current value, peak/valley, mean/amplitude, max/min | Shutdown Recorder – Circular buffer of data if test stops unexpectedly. | Can consume significant real-time processor cycles.
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 9
+===== SLIDE 10 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Station Desktop Organizer
+  shape type=14 name=Content Placeholder 2
+    TEXT: Manages all windows associated with a station | Allows user to hide windows from one station and bring up active windows from another. | Can be automatically started by Station Manager | Can start a new copy of Station Manager | Can start applications to run on an active station
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 10
+===== SLIDE 11 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Project Manager
+  shape type=14 name=Content Placeholder 2
+    TEXT: Projects – a directory structure associated with a customer’s testing project | Command files – Profiles or time histories | Test Results – one or more test specimens | Saved Scope traces | Shutdown recorder files | Project Settings– Parameters that can be set by project. | System Settings – Parameters universal to all projects | Controller Settings – Parameters unique to the controller (HWI File Name) | Applications can add their own during application installation. |  | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 11
+===== SLIDE 12 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – System Utilization Tool
+  shape type=14 name=Content Placeholder 2
+    TEXT: Measures real-time processor utilization | Try to keep utilization < 70% | Affected by | Number of channels controlled | Number of extra data acquisition signals | Quantity of calculations implemented | Number of scopes and meters active | Activity caused by active application programs
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 12
+===== SLIDE 13 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Basic Testware
+  shape type=14 name=Content Placeholder 2
+    TEXT: Primarily used for simple single channel materials testing. | Simple ramp or cyclic function generation. | Peak detectors for cyclic function generation only. | Define a home position and a control to ramp there. | Data Acquisition to default or user specified data file. | Timed acquisition of signal list. | Peak/Valley – acquisition of signal list at peaks of master signal. | Max/Min of each selected signal. | Level Crossing – acquisition of signal list at each change of master signal by a specified level. | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 13
+===== SLIDE 14 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Multi-Purpose-Testware (MPT)
+  shape type=14 name=Content Placeholder 2
+    TEXT: Main application that can be sold with Flextest | Collection of processes that can be put together in a test procedure. | Test procedure can be run many times on different test specimens. | Each test specimen is a separate folder in a test project directory stucture. | Process catagories | Command generation | Data acquisition | Event detection | External control | Others
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 14
+===== SLIDE 15 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Multi-Purpose-Testware (MPT)
+  shape type=14 name=Content Placeholder 2
+    TEXT: Market groups can add their own processes | Elastomer | Damper | Wind | Man-Rated Testing | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 15
+===== SLIDE 16 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Other Applications
+  shape type=14 name=Content Placeholder 2
+    TEXT: Market groups can add their own applications | RPC Test Server | First Road Software | TestSuite | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 16
+===== SLIDE 17 =====
+  shape type=14 name=Title 1
+    TEXT: Overview – Custom Applications
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 17
+  shape type=17 name=TextBox 5
+    TEXT: Primary Steps in developing custom App |  Attach to station |  Get resource objects i.e. data structures used to control a 	resource on the station |  Embed view into Station Manager panel (optional) |  Do stuff with the resources
+===== SLIDE 18 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor
+  shape type=14 name=Content Placeholder 2
+    TEXT: HWI file stored as XML file | C:\MTS793\Controllers\<controller Type>\793 Controller.hwi | Folder also has a file ‘controller.793settings’ with | Controller model | HWI file name | HWI file directory | Controller IP address | Other information | HWI file name and IP address can be changed using Project Manager
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 18
+===== SLIDE 19 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor
+  shape type=14 name=Content Placeholder 2
+    TEXT: HWI Auto detect can interrogate real time box and build up table of resources. | User can further edit properties in file. Auto detect will reset properties. | Two rates used in real-time box | System rate – Used for control loops, real calculations, data acquisition resolution. | Medium rate – Used for limit detectors, digital I/O, and integer calculations | Resource editor allows user to set these rates. | Increasing these rates will use more real-time processor bandwidth.
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 19
+===== SLIDE 20 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor
+  shape type=14 name=Content Placeholder 2
+    TEXT: Three Panes | Tree View Pane | Controller Definition Pane | HWI Text Pane | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 20
+===== SLIDE 21 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – Flextest IIm
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 21
+  shape type=17 name=Content Placeholder 6
+  shape type=13 name=Picture 4
+  shape type=17 name=Text Box 7
+    TEXT: Tree View
+  shape type=17 name=Text Box 8
+    TEXT: Controller Definition
+  shape type=9 name=Line 9
+  shape type=9 name=Line 10
+  shape type=17 name=Text Box 11
+    TEXT: HWI Text
+  shape type=9 name=Line 12
+===== SLIDE 22 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – Flextest IIm
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 22
+  shape type=13 name=Picture 2
+===== SLIDE 23 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – Flextest IIm
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 23
+  shape type=13 name=Picture 2
+===== SLIDE 24 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – 493 Hardware
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 24
+  shape type=13 name=Picture 2
+===== SLIDE 25 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – 493 Hardware
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 25
+  shape type=13 name=Picture 2
+===== SLIDE 26 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – 493 Hardware
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 26
+  shape type=13 name=Picture 2
+===== SLIDE 27 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – 494 Hardware
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 27
+  shape type=13 name=Picture 2
+===== SLIDE 28 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – 494 Hardware
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 28
+  shape type=13 name=Picture 2
+===== SLIDE 29 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor – 494 Hardware
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 29
+  shape type=13 name=Picture 2
+===== SLIDE 30 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor
+  shape type=14 name=Content Placeholder 2
+    TEXT: 494.16 – VD/DUC | Configure as 3 stage valve where DUC controls inner loop | Configure as 2 stage valve and standard DUC | Support for single or dual 2 stage valves. | DUC Configuration | AC or DC conditioning | Signal filtering – Bessel, Butterworth, Elliptical, or disabled | Filtering cutoff can be 1 Hz or above. | Optional support for high speed data acquisition | Can rename resources, but this may invalidate existing config files
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 30
+===== SLIDE 31 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor
+  shape type=14 name=Content Placeholder 2
+    TEXT: 494.26 - Dual DUC Card | Same conditioning and filtering features as DUC part of 494.16 card | 494.45  - 8 Channel Input A/D Card | Same filtering features as DUC’s | 494.46 – 8 Channel Output A/D Card
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 31
+===== SLIDE 32 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor
+  shape type=14 name=Content Placeholder 2
+    TEXT: 494.47  Encoder – 2 channel | UART, Encoder, or External Clock | Position or velocity encoder information. | 494.49 Encoder – 4 channel | Support multiple encoder types – Gurley, Incremental, SSI, PWM | Individual encoders can be linear or rotary | Rotary version supports multiple turns.
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 32
+===== SLIDE 33 =====
+  shape type=14 name=Title 1
+    TEXT: HWI Resource Editor
+  shape type=14 name=Content Placeholder 2
+    TEXT: Demo
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 33
+===== SLIDE 34 =====
+  shape type=14 name=Title 1
+    TEXT: <Break>
+  shape type=14 name=Chart Placeholder 2
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 34
+===== SLIDE 35 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 35
+  shape type=13 name=Picture 2
+===== SLIDE 36 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder
+  shape type=14 name=Content Placeholder 2
+    TEXT: Channel Types | Program with control | Program with feedback | Program only | Three variable control | Control Mode Types | Basic PIDF with optional stabilization | Dual Compensation | Cascaded PIDF | Channel Limit Channel | 
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 36
+===== SLIDE 37 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Program with Control
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 37
+  shape type=13 name=Picture 3
+  shape type=17 name=TextBox 5
+    TEXT: Controller output may be to a valve driver or may be a virtual output if it will be used for other reasons
+  shape type=17 name=TextBox 6
+    TEXT: While Builder indicates only one controller per channel, each control mode actually has its own controller. Only one executes at a time.
+===== SLIDE 38 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Program with Control
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 38
+  shape type=13 name=Picture 2
+  shape type=17 name=TextBox 5
+    TEXT: One Controller per control mode
+===== SLIDE 39 =====
+  shape type=13 name=Picture 7
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Three Variable Control
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 39
+  shape type=17 name=TextBox 7
+    TEXT: Controller output may be to a valve driver or may be a virtual output if it will be used for other reasons
+  shape type=17 name=TextBox 6
+    TEXT: Inputs typically come from a degree of freedom transformation.
+===== SLIDE 40 =====
+  shape type=13 name=Picture 7
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Program with Feedback
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 40
+  shape type=17 name=TextBox 6
+    TEXT: Output may be to a D/A convertor or may be a virtual output if it will be used for other reasons
+===== SLIDE 41 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Program Only
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 41
+  shape type=13 name=Picture 2
+  shape type=17 name=TextBox 7
+    TEXT: Output may be to a D/A convertor or may be a virtual output if it will be used for other reasons
+===== SLIDE 42 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Calculated Inputs
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 42
+  shape type=13 name=Picture 2
+  shape type=17 name=TextBox 7
+    TEXT: Input N+1 can be an auxiliary input or controller feedback.
+  shape type=17 name=TextBox 8
+    TEXT: Auxiliary inputs are evaluated first in the order they appear in the builder’s list. Controller feedbacks are evaluated next in the order they appear in builder’s list.
+===== SLIDE 43 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Calculated Outputs
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 43
+  shape type=13 name=Picture 2
+  shape type=17 name=TextBox 6
+    TEXT: Calculated Outputs are evaluated after Calculated Inputs in the order they appear in builder’s list.
+===== SLIDE 44 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Calculated Digital Inputs
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 44
+  shape type=13 name=Picture 2
+  shape type=17 name=TextBox 7
+    TEXT: Inputs can be real (analog or calculation) or digital (digital input or calculation). Calculations are evaluated in the order they appear in builder’s list. | Digital Input calculations are run at the system’s medium rate.
+===== SLIDE 45 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder – Calculated Digital Outputs
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 45
+  shape type=13 name=Picture 3
+  shape type=17 name=TextBox 8
+    TEXT: Inputs can be real (analog or calculation) or digital (digital input or calculation). Calculations are evaluated in the order they appear in builder’s list. Calculation results can be assigned to a Digital Output or can be virtual if used for other reasons. | Calculated Digital Outputs are run at the system’s medium rate.
+===== SLIDE 46 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder - Examples
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 46
+  shape type=17 name=TextBox 5
+    TEXT: 329’s | Customers often break 4 corner 329 into two 2 corner test systems and run two tests (two stations) | Mast systems | Systems sometimes run with supplementary actuators  | Example: Motor and tail pipe test system. | 
+===== SLIDE 47 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder - Examples
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 47
+  shape type=14 name=Chart Placeholder 5
+  shape type=17 name=TextBox 6
+    TEXT: Wind Systems | Winches | UREX’s
+===== SLIDE 48 =====
+  shape type=14 name=Title 1
+    TEXT: Station Builder - Examples
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 48
+  shape type=1 name=Rectangle 2
+  shape type=7 name=Object 1 progid=Visio.Drawing.11
+===== SLIDE 49 =====
+  shape type=14 name=Title 1
+    TEXT: Project Manager – Manage Project Folders
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 49
+  shape type=17 name=TextBox 5
+    TEXT:  Create project folders |  Delete project folders |  Assign a default project folder for all applications |  Clear (unassign) a default project folder |  |  | Can also launch 793 applications
+===== SLIDE 50 =====
+  shape type=14 name=Title 1
+    TEXT: Project Manager – Project Folders Structure
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 50
+  shape type=17 name=TextBox 5
+    TEXT: <Project Folder> |  /BTW – Basic Testware Test Files and Results. |  /Import-Export Files – Files containing selected parameters 	exported from a stations parameter set which can be 	imported to another station or another parameter set. Use is 	optional |  /Profiles – Time histories and profile definition files. |  / Scope Images – Print scope images to file (.emf) |  /MPT | /Procedure – MPT test procedures files | /Specimen – Folders for MPT test status and results |  /<custom folders> - custom application folder. |  project.793settings – storage for project parameter settings 	(mostly folder locations).
+===== SLIDE 51 =====
+  shape type=14 name=Title 1
+    TEXT: Project Manager – System Settings
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 51
+  shape type=17 name=TextBox 6
+    TEXT: Modifies parameters in base section of MTS793/system.793settings 	file |  | Examples | Demo Mode – running in simulation | Park and Ride – allows definition of pre-test and pre-hydraulics off 	positions. | Calculation Protection – allows password only access to 	calculations. | Import/Export – allows operator to export select signal or channel  | 	parameters for off line editing or for importing into another 	station.
+===== SLIDE 52 =====
+  shape type=14 name=Title 1
+    TEXT: sysoptedit – Edit access to additional system parameters
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 52
+  shape type=17 name=TextBox 5
+    TEXT:   Located in /Program Files/MTS793/ntbin folder |   Run from command line or Windows ‘run’ option |   Must read in file 793options.prof in ntbin folder which defines 	each editable parameter’s key, description, type, 	prompt, default 	value, current value, and selection 	options. |   Organized into sections by system and software programs |   Must save 793options.prof file into ntbin folder for changes to 	take effect.
+===== SLIDE 53 =====
+  shape type=14 name=Title 1
+    TEXT: <Break>
+  shape type=14 name=Chart Placeholder 2
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 53
+===== SLIDE 54 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 54
+  shape type=17 name=TextBox 5
+    TEXT: Main interface to station controls |   Run/Stop/Hold controls |   Master span controls |   Park/Ride buttons (Optional) |   Interlock Resets |   Hydraulic controls |   Left side of main panel reserved for controlling application |  Built in function generator |  Built in external command |  Built in autotuning |  Additional applications such as BTW, MPT, or custom apps. |  Software tools exist for custom apps to embed in manager’s 	window.
+===== SLIDE 55 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 55
+  shape type=17 name=TextBox 5
+    TEXT: Station Manager Panels |  Main panel |  Setup panel |  Scopes |  Meters |  Digital I/O controls |  Manual command |  Setup and span controls |  Message logs | 
+===== SLIDE 56 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Launch Procedure
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 56
+  shape type=17 name=TextBox 5
+    TEXT: Runs SYSLOAD if hardware not already loaded. |  | Prompts user to select project folder if no default exists. | Allows creation of new project if no default project. |  | Prompts user to select station to load | Parameter set to load | Interlock to be used. |  | Restores view set present last time station was used.
+===== SLIDE 57 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 57
+  shape type=14 name=Picture 2
+===== SLIDE 58 =====
+  shape type=14 name=Title 1
+    TEXT: Station ManagerMain Window
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 58
+  shape type=13 name=Picture 3
+===== SLIDE 59 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 59
+  shape type=17 name=TextBox 5
+    TEXT: Maintains station log file showing |  Test starts/stops |  Limit violation messages |  Errors |  User generated messages | Four messages levels |  Diagnostic |  Information |  Warning (shows at bottom of station manager main screen) |  Fatal (shows at bottom of station manager main screen) | Max of 1000 messages in log file. When full, log file is renamed and  	new log file created.
+===== SLIDE 60 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 60
+  shape type=17 name=TextBox 5
+    TEXT: Four user access levels |  Operator |  Tuning (password protected) |  Calibration (password protected) |  Configuration (password protected) – No applications can 	run while at this level. |  | Configuration level required to: |  Define calculations |  Define custom action sequences |  Define custom channel groups – set of channels with 	common control mode that are run as a set. |  Set command options – span and setpoint ramp times, etc..
+===== SLIDE 61 =====
+  shape type=14 name=Title 1
+    TEXT: Station ManagerSetup WindowCalibration
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 61
+  shape type=13 name=Picture 2
+===== SLIDE 62 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Sensor File Editor
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 62
+  shape type=13 name=Picture 2
+  shape type=17 name=TextBox 6
+    TEXT: Sensor Files normally supplied by Calibration Lab.
+===== SLIDE 63 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager - Calibration
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 63
+  shape type=17 name=TextBox 7
+    TEXT: Manual entry | Channel Ranges – for conditioned sensors, encoders, 	calculated signals. | Shunt Cal values | Offset/Zeroes | Limit Detectors | Upper/Lower limits | Upper/Lower limit actions | Sensor Failure Action
+===== SLIDE 64 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Channel Setup Controls
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 64
+  shape type=13 name=Picture 2
+  shape type=17 name=TextBox 6
+    TEXT: Calibration |  | Valve Driver Setup |  | Tuning |  | Channel Compensators |  | Sync Current Channel
+  shape type=1 name=Straight Arrow Connector 8
+  shape type=1 name=Straight Arrow Connector 10
+  shape type=1 name=Straight Arrow Connector 12
+  shape type=1 name=Straight Arrow Connector 14
+  shape type=1 name=Straight Arrow Connector 16
+===== SLIDE 65 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Channel Setup Controls
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 65
+  shape type=17 name=TextBox 5
+    TEXT: Compensators |  Null Pacing |  PVC - Peak/Valley Compensation |  APC - Amplitude/Phase Control |  AIC – Adaptive Inverse Control |  AICX – Adaptive Inverse Control |  Slightly different algorithm |  ALC – Arbitrary End Level Control |  PVP – Peak/Valley/Phase
+===== SLIDE 66 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Other Parameter Setup
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 66
+  shape type=17 name=TextBox 5
+    TEXT: Readout assignments | Auxiliary channel calibration | Station signal views | Digital input behavior | Digital output assignments (to integer signals ex. run/stop or 	unassigned) | Limit and error detector setup in tabular form | Calculated output servo valve setup | Calculated parameter and calculated variable views | Parameters can be changed if allowed by parameter setup | Remote setpoint setup
+===== SLIDE 67 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager - Meters
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 67
+  shape type=17 name=TextBox 5
+    TEXT: Can display 1 or 2 groups of meters | Up to 16 meters per group | Meters can free run, be stopped, or activated by run/stop controls | Can select number of rows and columns of meters for each group | Expanding window size will resize font – easier to see | Each meter shows one type of data for one signal | Time data – latest value | Peak/Valley data (requires sensitivity entry) | Mean/Amplitude data (requires sensitivity entry) | Running Max/Min data (reset button resets all data in meter 	group | Can specify number of digits to present
+===== SLIDE 68 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager - Scopes
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 68
+  shape type=17 name=TextBox 5
+    TEXT: Display up to 4 separate scopes | Up to 8 signals per scope depending on scope mode | Modes | Time traces | X-Y traces (in pairs) | Frequency traces | Auto-Spectral Density | Amplitude vs. Frequency | FRF – Bode plots (in pairs) | Coherence (in pairs)
+===== SLIDE 69 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager - Scopes
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 69
+  shape type=1 name=Rectangle 7
+    TEXT: Meters can free run, be stopped, or activated by run/stop controls | When stopped | Can use cursor to display data values or deltas between 2 points | Can save scope image to .emf file (enhanced metafile) | Can scroll time traces back in time or zoom into critical area | Special setup window for frequency traces controls buffer size, 	averaging algorithm, windowing, lin/log scaling, and number 	of decades to plot | Can zoom in frequency traces to narrower bandwidth | Option to hide channel display controls from plot as well as scale 	displays
+===== SLIDE 70 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Station Options
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 70
+  shape type=17 name=TextBox 5
+    TEXT: Station Log |  What level of messages get saved |  Auto deletion of messages beyond a fixed number of days | Unit Assignment Set Assignment | Main Window Display Options | Handset Options | Shutdown Recorder |  Pick signals to record |  Pick sample rate or time between points |  Pick total samples per channel or sample duration |  Pick post-trigger samples
+===== SLIDE 71 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Channel Options
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 71
+  shape type=17 name=TextBox 5
+    TEXT: Park/Ride definitions | Command Options |  Setpoint Ramp Times |  Span Ramp Times |  Begin/End Times |  General Ramp Times |  General Taper Times | Master Command – defines command groups | Groups have common dimension (control mode) | All channels in a group can run concurrently with function 	generator or manual command controls. | Master Span – defines channels master span affects
+===== SLIDE 72 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Event-Action Editor
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 72
+  shape type=17 name=TextBox 5
+    TEXT: Create custom actions | Ramp each channel to specified level in specified control mode | Stop each channel by switching to specified control mode and 	hold | Set/Clear/Toggle/Pulse a group of digital outputs | Change hydraulics state one or more HSM’s | Log custom message to log file | Delay between individual actions | Combinations of the above |  | Actions can be assigned to limit detectors or digital outputs |  | There is a default minimum set of actions in any station
+===== SLIDE 73 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager - Calculations
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 73
+  shape type=17 name=TextBox 7
+    TEXT: Calculation defines a signal’s value using a ‘C’-like language. Code is translated into pseudo code which is downloaded and processed in real time every update. |  | Calculations units are system units.
+  shape type=13 name=Picture 7
+===== SLIDE 74 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager - Calculations
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 74
+  shape type=17 name=TextBox 5
+    TEXT: "output0" =  ( "Main Rotor A Displacement"  +  | 	"Main Rotor B Displacement"  +  |  	"Main Rotor C Displacement"  )  / 3.0 ;
+  shape type=17 name=TextBox 6
+    TEXT: "output0" = asin(  | (2.0 * "Main Rotor A Displacement"  - "Main Rotor B Displacement"  |  	- "Main Rotor C Displacement") / (3.0 * "Main Radius" ) ) | 	 * "One Radian" ; 
+  shape type=17 name=TextBox 7
+    TEXT: "output0" = asin( ( "Main Rotor C Displacement" –  | 	"Main Rotor B Displacement" ) | 	/ (sqrt(3.) * "Main Radius" )) * "One Radian" ;  | 
+===== SLIDE 75 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Calculation Parameters
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 75
+  shape type=17 name=TextBox 6
+    TEXT: Calculation Parameters are constants used by one or more calculations. |  | Parameters can be unique to a parameter set.
+  shape type=13 name=Picture 7
+===== SLIDE 76 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Calculation Variables
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 76
+  shape type=17 name=TextBox 6
+    TEXT: Calculation Variables are temporary storage which is written by one calculation and can be accessed by another. They can also be used as temporary storage for debugging as they can be viewed from other panels.
+  shape type=13 name=Picture 7
+===== SLIDE 77 =====
+  shape type=14 name=Title 1
+    TEXT: Station Manager – Calculation Variables
+  shape type=14 name=Date Placeholder 3
+    TEXT: 12/22/2026
+  shape type=14 name=Slide Number Placeholder 4
+    TEXT: Page 77
+  shape type=13 name=Picture 3

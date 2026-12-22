@@ -1,0 +1,67 @@
+MTS.Controller.ICCAPI.BoxState: Undefined=0, NoBox=1, Exists=2, NotLoaded=3, Loaded=4, LoadedWithError=5, VersionError=6
+MTS.Controller.ICCAPI.ApplicationType: Unknown=0, Manager=1, Control=2, Monitor=4, Summary=8
+MTS.Controller.ICCAPI.CppSignal: Sink=0, Source=1
+MTS.Controller.ICCAPI.PowerType: HPU=0, HSM=1
+MTS.Controller.ICCAPI.PowerState: Off=0, Pilot=1, Low=2, High=3, LowToOffTransition=4, OffToPilotTransition=5, OffToLowTransition=6, LowToHighTransition=7, HighToLowTransition=8
+MTS.Controller.ICCAPI.PowerSafetyMask: IsSafe=0, StationInterlocked=1, ChannelRunning=2, ChannelSaturated=3, PowerDisabled=4, ActuatorInMotion=5, SignalInvalid=6, LowBeforeHigh=7, MainPowerMustBeOn=8
+MTS.Controller.ICCAPI.ProgramStates: Error=-1, Run=0, Stop=1, Hold=2, Starting=3, Stopping=4, Holding=5, Resuming=6
+MTS.Controller.ICCAPI.StationProgramStates: Stop=0, Hold=1, Run=2
+MTS.Controller.ICCAPI.StationLoadState: Unknown=0, Created=1, Loading=2, Ready=3, Unloading=4, Configuring=5
+MTS.Controller.ICCAPI.ModeSwitchStatus: BadControlModeError=-1, ModesSwitchDone=0, SaturatedFeedbackError=1, BackupError=2, SpanIsDownError=3, OutOfRangeError=4, ControlModeIdError=5, DimensionMismatchError=6, InvalidFeedbackError=7, CStopActiveError=8, DisabledModeError=9
+MTS.Controller.ICCAPI.ProfileControls: None=0, ProfileResync=1, StartRelative=2, RelativeNoChange=128, StartSoft=4, TwoStageSoft=8, SetpointNoChange=0, SetpointSet=16, SetpointClear=32, TimeSyncNoChange=0, TimeSyncEnable=256, TimeSyncDisable=512, TimeSyncLast=2048, HoldNoChange=0, HoldAtLevel=4096, HoldAtMean=8192, HoldAtZero=16384, HoldSoft=32768, StopNoChange=0, StopAtLevel=65536, StopAtMean=131072, StopAtZero=262144, StopSoft=524288, FilterNoChange=0, FilterInit=1048576, FilterZero=2097152, BeginSoft=4194304, EndSoft=8388608, NoIncrement=16777216, EndOfSegmentHold=33554432, EndOfTaskHold=67108864, LimitToHandsetRate=83886080, ProfileEndSync=134217728, EndSyncWaitForNextProfile=268435456
+MTS.Controller.ICCAPI.TransitionControls: None=0, ControlSpan=1, ControlSetpoint=2, UserSpan=4, UserSetpoint=8, SpanTaper=5, SetpointRamp=10, TaperRamp=15
+MTS.Controller.ICCAPI.WaveShape: Square=0, Ramp=1, Sine=2, TrueSquare=3, TrueRamp=4, TrueSine=5, RandomOneOverFSquare=6, RandomOneOverF=7, RandomFlat=8, RandomF=9, RandomFSquare=10
+MTS.Controller.ICCAPI.SweepType: Linear=0, Log=1
+MTS.Controller.ICCAPI.SweepDirection: Down=-1, Dwell=0, Up=1
+MTS.Controller.ICCAPI.SweepBehavior: SingleSweep=0, ContinuousSweep=1
+MTS.Controller.ICCAPI.TimingType: Frequency=0, Period=1, Rate=2
+MTS.Controller.ICCAPI.DetectorMode: Trigger=0, MinMax=1, LowerWindow=2, UpperWindow=3
+MTS.Controller.ICCAPI.TriggerMode: Once=0, Continuous=1
+MTS.Controller.ICCAPI.DataStreamType: NormalData=0, HighSpeedData=1, TimeHistoryData=2
+MTS.Controller.ICCAPI.DataTypes: ShortData=0, IntegerData=1, FloatData=2
+MTS.Controller.ICCAPI.CompensatorType: None=0, AdaptiveInverse=1, AmplitudePhase=2, NullPacing=3, AmplitudeControl=4, ArbitraryEndLevel=5, PeakValleyPhase=6, MatrixAdaptiveInverse=7, AdaptiveHarmonicCancelation=8
+MTS.Controller.ICCAPI.AnalogOutputType: Undefined=0, Readout=1, CalculatedOutput=2, ChannelOutput=3, ChannelOutputProgramOnly=4, ChannelOutputProgramWFbk=5, ConfigurationReadout=6, FixedReadout=7
+MTS.Controller.ICCAPI.DigitalOutputType: Undefined=0, Readout=1, ActionOrApplication=2, ApplicationOnly=3, Calculated=4, ConfigurationReadout=5, FixedReadout=6
+MTS.Controller.ICCAPI.CalculationType: Input=0, Output=1
+MTS.Controller.ICCAPI.TransitionTimeType: TaperStart=0, TaperStop=1, TaperHold=2, TaperResume=3, RampStart=4, RampStop=5, RampHold=6, RampResume=7, TaskBegin=8, TaskEnd=9, SetpointRamp=10, SpanRamp=11
+MTS.Controller.ICCAPI.ExternalDeviceTypes: None=0, LXSeriesLaserExtensometer=1, GeneralPurposeSerialDevice=2, GeneralPurposeEthernetDevice=3, AdvantageVideoExtensometer=4, Eurotherm2000Temperature=5, Eurotherm2000TemperatureModbusRTU=6, MflExtensometer=7
+MTS.Controller.ICCAPI.ExternalDeviceProtocol: ASCII=0, EurothermBISynch=1, Modbus=2
+MTS.Controller.ICCAPI.ExternalDeviceValueType: ScaledInteger=0, FloatingPoint=1, Text=2
+MTS.Controller.ICCAPI.SerialParity: None=0, Odd=1, Even=2, Mark=3, Space=4
+MTS.Controller.ICCAPI.SerialStopBits: None=0, One=1, OnePointFive=3, Two=2
+MTS.Controller.ICCAPI.SerialHandshake: None=0, XOnXOff=1, RequestToSend=2, RequestToSendXOnXOff=3
+MTS.Controller.ICCAPI.ControlChannelType: InternalController=0, ProgramAndControl=1, ProgramWithFeedback=2, ProgramOnly=3, ThreeVariableControl=4
+MTS.Controller.ICCAPI.ConditionerTypes: Undefined=-1, NoConditioner=0, Ac14Conditioner=1, Ac13Conditioner=2, Dc2Conditioner=3, Incremental_Encoder=4, Absolute_Encoder=5, Sv2Conditioner=6, Sv3Conditioner=7, DucDcConditioner=8, DucAcConditioner=9, DigSv2Conditioner=10, DigDualSv2Conditioner=11, DigSv3Conditioner=12, DucBDcConditioner=13, DucBAcConditioner=14, DucFrDcConditioner=15, DucFrAcConditioner=16, Duc494DcConditioner=17, Duc494AcConditioner=18, DigMudConditioner=19, Dig494Sv3Conditioner=20, Dig494Sv2Conditioner=21, Dig494DualSv2Conditioner=22, Dig494MudConditioner=23, ElDuc494DcConditioner=24, ElDuc494AcConditioner=25, ElmoDriveConditioner=26, MsgInputConditioner=27, MsgOutputConditioner=28, Sum49451Conditioner=29, MatrixConditioner=30, CompositeConditioner=31
+MTS.Controller.ICCAPI.PolarityTypes: Normal=0, Inverted=1
+MTS.Controller.ICCAPI.CalibrationType: GainDeltaK=1, MilliVoltPerVoltPosTension=2, MilliVoltPerVoltPosCompression=3, GainLinearization=4, GainAdvancedLinearization=5
+MTS.Controller.ICCAPI.ShuntCalStates: ShuntDisabled=0, ShuntEnabled=1
+MTS.Controller.ICCAPI.ExcitationFailModes: ExcitationFailEnabled=1, ExcitationFailDisabled=2, ExcitationFailEnableWhenActive=3
+MTS.Controller.ICCAPI.ConditionerFilterTypes: None=0, Elliptical=2, Butterworth=3, Bessel=4
+MTS.Controller.ICCAPI.ElmoControlModes: Current=0, Velocity=1
+MTS.Controller.ICCAPI.ControllerFilterType: None=0, LowPass=1, FilterNotch=2, BreakRecover=3, LeadLag=4
+MTS.Controller.ICCAPI.ConversionType: Bit=0, ByteBE=1, ByteUBE=2, WordBE=3, WordUBE=4, DoubleWordBE=5, DoubleWordUBE=6, QuadWordBE=7, QuadWordUBE=8, Float4BE=9, Double8BE=10, ByteLE=11, ByteULE=12, WordLE=13, WordULE=14, DoubleWordLE=15, DoubleWordULE=16, QuadWordLE=17, QuadWordULE=18, Float4LE=19, Double8LE=20, MultiByteBE=21, MultiByteLE=22, Byte=23, ByteU=24, Word=25, WordU=26, DoubleWord=27, DoubleWordU=28, QuadWord=29, QuadWordU=30, Float4=31, Double8=32, NumConversionType=33
+MTS.Controller.ICCAPI.BooleanDetectorMode: Error=-1, HighLow=0, LowHigh=1, Either=2, Low=3, High=4
+MTS.Controller.ICCAPI.RangeType: Min=0, Max=1
+MTS.Controller.ICCAPI.AssignToOperations: AssignValue=0, IncrementByValue=1
+MTS.Controller.ICCAPI.HsDeltaTriggerMode: HsDeltaFixedBaseMode=0, HsDeltaFloatingBaseMode=1
+MTS.Controller.ICCAPI.JogDirection: Up=0, Down=1
+MTS.Controller.ICCAPI.MainSignalEffect: Increases=0, Decreases=1, Indefinite=2
+MTS.Controller.ICCAPI.Workspaces: LowerWorkspace=0, UpperWorkspace=1
+MTS.Controller.ICCAPI.Shunt: SHUNT_PLUS_FB_TO_PLUS_EX=0, SHUNT_PLUS_FB_TO_MINUS_EX=1, SHUNT_MINUS_FB_TO_PLUS_EX=2, SHUNT_MINUS_FB_TO_MINUS_EX=3, NONE=4
+MTS.Controller.ICCAPI.CalibrationResult: PASS=0, WARNING=1, FAIL=2, ERROR=3
+MTS.Controller.ICCAPI.DacqState: Stop=0, Hold=1, Run=2, Done=3
+MTS.Controller.ICCAPI.DacqBufferNotifyReasons: None=0, Index=1, Time=2, Flush=3, Stopped=4, Full=5, Overflow=6, Reset=7, DacqDone=8
+MTS.Controller.ICCAPI.LimitStatus: None=0, UpperLimitStatus=1, LowerLimitStatus=2, UpperLimitTripped=4, LowerLimitTripped=8
+MTS.Controller.ICCAPI.HandsetSignalDisplayType: Timed=0, Min=1, Max=2, Peak=3, Valley=4
+MTS.Controller.ICCAPI.HandsetButtonPress: EnableControlKey=0, HoldKey=1, RunKey=2, StopKey=3, ReturnKey=4, F1Key=5, F2Key=6
+MTS.Controller.ICCAPI.LogSeverity: kDiagnostic=0, kInformation=1, kWarning=2, kError=3, kFatal=4
+MTS.Controller.ICCAPI.PeakValleyDetectorMode: PeakValleyChange=0, UnderPeak=1
+MTS.Controller.ICCAPI.ReversalMode: MinMax=0, PeakValleyLevel=1, PeakValleyTime=2, MinOnly=3, MaxOnly=4
+MTS.Controller.ICCAPI.SetPointStatus: NoError=0, SegmentGeneratorNotlocked=1, InvalidControlMode=2, SegmentGeneratorRunning=3, ValueOutofRange=4, ChannelSpanDown=5, CStopAsserted=6, Unknown=7
+MTS.Controller.ICCAPI.SequenceType: HighRate=0, MediumRate=1, LowRate=2
+MTS.Controller.ICCAPI.TEDSUsageStatus: None=0, Real=1, Virtual=2, SplitVirtual=3, SplitVirtualUnresolved=4, SplitVirtualConflicted=5
+MTS.Controller.ICCAPI.VirtualTEDSType: TEDSAnalogInput=0, TEDSHighVoltageOutputSensor=1, TEDSEncoder=2, TEDSAnalogInputWithLinearization=3, TEDSHighVoltageOutputSensorWithLinearization=4, TEDSIdentificationOnly=5
+MTS.Controller.ICCAPI.CalibrationCheckType: None=0, Daily=1
+MTS.Controller.ICCAPI.TimeHistorySync: Slaved=0, Independent=1
+MTS.Controller.ICCAPI.TimeHistoryAcquisitionErrorState: NoError=0, StarvationError=1, OverrunError=2
+MTS.Controller.ICCAPI.ValidateObjects.ValidateObjectsSituation: AbilityItDoesNotHave=0, AeroDataSignals=1, AeroDataInvalidSignals=2, AeroDataStationConnected=3, AeroDataStationLoaded=4, AeroDataStationAcquisitionEnabled=5

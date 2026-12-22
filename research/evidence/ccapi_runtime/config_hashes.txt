@@ -1,0 +1,16 @@
+92bf54d0a73043e683df12897c0e1748bdf78b6a77e55ebeffb4e85abd63cc6c */c/MTS 793/System.793settings
+f95a120f192c91e94a72a009bba45aca969b74bcded1f5f73b2a1e796c1689e5 */c/MTS 793/Controllers/MTS FlexTest 200/Controller.793settings
+795afbd58335a10bf82618ca83348c92dca4a73c8e889a62968961148d6983e9 */c/MTS 793/Controllers/MTS FlexTest 200/793 CONTROLLER 2048hzCATARC 329 with IMC.HWI
+bb4931b60ea7dcc1fddcf3a478441963705dfedf812a0657e96d2de75bc5f488 */c/MTS 793/Controllers/MTS FlexTest 200/Config/demo.cfg
+07f5007851c66e5b7257fe127a39227006f14e3123f9cfaaf19d8aea26ad14b8 */c/Users/Hades/Documents/rpc-rebuild/research/scratch/sim_verify/System.793settings.bak
+4706f8face814792d2b487c48afa1f664af31d7b59e01602eac4ac471739bec9 */c/Users/Hades/Documents/rpc-rebuild/research/scratch/sim_verify/Controller.793settings.bak
+
+## 第七轮：完整 329 台架配置合入后（2026-12-22 09:33）
+System.793settings: size=21455 sha256=af1e35ceade962dff3922b0111014d29aeee53291424b805e1be1d46ba0fd6f9
+Controllers\MTS FlexTest 200\Controller.793settings: size=735 sha256=f95a120f192c91e94a72a009bba45aca969b74bcded1f5f73b2a1e796c1689e5
+Controllers\MTS FlexTest 200\793 CONTROLLER 2048hzCATARC 329 with IMC.HWI: size=100032 sha256=795afbd58335a10bf82618ca83348c92dca4a73c8e889a62968961148d6983e9
+Controllers\MTS FlexTest 200\Config\1_MPLS\Spindle Matrix.cfg: size=5030703 sha256=da38f768db21938b4c154ee3e131bf8b07243e68c57dab0ca1d5581adfe5afe2
+Controllers\MTS FlexTest 200\Config\1_MPLS\demo.cfg: size=48783 sha256=bb4931b60ea7dcc1fddcf3a478441963705dfedf812a0657e96d2de75bc5f488
+Controllers\MTS FlexTest 200\Config\demo.cfg: size=48783 sha256=bb4931b60ea7dcc1fddcf3a478441963705dfedf812a0657e96d2de75bc5f488
+C:\MTS 793 non-client manifest (337 files): research/evidence/ccapi_runtime/rig_config_manifest.txt
+pre-merge snapshot: research/scratch/sim_verify/pre_full_config_snapshot/

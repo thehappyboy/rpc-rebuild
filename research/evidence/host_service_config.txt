@@ -1,0 +1,55 @@
+# Read-only host state, collected 2026-12-21T17:49:58+08:00, no changes made
+## sc qc "RPCPro Server"
+[SC] QueryServiceConfig ³É¹¦
+
+SERVICE_NAME: RPCPro Server
+        TYPE               : 10  WIN32_OWN_PROCESS 
+        START_TYPE         : 2   AUTO_START  (DELAYED)
+        ERROR_CONTROL      : 1   NORMAL
+        BINARY_PATH_NAME   : "C:\Program Files (x86)\MTS Systems Corporation\RPCPro Server\RPCProServer.exe"
+        LOAD_ORDER_GROUP   : 
+        TAG                : 0
+        DISPLAY_NAME       : RPCPro Server
+        DEPENDENCIES       : 
+        SERVICE_START_NAME : LocalSystem
+## settings.xml
+<?xml version="1.0"?>
+<AppSettings>
+<PortNumber>8080</PortNumber></AppSettings>
+
+## service / listening / firewall (PowerShell)
+SERVICE: RPCPro Server | RPCPro Server | Running | Auto | LocalSystem | "C:\Program Files (x86)\MTS Systems Corporation\RPCPro Server\RPCProServer.exe"
+PROC: PID=4280 SessionId=0 CommandLine=
+SOCKET: Listen 198.18.0.1:8080
+FW: RPCPro DemoTestServer | True | Inbound | Public | proto=TCP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\DemoTestServer.exe
+FW: RPCPro DemoTestServer | True | Inbound | Public | proto=UDP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\DemoTestServer.exe
+FW: RPCPro RPCControllerStatus | True | Inbound | Public | proto=TCP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPCControllerStatus.exe
+FW: RPCPro RPCControllerStatus | True | Inbound | Public | proto=UDP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPCControllerStatus.exe
+FW: RPCPro ProjectManager | True | Inbound | Public | proto=TCP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\ProjectManager.exe
+FW: RPCPro ProjectManager | True | Inbound | Public | proto=UDP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\ProjectManager.exe
+FW: RPCPro ProjectManager | True | Inbound | Public | proto=TCP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\ProjectManager_extd.exe
+FW: RPCPro ProjectManager | True | Inbound | Public | proto=UDP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\ProjectManager_extd.exe
+FW: RPCPro XTestPlusTestServer | True | Inbound | Public | proto=TCP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\XTestPlusTestServer.exe
+FW: RPCPro XTestPlusTestServer | True | Inbound | Public | proto=UDP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\XTestPlusTestServer.exe
+FW: RPCPro VirtualTestServer | True | Inbound | Public | proto=TCP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\VirtualTestServer.exe
+FW: RPCPro VirtualTestServer | True | Inbound | Public | proto=UDP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\VirtualTestServer.exe
+FW: RPCPro Server | True | Inbound | Public | proto=TCP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro Server\RPCProServer.exe
+FW: RPCPro Server | True | Inbound | Public | proto=UDP port=Any | C:\Program Files (x86)\MTS Systems Corporation\RPCPro Server\RPCProServer.exe
+## COM (32-bit view)
+CLSID {C7FF4DC4-2794-11D0-AE0B-0020AF382351} name= RPC2mS Controller | LocalServer32= "C:\Program Files (x86)\MTS 793\ntbin\RPC2mSrv.exe" | InprocServer32= None | Threading= None | AppID= {C7FF4DC4-2794-11D0-AE0B-0020AF382351} | ProgID= RPC2mSrv.Controller
+CLSID {CC6BF907-7B42-11D3-891C-00A0C99D6736} name= RPC3File Class | LocalServer32= None | InprocServer32= C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPC3FileIO.dll | Threading= Both | AppID= None | ProgID= RPC3FileIO.RPC3File.2
+CLSID {47A202A6-CEA2-11D3-AE64-F60F2CE53913} name= PropertySet Class | LocalServer32= None | InprocServer32= C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPC3FileIO.dll | Threading= Apartment | AppID= None | ProgID= RPC3FileIO.PropertySet.1
+CLSID {0EAED6EF-D280-11D3-892D-00A0C99D6736} name= DataPacket Class | LocalServer32= None | InprocServer32= C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPC3FileIO.dll | Threading= None | AppID= None | ProgID= RPC3FileIO.DataPacket.1
+CLSID {B759AD67-DFD9-11D3-892F-00A0C99D6736} name= RPC3Document Class | LocalServer32= None | InprocServer32= C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPC3FileIO.dll | Threading= None | AppID= None | ProgID= RPC3FileIO.RPC3Document.1
+CLSID {572D6F9E-83BA-403E-B222-CB885A3358E5} name= RPCAomFileIO Class | LocalServer32= None | InprocServer32= C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPCAomHandler.dll | Threading= Apartment | AppID= None | ProgID= RPCAomHandler.RPCAomFileIO.1
+CLSID {2EEF86A6-53DE-4D26-B5EF-16016BE8DCA1} name= RPCAomXlator Class | LocalServer32= None | InprocServer32= C:\Program Files (x86)\MTS Systems Corporation\RPCPro\Bin\RPCAomTranslator.dll | Threading= Apartment | AppID= None | ProgID= RPCAomTranslator.RPCAomXlator.1
+ProgID RPC2mSrv.Controller = RPC2mS Controller
+ProgID RPC3FileIO.RPC3File = RPC3File Class
+ProgID RPC3FileIO.PropertySet = PropertySet Class
+ProgID RPC3FileIO.DataPacket = DataPacket Class
+ProgID RPC3FileIO.RPC3Document = RPC3Document Class
+ProgID RPC3FileIO.Versionable = Versionable Class
+ProgID RPCAomHandler.RPCAomFileIO = RPCAomFileIO Class
+ProgID RPCAomTranslator.RPCAomXlator = RPCAomXlator Class
+ProgID STEX469D.Controller = None
+ProgID RPCProServer.ControllerDocument = None
