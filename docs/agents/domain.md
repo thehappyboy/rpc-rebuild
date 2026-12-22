@@ -1,51 +1,15 @@
-# Domain Docs
+# Domain Docs · 单一领域
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+项目采用一个道路模拟与台架试验领域。不同台架共用一套术语。
 
-## Before exploring, read these
+## 阅读顺序
 
-- **`GLOSSARY.md`** at the repo root, or
-- **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.
+1. 先读根目录 [GLOSSARY.md](../../GLOSSARY.md)。
+2. 阅读 [09 领域模型与业务约束](../09_领域模型与业务约束.md)、[10 通道定义与线性精度](../10_通道定义与线性精度.md)及 [docs/adr/](../adr/) 中与任务有关的决策记录，再查[项目导航](../README.md)中的方案和证据。
+3. 相关术语或记录缺失时继续工作。仅在术语或决定明确后补充，避免预建空文件。
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
+## 使用规则
 
-## File structure
-
-Single-context repo (most repos):
-
-```
-/
-├── GLOSSARY.md
-├── docs/adr/
-│   ├── 0001-event-sourced-orders.md
-│   └── 0002-postgres-for-write-model.md
-└── src/
-```
-
-Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
-
-```
-/
-├── GLOSSARY-MAP.md
-├── docs/adr/                          ← system-wide decisions
-└── src/
-    ├── ordering/
-    │   ├── GLOSSARY.md
-    │   └── docs/adr/                  ← context-specific decisions
-    └── billing/
-        ├── GLOSSARY.md
-        └── docs/adr/
-```
-
-## Use the glossary's vocabulary
-
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
-
-If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
-
-## Flag ADR conflicts
-
-If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
-
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+- 规格、工单标题、分析假设、设计和测试名使用术语表中的名称。发现歧义时给出具体工况，交给 `/domain-modeling` 澄清。术语表只定义业务概念。
+- 若方案与已有决定冲突，明确指出 ADR 编号、冲突点和重议理由，保留当前决定直至形成新决议。
+- 只为难以逆转、有真实取舍、缺少上下文容易误读的决定建立 ADR。按目录最大编号递增，文件名用 `NNNN-slug.md`，简述背景、选择及原因。

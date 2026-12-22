@@ -4,6 +4,9 @@ reference/
 # 可再生实验区（含解包的台架备份、仿真配置快照、探针中间产物）
 research/scratch/
 
+# 本地规格、工单与探索记录（不随 Git 提交）
+.scratch/
+
 # 由厂商 PDF 提取的文本（由 research/scratch 脚本生成，可再生）
 research/txt/
 

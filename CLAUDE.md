@@ -4,12 +4,12 @@
 
 ### Issue tracker
 
-Local markdown: issues and specs live as files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+本地 Markdown，规格和工单放在 `.scratch/<feature-slug>/`。见 [工单规则](docs/agents/issue-tracker.md)。
 
 ### Triage labels
 
-Five canonical triage roles, label strings equal to their names (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+使用五个默认分诊标签。见 [标签表](docs/agents/triage-labels.md)。
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+单一领域，根目录 `GLOSSARY.md` 和 `docs/adr/`。见 [领域文档规则](docs/agents/domain.md)。
