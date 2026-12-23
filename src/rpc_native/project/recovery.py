@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import shutil
 from pathlib import Path, PurePosixPath
 
@@ -26,6 +25,7 @@ from rpc_native.project.models import (
     QuarantinedArtifact,
     StoredRawSignalManifest,
 )
+from rpc_native.segments.models import DerivedSignalManifest
 
 ORPHAN_QUARANTINE_DIR = "orphaned_uncommitted"
 
@@ -120,7 +120,7 @@ def scan_and_quarantine(root: Path, *, mutate: bool) -> list[QuarantinedArtifact
                     if child.name not in expected_files:
                         _quarantine_path(child, "ORPHAN_UNREFERENCED_FILE")
 
-    # 3. Scan signals/derived/ for orphan files or directories without a valid JSON manifest.json.
+    # 3. Scan signals/derived/ for orphan files or directories without a valid manifest.json.
     derived_root = root / "signals" / "derived"
     if derived_root.is_dir():
         for entry in sorted(derived_root.iterdir()):
@@ -135,11 +135,23 @@ def scan_and_quarantine(root: Path, *, mutate: bool) -> list[QuarantinedArtifact
                     _quarantine_path(entry, "ORPHAN_DERIVED_DIR_MISSING_MANIFEST")
                     continue
                 try:
-                    data = json.loads(manifest_file.read_text(encoding="utf-8"))
-                    if not isinstance(data, dict):
-                        raise ValueError("manifest root must be a JSON object")
-                except (OSError, ValueError):
+                    parsed_derived = DerivedSignalManifest.model_validate_json(
+                        manifest_file.read_text(encoding="utf-8")
+                    )
+                    if parsed_derived.id != entry.name:
+                        raise ValueError(
+                            f"Derived id {parsed_derived.id!r} != dir name {entry.name!r}"
+                        )
+                except (OSError, ValidationError, ValueError):
                     _quarantine_path(entry, "ORPHAN_DERIVED_DIR_CORRUPT_MANIFEST")
+                    continue
+                expected_derived = {
+                    "manifest.json",
+                    PurePosixPath(parsed_derived.data_relpath).name,
+                }
+                for child in sorted(entry.iterdir()):
+                    if child.name not in expected_derived:
+                        _quarantine_path(child, "ORPHAN_UNREFERENCED_FILE")
 
     # 4. Scan profiles/channel_maps/ for invalid or corrupt ChannelMap JSON files.
     cmap_root = root / "profiles" / "channel_maps"
@@ -301,13 +313,101 @@ def verify_signal_source(
     return None
 
 
+def load_committed_derived_manifests(root: Path) -> list[tuple[DerivedSignalManifest, str]]:
+    """Read all valid committed derived signal manifests directly from disk."""
+    derived_root = root / "signals" / "derived"
+    if not derived_root.is_dir():
+        return []
+    results: list[tuple[DerivedSignalManifest, str]] = []
+    for entry in sorted(derived_root.iterdir()):
+        if not entry.is_dir():
+            continue
+        manifest_file = entry / "manifest.json"
+        if not manifest_file.is_file():
+            continue
+        try:
+            manifest = DerivedSignalManifest.model_validate_json(
+                manifest_file.read_text(encoding="utf-8")
+            )
+        except (OSError, ValidationError, ValueError):
+            continue
+        if manifest.id != entry.name:
+            continue
+        results.append((manifest, to_posix_relpath(root, manifest_file)))
+    return results
+
+
+def verify_derived_signal(
+    root: Path,
+    manifest: DerivedSignalManifest,
+    manifest_relpath: str,
+) -> IntegrityIssue | None:
+    """Verify backing binary presence, size, and full SHA-256 for a derived signal."""
+    try:
+        data_path = resolve_safe_relpath(root, manifest.data_relpath)
+    except ProjectStoreError as err:
+        return IntegrityIssue(
+            code=err.code,
+            severity="block",
+            scope="derived_signal",
+            signal_id=manifest.id,
+            relpath=manifest.data_relpath,
+            message=err.message,
+            evidence=err.evidence,
+        )
+
+    if not data_path.is_file():
+        return IntegrityIssue(
+            code="DERIVED_DATA_MISSING",
+            severity="block",
+            scope="derived_signal",
+            signal_id=manifest.id,
+            relpath=manifest.data_relpath,
+            message=f"Derived binary data file is missing: {manifest.data_relpath}",
+            evidence={
+                "signal_id": manifest.id,
+                "data_relpath": manifest.data_relpath,
+                "expected_sha256": manifest.sha256,
+            },
+        )
+
+    actual_sha = sha256_file(data_path)
+    expected_bytes = manifest.channel_count * manifest.total_samples * 8
+    actual_bytes = data_path.stat().st_size
+    if (
+        actual_sha != manifest.sha256
+        or actual_bytes != manifest.byte_size
+        or actual_bytes != expected_bytes
+    ):
+        return IntegrityIssue(
+            code="SOURCE_HASH_MISMATCH",
+            severity="block",
+            scope="derived_signal",
+            signal_id=manifest.id,
+            relpath=manifest.data_relpath,
+            message=(
+                f"Derived signal {manifest.id} ({manifest.segment_name}) "
+                "failed SHA-256/size verification; external modification detected."
+            ),
+            evidence={
+                "signal_id": manifest.id,
+                "manifest_relpath": manifest_relpath,
+                "expected_sha256": manifest.sha256,
+                "actual_sha256": actual_sha,
+                "expected_bytes": expected_bytes,
+                "actual_bytes": actual_bytes,
+            },
+        )
+    return None
+
+
 def verify_project_integrity(
     root: Path,
     *,
     project_id: str,
     index_path: Path,
 ) -> IntegrityReport:
-    """Run full SHA-256 verification across all committed raw signals, manifests, and index."""
+    """Run full SHA-256 verification across committed raw/derived signals, manifests, and index."""
     issues: list[IntegrityIssue] = []
 
     uncommitted = scan_and_quarantine(root, mutate=False)
@@ -330,17 +430,25 @@ def verify_project_integrity(
     committed_ids = {m.id for m, _ in committed}
     committed_cmaps = load_committed_channel_maps(root)
     committed_cmap_ids = {cm.id for cm, _ in committed_cmaps}
+    committed_derived = load_committed_derived_manifests(root)
+    committed_derived_ids = {d.id for d, _ in committed_derived}
 
     for manifest, manifest_relpath in committed:
         issue = verify_signal_source(root, manifest, manifest_relpath)
         if issue is not None:
             issues.append(issue)
 
+    for derived, derived_relpath in committed_derived:
+        derived_issue = verify_derived_signal(root, derived, derived_relpath)
+        if derived_issue is not None:
+            issues.append(derived_issue)
+
     healthy, index_code = check_index_health(
         index_path,
         expected_project_id=project_id,
         committed_ids=committed_ids,
         committed_channel_map_ids=committed_cmap_ids,
+        committed_derived_ids=committed_derived_ids,
     )
     if not healthy and index_code is not None:
         issues.append(
@@ -362,7 +470,7 @@ def verify_project_integrity(
         project_id=project_id,
         ok=not blocked and len(issues) == 0,
         blocked=blocked,
-        checked_signals=len(committed),
+        checked_signals=len(committed) + len(committed_derived),
         issues=tuple(issues),
     )
 
@@ -370,8 +478,10 @@ def verify_project_integrity(
 __all__ = [
     "ORPHAN_QUARANTINE_DIR",
     "load_committed_channel_maps",
+    "load_committed_derived_manifests",
     "load_committed_raw_manifests",
     "scan_and_quarantine",
+    "verify_derived_signal",
     "verify_project_integrity",
     "verify_signal_source",
 ]

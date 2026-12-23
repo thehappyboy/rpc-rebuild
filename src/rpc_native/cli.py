@@ -22,6 +22,7 @@ from rpc_native.project import (
     StoredRawSignalManifest,
 )
 from rpc_native.readiness import ReadinessReport
+from rpc_native.segments import DerivedSignalManifest, RoadSegment, SegmentSpan
 
 
 def _finite_or_none(value: float) -> float | None:
@@ -326,6 +327,65 @@ def _cmd_check_readiness(
     return 0
 
 
+def _format_derived_signal(manifest: DerivedSignalManifest) -> str:
+    return "\n".join(
+        [
+            f"derived_id:     {manifest.id}",
+            f"segment:        {manifest.segment_name} ({manifest.road_case})",
+            f"data_relpath:   {manifest.data_relpath}",
+            f"sha256:         {manifest.sha256}",
+            f"channels:       {manifest.channel_count}",
+            (
+                f"samples:        total={manifest.total_samples}, "
+                f"eval=[{manifest.eval_range.start}, {manifest.eval_range.stop}), "
+                f"lead={manifest.lead_transition_samples}, tail={manifest.tail_transition_samples}"
+            ),
+        ]
+    )
+
+
+def _cmd_slice_segment(
+    project_dir: Path,
+    *,
+    source_signal_id: str,
+    name: str,
+    road_case: str,
+    eval_start: int,
+    eval_stop: int,
+    fetch_start: int | None,
+    fetch_stop: int | None,
+    notes: str,
+    created_by: str,
+    as_json: bool,
+) -> int:
+    try:
+        segment = RoadSegment(
+            name=name,
+            road_case=road_case,
+            spans=(
+                SegmentSpan.from_bounds(
+                    source_signal_id=source_signal_id,
+                    eval_start=eval_start,
+                    eval_stop=eval_stop,
+                    fetch_start=fetch_start,
+                    fetch_stop=fetch_stop,
+                ),
+            ),
+            notes=notes,
+        )
+        with ProjectStore.open(project_dir, require_writer=True) as store:
+            derived = store.create_road_segment_slice(segment, created_by=created_by)
+    except RpcNativeError as err:
+        _emit_error(err, as_json=as_json)
+        return 1
+
+    if as_json:
+        print(derived.model_dump_json(indent=2))
+    else:
+        print(_format_derived_signal(derived))
+    return 0
+
+
 def _cmd_rebuild_index(project_dir: Path, *, as_json: bool) -> int:
     try:
         with ProjectStore.open(
@@ -481,6 +541,58 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Output machine-readable JSON",
     )
 
+    slice_parser = subparsers.add_parser(
+        "slice-segment",
+        help="Slice a RoadSegment from a committed raw signal into an immutable derived signal.",
+    )
+    slice_parser.add_argument("project", type=Path, help="Project directory")
+    slice_parser.add_argument(
+        "--signal",
+        type=str,
+        required=True,
+        dest="source_signal_id",
+        help="Committed source raw signal ID",
+    )
+    slice_parser.add_argument("--name", type=str, required=True, help="RoadSegment name")
+    slice_parser.add_argument("--road-case", type=str, required=True, help="Road case label")
+    slice_parser.add_argument(
+        "--eval-start",
+        type=int,
+        required=True,
+        help="Effective evaluation start sample index (inclusive)",
+    )
+    slice_parser.add_argument(
+        "--eval-stop",
+        type=int,
+        required=True,
+        help="Effective evaluation stop sample index (exclusive)",
+    )
+    slice_parser.add_argument(
+        "--fetch-start",
+        type=int,
+        default=None,
+        help="Outer fetch start sample index (inclusive; defaults to eval-start)",
+    )
+    slice_parser.add_argument(
+        "--fetch-stop",
+        type=int,
+        default=None,
+        help="Outer fetch stop sample index (exclusive; defaults to eval-stop)",
+    )
+    slice_parser.add_argument("--notes", type=str, default="", help="Optional segment notes")
+    slice_parser.add_argument(
+        "--created-by",
+        type=str,
+        default="engineer",
+        help="Author identifier recorded in manifest.json",
+    )
+    slice_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Output machine-readable JSON",
+    )
+
     return parser
 
 
@@ -517,6 +629,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             response_signal_id=args.response_signal_id,
             channel_map_id=args.channel_map_id,
             control_objective_id=args.control_objective_id,
+            as_json=bool(args.as_json),
+        )
+    if args.command == "slice-segment":
+        return _cmd_slice_segment(
+            args.project,
+            source_signal_id=str(args.source_signal_id),
+            name=str(args.name),
+            road_case=str(args.road_case),
+            eval_start=int(args.eval_start),
+            eval_stop=int(args.eval_stop),
+            fetch_start=args.fetch_start,
+            fetch_stop=args.fetch_stop,
+            notes=str(args.notes),
+            created_by=str(args.created_by),
             as_json=bool(args.as_json),
         )
     return 2

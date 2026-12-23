@@ -14,10 +14,12 @@ from rpc_native.models import (
 )
 
 PROJECT_SCHEMA_VERSION = "1.0"
-SQLITE_INDEX_SCHEMA_VERSION = 2
+SQLITE_INDEX_SCHEMA_VERSION = 3
 
 OpenMode = Literal["read_write", "read_only"]
-ProjectIssueScope = Literal["project", "raw_signal", "channel_map", "index", "orphan"]
+ProjectIssueScope = Literal[
+    "project", "raw_signal", "derived_signal", "channel_map", "index", "orphan"
+]
 
 
 class ProjectViews(BaseModel):
@@ -153,6 +155,7 @@ class RebuildIndexReport(BaseModel):
     diagnostic_count: int
     lineage_count: int
     channel_map_count: int = 0
+    derived_signal_count: int = 0
     elapsed_ms: float
     index_sha256: str
 

@@ -23,6 +23,7 @@ from rpc_native.project.models import (
     SignalSummary,
     StoredRawSignalManifest,
 )
+from rpc_native.segments.models import DerivedSignalManifest, DerivedSignalSummary
 
 INDEX_FILENAME = "project.sqlite"
 
@@ -110,9 +111,35 @@ CREATE TABLE channel_maps (
     manifest_json TEXT NOT NULL
 );
 
+CREATE TABLE derived_signals (
+    id TEXT PRIMARY KEY,
+    parent_id TEXT,
+    derivation_kind TEXT NOT NULL,
+    segment_name TEXT NOT NULL,
+    road_case TEXT NOT NULL,
+    source_signal_ids_json TEXT NOT NULL,
+    data_relpath TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    byte_size INTEGER NOT NULL,
+    mtime_ns INTEGER NOT NULL,
+    channel_count INTEGER NOT NULL,
+    total_samples INTEGER NOT NULL,
+    eval_start INTEGER NOT NULL,
+    eval_stop INTEGER NOT NULL,
+    lead_transition_samples INTEGER NOT NULL,
+    tail_transition_samples INTEGER NOT NULL,
+    sample_rate_hz REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    manifest_relpath TEXT NOT NULL,
+    manifest_json TEXT NOT NULL
+);
+
 CREATE INDEX idx_raw_signals_sha256 ON raw_signals(sha256);
 CREATE INDEX idx_raw_signals_parent ON raw_signals(parent_id);
 CREATE INDEX idx_channel_maps_parent ON channel_maps(parent_id);
+CREATE INDEX idx_derived_signals_sha256 ON derived_signals(sha256);
+CREATE INDEX idx_derived_signals_parent ON derived_signals(parent_id);
 """
 
 
@@ -271,12 +298,84 @@ def _insert_channel_map(
     return 0
 
 
+def _insert_derived_signal(
+    conn: sqlite3.Connection,
+    manifest: DerivedSignalManifest,
+    manifest_relpath: str,
+) -> int:
+    """Insert one committed DerivedSignalManifest into SQLite tables. Returns lineage count."""
+    conn.execute(
+        "DELETE FROM signal_lineage WHERE child_id = ? "
+        "AND relation IN ('derived_from_raw', 'derived_parent')",
+        (manifest.id,),
+    )
+    conn.execute("DELETE FROM derived_signals WHERE id = ?", (manifest.id,))
+
+    summary = manifest.to_summary()
+    conn.execute(
+        """
+        INSERT INTO derived_signals (
+            id, parent_id, derivation_kind, segment_name, road_case,
+            source_signal_ids_json, data_relpath, sha256, byte_size, mtime_ns,
+            channel_count, total_samples, eval_start, eval_stop,
+            lead_transition_samples, tail_transition_samples, sample_rate_hz,
+            created_at, created_by, manifest_relpath, manifest_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            summary.id,
+            summary.parent_id,
+            summary.derivation_kind,
+            summary.segment_name,
+            summary.road_case,
+            json.dumps(list(summary.source_signal_ids)),
+            summary.data_relpath,
+            summary.sha256,
+            summary.byte_size,
+            summary.mtime_ns,
+            summary.channel_count,
+            summary.total_samples,
+            summary.eval_start,
+            summary.eval_stop,
+            summary.lead_transition_samples,
+            summary.tail_transition_samples,
+            summary.sample_rate_hz,
+            summary.created_at,
+            summary.created_by,
+            manifest_relpath,
+            manifest.model_dump_json(),
+        ),
+    )
+
+    lineage_count = 0
+    for src_id in summary.source_signal_ids:
+        conn.execute(
+            """
+            INSERT INTO signal_lineage (child_id, parent_id, relation)
+            VALUES (?, ?, ?)
+            """,
+            (manifest.id, src_id, "derived_from_raw"),
+        )
+        lineage_count += 1
+    if manifest.parent_id is not None:
+        conn.execute(
+            """
+            INSERT INTO signal_lineage (child_id, parent_id, relation)
+            VALUES (?, ?, ?)
+            """,
+            (manifest.id, manifest.parent_id, "derived_parent"),
+        )
+        lineage_count += 1
+    return lineage_count
+
+
 def rebuild_index_atomic(
     db_path: Path,
     *,
     project_id: str,
     manifests: Sequence[tuple[StoredRawSignalManifest, str]],
     channel_maps: Sequence[tuple[ChannelMap, str]] = (),
+    derived_signals: Sequence[tuple[DerivedSignalManifest, str]] = (),
 ) -> RebuildIndexReport:
     """Deterministically rebuild project.sqlite from committed manifests via atomic replace."""
     t0 = time.perf_counter()
@@ -285,6 +384,7 @@ def rebuild_index_atomic(
     total_lineage = 0
     sorted_items = sorted(manifests, key=lambda pair: pair[0].id)
     sorted_cmaps = sorted(channel_maps, key=lambda pair: pair[0].id)
+    sorted_derived = sorted(derived_signals, key=lambda pair: pair[0].id)
 
     with staged_temp_file(db_path) as tmp_path:
         with closing(sqlite3.connect(tmp_path)) as conn:
@@ -298,6 +398,9 @@ def rebuild_index_atomic(
             for cmap, cmap_relpath in sorted_cmaps:
                 total_lineage += _insert_channel_map(conn, cmap, cmap_relpath)
 
+            for derived, derived_relpath in sorted_derived:
+                total_lineage += _insert_derived_signal(conn, derived, derived_relpath)
+
             conn.executemany(
                 "INSERT INTO meta (key, value) VALUES (?, ?)",
                 [
@@ -305,6 +408,7 @@ def rebuild_index_atomic(
                     ("project_id", project_id),
                     ("signal_count", str(len(sorted_items))),
                     ("channel_map_count", str(len(sorted_cmaps))),
+                    ("derived_signal_count", str(len(sorted_derived))),
                 ],
             )
             conn.commit()
@@ -322,6 +426,7 @@ def rebuild_index_atomic(
         diagnostic_count=total_diagnostics,
         lineage_count=total_lineage,
         channel_map_count=len(sorted_cmaps),
+        derived_signal_count=len(sorted_derived),
         elapsed_ms=round(elapsed_ms, 3),
         index_sha256=index_sha,
     )
@@ -357,12 +462,28 @@ def upsert_channel_map(
         conn.commit()
 
 
+def upsert_derived_signal(
+    db_path: Path,
+    manifest: DerivedSignalManifest,
+    manifest_relpath: str,
+) -> None:
+    """Incrementally insert or update one committed DerivedSignalManifest into project.sqlite."""
+    with closing(sqlite3.connect(db_path)) as conn:
+        _insert_derived_signal(conn, manifest, manifest_relpath)
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('derived_signal_count', "
+            "(SELECT CAST(COUNT(*) AS TEXT) FROM derived_signals))"
+        )
+        conn.commit()
+
+
 def check_index_health(
     db_path: Path,
     *,
     expected_project_id: str,
     committed_ids: set[str],
     committed_channel_map_ids: set[str] | None = None,
+    committed_derived_ids: set[str] | None = None,
 ) -> tuple[bool, str | None]:
     """Check whether project.sqlite exists, is readable, matches schema/project, and matches IDs."""
     if not db_path.is_file():
@@ -387,6 +508,12 @@ def check_index_health(
                     row[0] for row in conn.execute("SELECT id FROM channel_maps").fetchall()
                 }
                 if indexed_cmap_ids != committed_channel_map_ids:
+                    return False, "INDEX_OUT_OF_SYNC"
+            if committed_derived_ids is not None:
+                indexed_derived_ids = {
+                    row[0] for row in conn.execute("SELECT id FROM derived_signals").fetchall()
+                }
+                if indexed_derived_ids != committed_derived_ids:
                     return False, "INDEX_OUT_OF_SYNC"
     except sqlite3.DatabaseError:
         return False, "INDEX_CORRUPT"
@@ -508,6 +635,69 @@ def query_channel_map(db_path: Path, channel_map_id: str) -> ChannelMap | None:
         ) from exc
 
 
+def query_derived_signal_summaries(db_path: Path) -> list[DerivedSignalSummary]:
+    """Read sorted DerivedSignalSummary rows from project.sqlite."""
+    with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            """
+            SELECT id, parent_id, derivation_kind, segment_name, road_case,
+                   source_signal_ids_json, data_relpath, sha256, byte_size, mtime_ns,
+                   channel_count, total_samples, eval_start, eval_stop,
+                   lead_transition_samples, tail_transition_samples, sample_rate_hz,
+                   created_at, created_by
+            FROM derived_signals
+            ORDER BY id ASC
+            """
+        ).fetchall()
+    return [
+        DerivedSignalSummary(
+            id=str(row["id"]),
+            parent_id=row["parent_id"],
+            derivation_kind=str(row["derivation_kind"]),
+            segment_name=str(row["segment_name"]),
+            road_case=str(row["road_case"]),
+            source_signal_ids=tuple(json.loads(str(row["source_signal_ids_json"]))),
+            data_relpath=str(row["data_relpath"]),
+            sha256=str(row["sha256"]),
+            byte_size=int(row["byte_size"]),
+            mtime_ns=int(row["mtime_ns"]),
+            channel_count=int(row["channel_count"]),
+            total_samples=int(row["total_samples"]),
+            eval_start=int(row["eval_start"]),
+            eval_stop=int(row["eval_stop"]),
+            lead_transition_samples=int(row["lead_transition_samples"]),
+            tail_transition_samples=int(row["tail_transition_samples"]),
+            sample_rate_hz=float(row["sample_rate_hz"]),
+            created_at=str(row["created_at"]),
+            created_by=str(row["created_by"]),
+        )
+        for row in rows
+    ]
+
+
+def query_derived_signal_manifest(
+    db_path: Path,
+    signal_id: str,
+) -> DerivedSignalManifest | None:
+    """Fetch a committed DerivedSignalManifest JSON from project.sqlite by signal ID."""
+    with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
+        row = conn.execute(
+            "SELECT manifest_json FROM derived_signals WHERE id = ?",
+            (signal_id,),
+        ).fetchone()
+    if row is None:
+        return None
+    try:
+        return DerivedSignalManifest.model_validate_json(str(row[0]))
+    except Exception as exc:
+        raise ProjectStoreError(
+            "INDEX_CORRUPT",
+            f"Indexed DerivedSignalManifest JSON is corrupt for {signal_id}",
+            evidence={"signal_id": signal_id},
+        ) from exc
+
+
 def query_lineage(db_path: Path) -> list[tuple[str, str, str]]:
     """Return sorted (child_id, parent_id, relation) rows from signal_lineage."""
     with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
@@ -523,10 +713,13 @@ __all__ = [
     "check_index_health",
     "query_channel_map",
     "query_channel_map_summaries",
+    "query_derived_signal_manifest",
+    "query_derived_signal_summaries",
     "query_lineage",
     "query_raw_signal_manifest",
     "query_raw_signal_summaries",
     "rebuild_index_atomic",
     "upsert_channel_map",
+    "upsert_derived_signal",
     "upsert_raw_signal",
 ]

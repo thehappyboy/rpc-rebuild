@@ -23,7 +23,12 @@ from rpc_native.channel_map import (
     evaluate_computed_channels,
     validate_channel_map,
 )
-from rpc_native.errors import EvidenceScalar, ProjectLockError, ProjectStoreError
+from rpc_native.errors import (
+    EvidenceScalar,
+    ProjectIntegrityError,
+    ProjectLockError,
+    ProjectStoreError,
+)
 from rpc_native.models import SourceMode, TimeHistorySlice
 from rpc_native.ports import ImporterRegistry, create_default_registry
 from rpc_native.project.atomic import (
@@ -33,6 +38,7 @@ from rpc_native.project.atomic import (
     new_entity_id,
     new_txid,
     resolve_safe_relpath,
+    sha256_file,
     to_posix_relpath,
     utc_now_iso,
     validate_signal_id,
@@ -42,11 +48,14 @@ from rpc_native.project.index import (
     check_index_health,
     query_channel_map,
     query_channel_map_summaries,
+    query_derived_signal_manifest,
+    query_derived_signal_summaries,
     query_lineage,
     query_raw_signal_manifest,
     query_raw_signal_summaries,
     rebuild_index_atomic,
     upsert_channel_map,
+    upsert_derived_signal,
     upsert_raw_signal,
 )
 from rpc_native.project.lock import (
@@ -68,11 +77,23 @@ from rpc_native.project.models import (
 from rpc_native.project.recovery import (
     ORPHAN_QUARANTINE_DIR,
     load_committed_channel_maps,
+    load_committed_derived_manifests,
     load_committed_raw_manifests,
     scan_and_quarantine,
     verify_project_integrity,
 )
 from rpc_native.readiness import ReadinessReport, evaluate_readiness
+from rpc_native.segments import (
+    DerivedSignalManifest,
+    DerivedSignalSlice,
+    DerivedSignalSummary,
+    DerivedSpanLineage,
+    RoadSegment,
+    SampleRange,
+    read_derived_f64_le_slice,
+    validate_road_segment,
+    write_derived_f64_le_atomic,
+)
 
 PROJECT_MANIFEST_FILENAME = "project.json"
 
@@ -375,11 +396,14 @@ class ProjectStore:
                 committed_ids = {m.id for m, _ in committed}
                 committed_cmaps = load_committed_channel_maps(project_root)
                 committed_cmap_ids = {cm.id for cm, _ in committed_cmaps}
+                committed_derived = load_committed_derived_manifests(project_root)
+                committed_derived_ids = {d.id for d, _ in committed_derived}
                 healthy, _ = check_index_health(
                     store.index_path,
                     expected_project_id=manifest.id,
                     committed_ids=committed_ids,
                     committed_channel_map_ids=committed_cmap_ids,
+                    committed_derived_ids=committed_derived_ids,
                 )
                 if not healthy:
                     index_rebuild_report = rebuild_index_atomic(
@@ -387,6 +411,7 @@ class ProjectStore:
                         project_id=manifest.id,
                         manifests=committed,
                         channel_maps=committed_cmaps,
+                        derived_signals=committed_derived,
                     )
                     index_rebuilt = True
             store._recovery_report = RecoveryReport(
@@ -626,6 +651,7 @@ class ProjectStore:
                 pass
         committed = load_committed_raw_manifests(self._root)
         committed_cmaps = load_committed_channel_maps(self._root)
+        committed_derived = load_committed_derived_manifests(self._root)
         rows: list[tuple[str, str, str]] = [
             (m.id, m.parent_id, "version_parent")
             for m, _ in committed
@@ -636,6 +662,11 @@ class ProjectStore:
             for cm, _ in committed_cmaps
             if cm.parent_id is not None
         )
+        for derived, _ in committed_derived:
+            for src_id in dict.fromkeys(s.source_signal_id for s in derived.spans):
+                rows.append((derived.id, src_id, "derived_from_raw"))
+            if derived.parent_id is not None:
+                rows.append((derived.id, derived.parent_id, "derived_parent"))
         rows.sort()
         return tuple(rows)
 
@@ -851,6 +882,232 @@ class ProjectStore:
         path = self.resolve_signal_source(signal_id)
         return self._registry.slice_time_history(path, start, stop)
 
+    def create_road_segment_slice(
+        self,
+        segment: RoadSegment,
+        *,
+        created_by: str = "engineer",
+        parent_id: str | None = None,
+    ) -> DerivedSignalManifest:
+        """Synchronously slice all channels of a RoadSegment into an immutable derived signal."""
+        self._ensure_writable("create road segment slice")
+        if parent_id is not None:
+            validate_signal_id(parent_id)
+            self.get_derived_signal(parent_id)
+
+        source_manifests: dict[str, StoredRawSignalManifest] = {}
+        for span in segment.spans:
+            if span.source_signal_id not in source_manifests:
+                try:
+                    source_manifests[span.source_signal_id] = self.get_raw_signal(
+                        span.source_signal_id
+                    )
+                except ProjectStoreError as exc:
+                    if exc.code == "SIGNAL_NOT_FOUND":
+                        continue
+                    raise
+
+        validate_road_segment(segment, source_manifests)
+
+        # Verify source file presence and full SHA-256 before slicing (M0 §3.4).
+        source_paths: dict[str, Path] = {}
+        for sid, raw_m in source_manifests.items():
+            src_path = self.resolve_signal_source(sid)
+            actual_sha = sha256_file(src_path)
+            if actual_sha != raw_m.sha256:
+                raise ProjectIntegrityError(
+                    "SOURCE_HASH_MISMATCH",
+                    (
+                        f"Source raw signal {sid} ({raw_m.original_filename}) failed SHA-256 "
+                        "verification before slicing; external modification detected."
+                    ),
+                    evidence={
+                        "signal_id": sid,
+                        "expected_sha256": raw_m.sha256,
+                        "actual_sha256": actual_sha,
+                    },
+                )
+            source_paths[sid] = src_path
+
+        span_arrays: list[NDArray[np.float64]] = []
+        span_lineages: list[DerivedSpanLineage] = []
+        offset = 0
+        for span in segment.spans:
+            raw_m = source_manifests[span.source_signal_id]
+            sl = self._registry.slice_time_history(
+                source_paths[span.source_signal_id],
+                span.fetch_start,
+                span.fetch_stop,
+            )
+            span_len = int(sl.data.shape[1])
+            span_arrays.append(sl.data)
+            span_lineages.append(
+                DerivedSpanLineage(
+                    source_signal_id=raw_m.id,
+                    source_sha256=raw_m.sha256,
+                    source_original_filename=raw_m.original_filename,
+                    source_valid_samples=raw_m.valid_samples,
+                    eval_range=span.eval_range,
+                    fetch_range=span.fetch_range,
+                    derived_offset_start=offset,
+                    derived_offset_stop=offset + span_len,
+                )
+            )
+            offset += span_len
+
+        combined = (
+            span_arrays[0] if len(span_arrays) == 1 else np.concatenate(span_arrays, axis=1)
+        )
+        total_samples = int(combined.shape[1])
+        first_span = segment.spans[0]
+        last_span = segment.spans[-1]
+        lead_transition = first_span.lead_transition_samples
+        tail_transition = last_span.tail_transition_samples
+        derived_eval_range = SampleRange(
+            start=lead_transition,
+            stop=total_samples - tail_transition,
+        )
+
+        primary_raw = source_manifests[first_span.source_signal_id]
+        derived_id = new_entity_id()
+        txid = new_txid()
+        derived_dir = self._root / "signals" / "derived" / derived_id
+        derived_dir.mkdir(parents=True, exist_ok=True)
+        data_path = derived_dir / "data.bin"
+        manifest_path = derived_dir / "manifest.json"
+
+        try:
+            data_sha, data_bytes, data_mtime_ns = write_derived_f64_le_atomic(
+                data_path,
+                combined,
+                txid=txid,
+            )
+            data_relpath = to_posix_relpath(self._root, data_path)
+            manifest = DerivedSignalManifest(
+                id=derived_id,
+                created_at=utc_now_iso(),
+                created_by=created_by,
+                parent_id=parent_id,
+                segment_name=segment.name.strip(),
+                road_case=segment.road_case.strip(),
+                notes=segment.notes,
+                spans=tuple(span_lineages),
+                clock_continuity=segment.clock_continuity,
+                data_relpath=data_relpath,
+                sha256=data_sha,
+                byte_size=data_bytes,
+                mtime_ns=data_mtime_ns,
+                delta_t_s=primary_raw.delta_t_s,
+                sample_rate_hz=primary_raw.sample_rate_hz,
+                channel_count=len(primary_raw.channels),
+                total_samples=total_samples,
+                eval_range=derived_eval_range,
+                lead_transition_samples=lead_transition,
+                tail_transition_samples=tail_transition,
+                channels=primary_raw.channels,
+            )
+            manifest_bytes = (manifest.model_dump_json(indent=2) + "\n").encode("utf-8")
+            atomic_write_bytes(manifest_path, manifest_bytes, txid=txid)
+            manifest_relpath = to_posix_relpath(self._root, manifest_path)
+        except Exception:
+            if not manifest_path.exists():
+                make_tree_writable(derived_dir)
+                shutil.rmtree(derived_dir, ignore_errors=True)
+            raise
+
+        try:
+            upsert_derived_signal(self.index_path, manifest, manifest_relpath)
+        except (sqlite3.DatabaseError, OSError):
+            self._index_needs_rebuild = True
+
+        return manifest
+
+    def list_derived_signals(self) -> tuple[DerivedSignalSummary, ...]:
+        """List committed derived signals (from project.sqlite or disk fallback)."""
+        self._ensure_open()
+        summaries: list[DerivedSignalSummary] | None = None
+        if not self._index_needs_rebuild:
+            try:
+                summaries = query_derived_signal_summaries(self.index_path)
+            except (sqlite3.DatabaseError, OSError):
+                summaries = None
+
+        if summaries is None:
+            committed = load_committed_derived_manifests(self._root)
+            summaries = [
+                m.to_summary() for m, _ in sorted(committed, key=lambda pair: pair[0].id)
+            ]
+
+        enriched: list[DerivedSignalSummary] = []
+        for s in summaries:
+            try:
+                target = resolve_safe_relpath(self._root, s.data_relpath)
+                suspected = not _quick_stat_matches(target, s.byte_size, s.mtime_ns)
+            except ProjectStoreError:
+                suspected = True
+            enriched.append(s.model_copy(update={"suspected_external_change": suspected}))
+        return tuple(enriched)
+
+    def get_derived_signal(self, signal_id: str) -> DerivedSignalManifest:
+        """Retrieve a committed immutable DerivedSignalManifest by ID."""
+        self._ensure_open()
+        validate_signal_id(signal_id)
+        manifest: DerivedSignalManifest | None = None
+        if not self._index_needs_rebuild:
+            try:
+                manifest = query_derived_signal_manifest(self.index_path, signal_id)
+            except (sqlite3.DatabaseError, OSError, ProjectStoreError):
+                self._index_needs_rebuild = True
+                manifest = None
+
+        if manifest is None:
+            manifest_path = resolve_safe_relpath(
+                self._root,
+                f"signals/derived/{signal_id}/manifest.json",
+            )
+            if manifest_path.is_file():
+                try:
+                    manifest = DerivedSignalManifest.model_validate_json(
+                        manifest_path.read_text(encoding="utf-8")
+                    )
+                    if manifest.id != signal_id:
+                        raise ValueError(
+                            f"DerivedSignal id {manifest.id!r} != dir name {signal_id!r}"
+                        )
+                except (OSError, ValidationError, ValueError) as exc:
+                    raise ProjectStoreError(
+                        "DERIVED_MANIFEST_CORRUPT",
+                        f"Derived signal manifest is corrupt for {signal_id}: {exc}",
+                        evidence={"signal_id": signal_id},
+                    ) from exc
+
+        if manifest is None:
+            raise ProjectStoreError(
+                "DERIVED_SIGNAL_NOT_FOUND",
+                f"Derived signal not found in project: {signal_id}",
+                evidence={"signal_id": signal_id},
+            )
+        return manifest
+
+    def read_derived_signal_slice(
+        self,
+        signal_id: str,
+        start: int,
+        stop: int,
+        *,
+        verify_hash: bool = False,
+    ) -> DerivedSignalSlice:
+        """Read an on-demand sample window [start, stop) from a committed derived signal."""
+        manifest = self.get_derived_signal(signal_id)
+        data_path = resolve_safe_relpath(self._root, manifest.data_relpath)
+        return read_derived_f64_le_slice(
+            data_path,
+            manifest,
+            start,
+            stop,
+            verify_hash=verify_hash,
+        )
+
     def evaluate_readiness(
         self,
         *,
@@ -915,11 +1172,13 @@ class ProjectStore:
         self._ensure_writable("rebuild index")
         committed = load_committed_raw_manifests(self._root)
         committed_cmaps = load_committed_channel_maps(self._root)
+        committed_derived = load_committed_derived_manifests(self._root)
         report = rebuild_index_atomic(
             self.index_path,
             project_id=self._manifest.id,
             manifests=committed,
             channel_maps=committed_cmaps,
+            derived_signals=committed_derived,
         )
         self._index_needs_rebuild = False
         return report

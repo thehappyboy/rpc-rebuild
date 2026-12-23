@@ -57,6 +57,10 @@ class ComputedExpressionError(ChannelMapError):
     """Structured error raised when a computed channel expression violates AST or runtime rules."""
 
 
+class RoadSegmentError(RpcNativeError):
+    """Structured error raised when road segment definitions or slicing violate domain rules."""
+
+
 __all__ = [
     "ChannelMapError",
     "ComputedExpressionError",
@@ -64,6 +68,7 @@ __all__ = [
     "ProjectIntegrityError",
     "ProjectLockError",
     "ProjectStoreError",
+    "RoadSegmentError",
     "Rpc3DecodeError",
     "RpcNativeError",
 ]
