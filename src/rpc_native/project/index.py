@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from contextlib import closing
 from pathlib import Path
 
+from rpc_native.channel_map.models import ChannelMap, ChannelMapSummary
 from rpc_native.errors import ProjectStoreError
 from rpc_native.project.atomic import (
     commit_staged_file,
@@ -94,8 +95,24 @@ CREATE TABLE signal_lineage (
     PRIMARY KEY (child_id, parent_id, relation)
 );
 
+CREATE TABLE channel_maps (
+    id TEXT PRIMARY KEY,
+    parent_id TEXT,
+    name TEXT NOT NULL,
+    channel_count INTEGER NOT NULL,
+    drive_count INTEGER NOT NULL,
+    response_count INTEGER NOT NULL,
+    monitor_count INTEGER NOT NULL,
+    computed_count INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    manifest_relpath TEXT NOT NULL,
+    manifest_json TEXT NOT NULL
+);
+
 CREATE INDEX idx_raw_signals_sha256 ON raw_signals(sha256);
 CREATE INDEX idx_raw_signals_parent ON raw_signals(parent_id);
+CREATE INDEX idx_channel_maps_parent ON channel_maps(parent_id);
 """
 
 
@@ -204,11 +221,65 @@ def _insert_manifest(
     return len(manifest.channels), len(manifest.diagnostics), lineage_count
 
 
+def _insert_channel_map(
+    conn: sqlite3.Connection,
+    channel_map: ChannelMap,
+    manifest_relpath: str,
+) -> int:
+    """Insert one committed ChannelMap into SQLite tables. Returns lineage rows inserted."""
+    conn.execute(
+        "DELETE FROM signal_lineage WHERE child_id = ? AND relation = 'channel_map_parent'",
+        (channel_map.id,),
+    )
+    conn.execute("DELETE FROM channel_maps WHERE id = ?", (channel_map.id,))
+
+    drive_n = sum(1 for ch in channel_map.channels if ch.identification_role == "drive")
+    response_n = sum(1 for ch in channel_map.channels if ch.identification_role == "response")
+    monitor_n = sum(1 for ch in channel_map.channels if ch.identification_role == "monitor")
+    computed_n = sum(1 for ch in channel_map.channels if ch.source_kind == "computed")
+
+    conn.execute(
+        """
+        INSERT INTO channel_maps (
+            id, parent_id, name, channel_count, drive_count, response_count,
+            monitor_count, computed_count, created_at, created_by,
+            manifest_relpath, manifest_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            channel_map.id,
+            channel_map.parent_id,
+            channel_map.name,
+            len(channel_map.channels),
+            drive_n,
+            response_n,
+            monitor_n,
+            computed_n,
+            channel_map.created_at,
+            channel_map.created_by,
+            manifest_relpath,
+            channel_map.model_dump_json(),
+        ),
+    )
+
+    if channel_map.parent_id is not None:
+        conn.execute(
+            """
+            INSERT INTO signal_lineage (child_id, parent_id, relation)
+            VALUES (?, ?, ?)
+            """,
+            (channel_map.id, channel_map.parent_id, "channel_map_parent"),
+        )
+        return 1
+    return 0
+
+
 def rebuild_index_atomic(
     db_path: Path,
     *,
     project_id: str,
     manifests: Sequence[tuple[StoredRawSignalManifest, str]],
+    channel_maps: Sequence[tuple[ChannelMap, str]] = (),
 ) -> RebuildIndexReport:
     """Deterministically rebuild project.sqlite from committed manifests via atomic replace."""
     t0 = time.perf_counter()
@@ -216,6 +287,7 @@ def rebuild_index_atomic(
     total_diagnostics = 0
     total_lineage = 0
     sorted_items = sorted(manifests, key=lambda pair: pair[0].id)
+    sorted_cmaps = sorted(channel_maps, key=lambda pair: pair[0].id)
 
     with staged_temp_file(db_path) as tmp_path:
         with closing(sqlite3.connect(tmp_path)) as conn:
@@ -226,12 +298,16 @@ def rebuild_index_atomic(
                 total_diagnostics += diag_n
                 total_lineage += lin_n
 
+            for cmap, cmap_relpath in sorted_cmaps:
+                total_lineage += _insert_channel_map(conn, cmap, cmap_relpath)
+
             conn.executemany(
                 "INSERT INTO meta (key, value) VALUES (?, ?)",
                 [
                     ("schema_version", str(SQLITE_INDEX_SCHEMA_VERSION)),
                     ("project_id", project_id),
                     ("signal_count", str(len(sorted_items))),
+                    ("channel_map_count", str(len(sorted_cmaps))),
                 ],
             )
             conn.commit()
@@ -248,6 +324,7 @@ def rebuild_index_atomic(
         channel_count=total_channels,
         diagnostic_count=total_diagnostics,
         lineage_count=total_lineage,
+        channel_map_count=len(sorted_cmaps),
         elapsed_ms=round(elapsed_ms, 3),
         index_sha256=index_sha,
     )
@@ -268,11 +345,27 @@ def upsert_raw_signal(
         conn.commit()
 
 
+def upsert_channel_map(
+    db_path: Path,
+    channel_map: ChannelMap,
+    manifest_relpath: str,
+) -> None:
+    """Incrementally insert or update one committed ChannelMap into project.sqlite."""
+    with closing(sqlite3.connect(db_path)) as conn:
+        _insert_channel_map(conn, channel_map, manifest_relpath)
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('channel_map_count', "
+            "(SELECT CAST(COUNT(*) AS TEXT) FROM channel_maps))"
+        )
+        conn.commit()
+
+
 def check_index_health(
     db_path: Path,
     *,
     expected_project_id: str,
     committed_ids: set[str],
+    committed_channel_map_ids: set[str] | None = None,
 ) -> tuple[bool, str | None]:
     """Check whether project.sqlite exists, is readable, matches schema/project, and matches IDs."""
     if not db_path.is_file():
@@ -292,6 +385,12 @@ def check_index_health(
             }
             if indexed_ids != committed_ids:
                 return False, "INDEX_OUT_OF_SYNC"
+            if committed_channel_map_ids is not None:
+                indexed_cmap_ids = {
+                    row[0] for row in conn.execute("SELECT id FROM channel_maps").fetchall()
+                }
+                if indexed_cmap_ids != committed_channel_map_ids:
+                    return False, "INDEX_OUT_OF_SYNC"
     except sqlite3.DatabaseError:
         return False, "INDEX_CORRUPT"
     return True, None
@@ -364,6 +463,54 @@ def query_raw_signal_manifest(db_path: Path, signal_id: str) -> StoredRawSignalM
         ) from exc
 
 
+def query_channel_map_summaries(db_path: Path) -> list[ChannelMapSummary]:
+    """Read sorted ChannelMapSummary rows from project.sqlite."""
+    with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            """
+            SELECT id, parent_id, name, channel_count, drive_count, response_count,
+                   monitor_count, computed_count, created_at, created_by
+            FROM channel_maps
+            ORDER BY id ASC
+            """
+        ).fetchall()
+    return [
+        ChannelMapSummary(
+            id=str(row["id"]),
+            parent_id=row["parent_id"],
+            name=str(row["name"]),
+            channel_count=int(row["channel_count"]),
+            drive_count=int(row["drive_count"]),
+            response_count=int(row["response_count"]),
+            monitor_count=int(row["monitor_count"]),
+            computed_count=int(row["computed_count"]),
+            created_at=str(row["created_at"]),
+            created_by=str(row["created_by"]),
+        )
+        for row in rows
+    ]
+
+
+def query_channel_map(db_path: Path, channel_map_id: str) -> ChannelMap | None:
+    """Fetch a committed ChannelMap JSON from project.sqlite by ID."""
+    with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
+        row = conn.execute(
+            "SELECT manifest_json FROM channel_maps WHERE id = ?",
+            (channel_map_id,),
+        ).fetchone()
+    if row is None:
+        return None
+    try:
+        return ChannelMap.model_validate_json(str(row[0]))
+    except Exception as exc:
+        raise ProjectStoreError(
+            "INDEX_CORRUPT",
+            f"Indexed ChannelMap JSON is corrupt for {channel_map_id}",
+            evidence={"channel_map_id": channel_map_id},
+        ) from exc
+
+
 def query_lineage(db_path: Path) -> list[tuple[str, str, str]]:
     """Return sorted (child_id, parent_id, relation) rows from signal_lineage."""
     with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
@@ -377,9 +524,12 @@ def query_lineage(db_path: Path) -> list[tuple[str, str, str]]:
 __all__ = [
     "INDEX_FILENAME",
     "check_index_health",
+    "query_channel_map",
+    "query_channel_map_summaries",
     "query_lineage",
     "query_raw_signal_manifest",
     "query_raw_signal_summaries",
     "rebuild_index_atomic",
+    "upsert_channel_map",
     "upsert_raw_signal",
 ]

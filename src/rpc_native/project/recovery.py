@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 
 from pydantic import ValidationError
 
+from rpc_native.channel_map.models import ChannelMap
 from rpc_native.errors import EvidenceScalar, ProjectStoreError
 from rpc_native.models import DiagnosticSeverity
 from rpc_native.project.atomic import (
@@ -32,6 +33,7 @@ _BLOCKING_ORPHAN_REASONS: frozenset[str] = frozenset(
     {
         "ORPHAN_DIR_CORRUPT_MANIFEST",
         "ORPHAN_DERIVED_DIR_CORRUPT_MANIFEST",
+        "ORPHAN_CHANNEL_MAP_CORRUPT_MANIFEST",
     }
 )
 
@@ -139,7 +141,45 @@ def scan_and_quarantine(root: Path, *, mutate: bool) -> list[QuarantinedArtifact
                 except (OSError, ValueError):
                     _quarantine_path(entry, "ORPHAN_DERIVED_DIR_CORRUPT_MANIFEST")
 
+    # 4. Scan profiles/channel_maps/ for invalid or corrupt ChannelMap JSON files.
+    cmap_root = root / "profiles" / "channel_maps"
+    if cmap_root.is_dir():
+        for entry in sorted(cmap_root.iterdir()):
+            if not entry.exists():
+                continue
+            if entry.is_dir():
+                _quarantine_path(entry, "ORPHAN_DIR_IN_CHANNEL_MAPS")
+                continue
+            if entry.suffix != ".json":
+                _quarantine_path(entry, "ORPHAN_FILE_IN_CHANNEL_MAPS")
+                continue
+            try:
+                parsed_cm = ChannelMap.model_validate_json(entry.read_text(encoding="utf-8"))
+                if parsed_cm.id != entry.stem:
+                    raise ValueError(f"ChannelMap id {parsed_cm.id!r} != filename {entry.stem!r}")
+            except (OSError, ValidationError, ValueError):
+                _quarantine_path(entry, "ORPHAN_CHANNEL_MAP_CORRUPT_MANIFEST")
+
     return quarantined
+
+
+def load_committed_channel_maps(root: Path) -> list[tuple[ChannelMap, str]]:
+    """Read all valid committed ChannelMap manifests directly from disk."""
+    cmap_root = root / "profiles" / "channel_maps"
+    if not cmap_root.is_dir():
+        return []
+    results: list[tuple[ChannelMap, str]] = []
+    for entry in sorted(cmap_root.iterdir()):
+        if not entry.is_file() or entry.suffix != ".json":
+            continue
+        try:
+            cmap = ChannelMap.model_validate_json(entry.read_text(encoding="utf-8"))
+        except (OSError, ValidationError, ValueError):
+            continue
+        if cmap.id != entry.stem:
+            continue
+        results.append((cmap, to_posix_relpath(root, entry)))
+    return results
 
 
 def load_committed_raw_manifests(root: Path) -> list[tuple[StoredRawSignalManifest, str]]:
@@ -288,6 +328,8 @@ def verify_project_integrity(
 
     committed = load_committed_raw_manifests(root)
     committed_ids = {m.id for m, _ in committed}
+    committed_cmaps = load_committed_channel_maps(root)
+    committed_cmap_ids = {cm.id for cm, _ in committed_cmaps}
 
     for manifest, manifest_relpath in committed:
         issue = _verify_signal_source(root, manifest, manifest_relpath)
@@ -298,6 +340,7 @@ def verify_project_integrity(
         index_path,
         expected_project_id=project_id,
         committed_ids=committed_ids,
+        committed_channel_map_ids=committed_cmap_ids,
     )
     if not healthy and index_code is not None:
         issues.append(
@@ -326,6 +369,7 @@ def verify_project_integrity(
 
 __all__ = [
     "ORPHAN_QUARANTINE_DIR",
+    "load_committed_channel_maps",
     "load_committed_raw_manifests",
     "scan_and_quarantine",
     "verify_project_integrity",

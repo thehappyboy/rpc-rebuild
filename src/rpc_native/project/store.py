@@ -5,11 +5,24 @@ from __future__ import annotations
 import shutil
 import socket
 import sqlite3
+from collections.abc import Sequence
 from pathlib import Path
 from types import TracebackType
+from typing import Literal
 
+import numpy as np
+from numpy.typing import NDArray
 from pydantic import ValidationError
 
+from rpc_native.channel_map import (
+    ChannelMap,
+    ChannelMapSummary,
+    ChannelMapValidationReport,
+    ComputedEvaluationResult,
+    LogicalChannel,
+    evaluate_computed_channels,
+    validate_channel_map,
+)
 from rpc_native.errors import EvidenceScalar, ProjectLockError, ProjectStoreError
 from rpc_native.models import SourceMode, TimeHistorySlice
 from rpc_native.ports import ImporterRegistry, create_default_registry
@@ -27,10 +40,13 @@ from rpc_native.project.atomic import (
 from rpc_native.project.index import (
     INDEX_FILENAME,
     check_index_health,
+    query_channel_map,
+    query_channel_map_summaries,
     query_lineage,
     query_raw_signal_manifest,
     query_raw_signal_summaries,
     rebuild_index_atomic,
+    upsert_channel_map,
     upsert_raw_signal,
 )
 from rpc_native.project.lock import (
@@ -51,6 +67,7 @@ from rpc_native.project.models import (
 )
 from rpc_native.project.recovery import (
     ORPHAN_QUARANTINE_DIR,
+    load_committed_channel_maps,
     load_committed_raw_manifests,
     scan_and_quarantine,
     verify_project_integrity,
@@ -355,16 +372,20 @@ class ProjectStore:
             if mode == "read_write" and auto_rebuild_index:
                 committed = load_committed_raw_manifests(project_root)
                 committed_ids = {m.id for m, _ in committed}
+                committed_cmaps = load_committed_channel_maps(project_root)
+                committed_cmap_ids = {cm.id for cm, _ in committed_cmaps}
                 healthy, _ = check_index_health(
                     store.index_path,
                     expected_project_id=manifest.id,
                     committed_ids=committed_ids,
+                    committed_channel_map_ids=committed_cmap_ids,
                 )
                 if not healthy:
                     index_rebuild_report = rebuild_index_atomic(
                         store.index_path,
                         project_id=manifest.id,
                         manifests=committed,
+                        channel_maps=committed_cmaps,
                     )
                     index_rebuilt = True
             store._recovery_report = RecoveryReport(
@@ -603,11 +624,167 @@ class ProjectStore:
             except (sqlite3.DatabaseError, OSError):
                 pass
         committed = load_committed_raw_manifests(self._root)
-        return tuple(
+        committed_cmaps = load_committed_channel_maps(self._root)
+        rows: list[tuple[str, str, str]] = [
             (m.id, m.parent_id, "version_parent")
             for m, _ in committed
             if m.parent_id is not None
+        ]
+        rows.extend(
+            (cm.id, cm.parent_id, "channel_map_parent")
+            for cm, _ in committed_cmaps
+            if cm.parent_id is not None
         )
+        rows.sort()
+        return tuple(rows)
+
+    def save_channel_map(
+        self,
+        name: str,
+        channels: Sequence[LogicalChannel],
+        *,
+        parent_id: str | None = None,
+        created_by: str = "engineer",
+    ) -> ChannelMap:
+        """Persist a new immutable ChannelMap version under profiles/channel_maps/<id>.json."""
+        self._ensure_writable("save channel map")
+        if not name.strip():
+            raise ProjectStoreError(
+                "INVALID_CHANNEL_MAP_NAME",
+                "ChannelMap name must be non-empty.",
+            )
+        if parent_id is not None:
+            validate_signal_id(parent_id)
+            self.get_channel_map(parent_id)
+
+        cmap = ChannelMap(
+            id=new_entity_id(),
+            name=name.strip(),
+            created_at=utc_now_iso(),
+            created_by=created_by,
+            parent_id=parent_id,
+            channels=tuple(channels),
+        )
+        cmap_dir = self._root / "profiles" / "channel_maps"
+        cmap_dir.mkdir(parents=True, exist_ok=True)
+        cmap_path = cmap_dir / f"{cmap.id}.json"
+        payload = (cmap.model_dump_json(indent=2) + "\n").encode("utf-8")
+        atomic_write_bytes(cmap_path, payload)
+        relpath = to_posix_relpath(self._root, cmap_path)
+
+        try:
+            upsert_channel_map(self.index_path, cmap, relpath)
+        except (sqlite3.DatabaseError, OSError):
+            self._index_needs_rebuild = True
+
+        return cmap
+
+    def get_channel_map(self, channel_map_id: str) -> ChannelMap:
+        """Retrieve a committed immutable ChannelMap version by ID."""
+        self._ensure_open()
+        validate_signal_id(channel_map_id)
+        cmap: ChannelMap | None = None
+        if not self._index_needs_rebuild:
+            try:
+                cmap = query_channel_map(self.index_path, channel_map_id)
+            except (sqlite3.DatabaseError, OSError, ProjectStoreError):
+                cmap = None
+
+        if cmap is None:
+            cmap_path = resolve_safe_relpath(
+                self._root,
+                f"profiles/channel_maps/{channel_map_id}.json",
+            )
+            if cmap_path.is_file():
+                try:
+                    cmap = ChannelMap.model_validate_json(cmap_path.read_text(encoding="utf-8"))
+                except (OSError, ValidationError, ValueError) as exc:
+                    raise ProjectStoreError(
+                        "CHANNEL_MAP_MANIFEST_CORRUPT",
+                        f"ChannelMap manifest is corrupt for {channel_map_id}: {exc}",
+                        evidence={"channel_map_id": channel_map_id},
+                    ) from exc
+
+        if cmap is None:
+            raise ProjectStoreError(
+                "CHANNEL_MAP_NOT_FOUND",
+                f"ChannelMap not found in project: {channel_map_id}",
+                evidence={"channel_map_id": channel_map_id},
+            )
+        return cmap
+
+    def list_channel_maps(self) -> tuple[ChannelMapSummary, ...]:
+        """List all committed ChannelMap versions (from index or disk fallback)."""
+        self._ensure_open()
+        if not self._index_needs_rebuild:
+            try:
+                return tuple(query_channel_map_summaries(self.index_path))
+            except (sqlite3.DatabaseError, OSError):
+                pass
+        committed_cmaps = load_committed_channel_maps(self._root)
+        return tuple(
+            ChannelMapSummary(
+                id=cm.id,
+                parent_id=cm.parent_id,
+                name=cm.name,
+                channel_count=len(cm.channels),
+                drive_count=sum(1 for ch in cm.channels if ch.identification_role == "drive"),
+                response_count=sum(1 for ch in cm.channels if ch.identification_role == "response"),
+                monitor_count=sum(1 for ch in cm.channels if ch.identification_role == "monitor"),
+                computed_count=sum(1 for ch in cm.channels if ch.source_kind == "computed"),
+                created_at=cm.created_at,
+                created_by=cm.created_by,
+            )
+            for cm, _ in sorted(committed_cmaps, key=lambda pair: pair[0].id)
+        )
+
+    def validate_channel_map(self, channel_map_id: str) -> ChannelMapValidationReport:
+        """Load a committed ChannelMap by ID and run full deterministic static validation."""
+        cmap = self.get_channel_map(channel_map_id)
+        return validate_channel_map(cmap)
+
+    def evaluate_channel_map_computed(
+        self,
+        channel_map_id: str,
+        *,
+        side: Literal["road_side", "rig_side"] = "rig_side",
+        start: int | None = None,
+        stop: int | None = None,
+    ) -> ComputedEvaluationResult:
+        """Evaluate computed channels for a committed ChannelMap from committed raw signals."""
+        cmap = self.get_channel_map(channel_map_id)
+        direct_series: dict[str, NDArray[np.float64]] = {}
+        slice_cache: dict[str, TimeHistorySlice] = {}
+
+        for ch in cmap.channels:
+            if ch.source_kind != "direct":
+                continue
+            side_spec = ch.road_side if side == "road_side" else ch.rig_side
+            if side_spec is None or side_spec.source_channel_ref is None:
+                continue
+            ref = side_spec.source_channel_ref
+            if ref.signal_id is None or ref.raw_index is None:
+                continue
+            try:
+                manifest = self.get_raw_signal(ref.signal_id)
+            except ProjectStoreError:
+                continue
+            if ref.raw_index < 1 or ref.raw_index > len(manifest.channels):
+                continue
+
+            if ref.signal_id not in slice_cache:
+                s_start = 0 if start is None else start
+                s_stop = manifest.valid_samples if stop is None else stop
+                slice_cache[ref.signal_id] = self.read_raw_signal_slice(
+                    ref.signal_id, s_start, s_stop
+                )
+            sl = slice_cache[ref.signal_id]
+            series = np.array(sl.data[ref.raw_index - 1], dtype=np.float64, copy=True)
+            for transform in side_spec.project_transforms:
+                series = series * transform.factor
+            direct_series[ch.logical_id] = series
+
+        return evaluate_computed_channels(cmap, direct_series)
 
     def resolve_signal_source(self, signal_id: str) -> Path:
         """Resolve a signal's backing file path, raising clear guidance if missing."""
@@ -664,10 +841,12 @@ class ProjectStore:
         """Deterministically rebuild project.sqlite from project.json and committed manifests."""
         self._ensure_writable("rebuild index")
         committed = load_committed_raw_manifests(self._root)
+        committed_cmaps = load_committed_channel_maps(self._root)
         report = rebuild_index_atomic(
             self.index_path,
             project_id=self._manifest.id,
             manifests=committed,
+            channel_maps=committed_cmaps,
         )
         self._index_needs_rebuild = False
         return report

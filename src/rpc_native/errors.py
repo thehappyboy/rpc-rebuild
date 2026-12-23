@@ -49,7 +49,17 @@ class ProjectIntegrityError(ProjectStoreError):
     """Structured error raised when hash or manifest integrity checks fail."""
 
 
+class ChannelMapError(RpcNativeError):
+    """Structured error raised for invalid channel map definitions or operations."""
+
+
+class ComputedExpressionError(ChannelMapError):
+    """Structured error raised when a computed channel expression violates AST or runtime rules."""
+
+
 __all__ = [
+    "ChannelMapError",
+    "ComputedExpressionError",
     "EvidenceScalar",
     "ProjectIntegrityError",
     "ProjectLockError",
