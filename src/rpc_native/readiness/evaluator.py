@@ -31,6 +31,23 @@ _INSPECT_UP: tuple[ReadinessLevel, ...] = ("inspectable", "model_ready", "drive_
 _MODEL_UP: tuple[ReadinessLevel, ...] = ("model_ready", "drive_ready")
 _DRIVE_ONLY: tuple[ReadinessLevel, ...] = ("drive_ready",)
 
+_SOURCE_INTEGRITY_UNBLOCK_ACTIONS: dict[str, str] = {
+    "SOURCE_HASH_MISMATCH": (
+        "Restore the original unmodified file or re-import it as a new signal version."
+    ),
+    "MANAGED_SOURCE_MISSING": "Restore the missing managed file or re-import as a new signal.",
+    "EXTERNAL_SOURCE_MISSING": (
+        "Relocate the external source file or pack/re-import it as managed_copy."
+    ),
+    "INVALID_RELATIVE_PATH": (
+        "Repair the signal manifest so source_relpath is a valid POSIX relative path inside the "
+        "project."
+    ),
+    "PATH_TRAVERSAL_REJECTED": (
+        "Quarantine and re-import the signal; paths escaping the project root are forbidden."
+    ),
+}
+
 _CHANNEL_MAP_UNBLOCK_ACTIONS: dict[str, str] = {
     "UNIT_VOLTS_NO_SENSITIVITY": (
         "Provide sensor calibration sensitivity (calibration transform to engineering unit) "
@@ -155,10 +172,9 @@ def _check_signal_integrity_and_metadata(
     manifest_relpath = f"signals/raw/{sig.id}/manifest.json"
     issue = verify_signal_source(project_root, sig, manifest_relpath)
     if issue is not None:
-        unblock = (
-            "Restore the original unmodified file or re-import it as a new signal version."
-            if issue.code == "SOURCE_HASH_MISMATCH"
-            else "Relocate the missing source file or re-import as managed_copy."
+        unblock = _SOURCE_INTEGRITY_UNBLOCK_ACTIONS.get(
+            issue.code,
+            "Verify the signal manifest and backing source file integrity.",
         )
         emit(
             ReadinessDiagnostic(
@@ -244,6 +260,11 @@ def _check_signal_integrity_and_metadata(
             )
         else:
             levels = _MODEL_UP if diag.severity in ("block", "warn") else ()
+            unblock = (
+                "Inspect and resolve this signal diagnostic before modeling."
+                if diag.severity in ("block", "warn")
+                else ""
+            )
             emit(
                 ReadinessDiagnostic(
                     code=diag.code,
@@ -253,6 +274,7 @@ def _check_signal_integrity_and_metadata(
                     signal_id=sig.id,
                     message=diag.message,
                     evidence=dict(diag.evidence),
+                    unblock_action=unblock,
                 )
             )
 
@@ -277,6 +299,110 @@ def _check_signal_integrity_and_metadata(
                     "before modeling."
                 ),
             )
+        )
+
+
+def _check_timebase_alignment(
+    ref_signal: StoredRawSignalManifest,
+    other_signal: StoredRawSignalManifest,
+    *,
+    ref_label: str,
+    other_label: str,
+    emit: Callable[[ReadinessDiagnostic], None],
+) -> None:
+    if not math.isclose(
+        ref_signal.delta_t_s,
+        other_signal.delta_t_s,
+        rel_tol=1e-9,
+        abs_tol=1e-12,
+    ):
+        emit(
+            ReadinessDiagnostic(
+                code="SAMPLE_RATE_MISMATCH",
+                severity="block",
+                affected_levels=_MODEL_UP,
+                signal_id=other_signal.id,
+                message=(
+                    f"{ref_label} sample rate ({ref_signal.sample_rate_hz:.6g} Hz) does not match "
+                    f"{other_label} sample rate ({other_signal.sample_rate_hz:.6g} Hz)."
+                ),
+                evidence={
+                    "drive_signal_id": ref_signal.id,
+                    "response_signal_id": other_signal.id,
+                    "drive_delta_t_s": ref_signal.delta_t_s,
+                    "response_delta_t_s": other_signal.delta_t_s,
+                    "drive_sample_rate_hz": ref_signal.sample_rate_hz,
+                    "response_sample_rate_hz": other_signal.sample_rate_hz,
+                },
+                unblock_action=(
+                    "Pair signals acquired at identical sample rates (DELTA_T)."
+                ),
+            )
+        )
+
+    if ref_signal.valid_samples != other_signal.valid_samples:
+        emit(
+            ReadinessDiagnostic(
+                code="VALID_LENGTH_MISMATCH",
+                severity="block",
+                affected_levels=_MODEL_UP,
+                signal_id=other_signal.id,
+                message=(
+                    f"{ref_label} valid sample count ({ref_signal.valid_samples}) does not match "
+                    f"{other_label} valid sample count ({other_signal.valid_samples})."
+                ),
+                evidence={
+                    "drive_signal_id": ref_signal.id,
+                    "response_signal_id": other_signal.id,
+                    "drive_valid_samples": ref_signal.valid_samples,
+                    "response_valid_samples": other_signal.valid_samples,
+                },
+                unblock_action=(
+                    "Pair signals with equal valid sample counts or extract synchronized segments."
+                ),
+            )
+        )
+
+
+def _check_pairing_and_timebase(
+    drive_signal: StoredRawSignalManifest | None,
+    response_signal: StoredRawSignalManifest | None,
+    emit: Callable[[ReadinessDiagnostic], None],
+) -> None:
+    if drive_signal is None:
+        emit(
+            ReadinessDiagnostic(
+                code="NO_PAIRED_DRIVE",
+                severity="block",
+                affected_levels=_MODEL_UP,
+                message=(
+                    "No drive signal paired; forward FRF identification requires both "
+                    "drive and response."
+                ),
+                unblock_action="Import and specify a paired drive signal (--drive-signal).",
+            )
+        )
+    if response_signal is None:
+        emit(
+            ReadinessDiagnostic(
+                code="NO_PAIRED_RESPONSE",
+                severity="block",
+                affected_levels=_MODEL_UP,
+                message=(
+                    "No response signal paired; raw drive inspection is allowed, "
+                    "but forward FRF identification requires a paired response signal."
+                ),
+                unblock_action="Import and specify a paired response signal (--response-signal).",
+            )
+        )
+
+    if drive_signal is not None and response_signal is not None:
+        _check_timebase_alignment(
+            drive_signal,
+            response_signal,
+            ref_label="Drive",
+            other_label="response",
+            emit=emit,
         )
 
 
@@ -423,11 +549,214 @@ def _check_channel_confirmation(
                     "conflict."
                 ),
                 evidence={"logical_id": ch.logical_id, "side": "road_side", "status": "conflict"},
+                unblock_action="Resolve the road_side sign/direction conflict and re-confirm.",
+            )
+        )
+
+
+def _check_channel_map(
+    *,
+    project_root: Path,
+    channel_map: ChannelMap | None,
+    primary_signals: dict[str, StoredRawSignalManifest],
+    known_signals: dict[str, StoredRawSignalManifest],
+    reference_signal: StoredRawSignalManifest | None,
+    emit: Callable[[ReadinessDiagnostic], None],
+) -> None:
+    if channel_map is None:
+        emit(
+            ReadinessDiagnostic(
+                code="MISSING_CHANNEL_MAP",
+                severity="block",
+                affected_levels=_MODEL_UP,
+                message=(
+                    "No ChannelMap version specified; modeling requires a confirmed "
+                    "three-column ChannelMap in this project."
+                ),
                 unblock_action=(
-                    "Resolve the road_side sign/direction conflict and re-confirm."
+                    "Save and confirm a ChannelMap in this project "
+                    "(no legacy RPC Setup or .mtx required)."
                 ),
             )
         )
+        return
+
+    cm_report = validate_channel_map(channel_map)
+    participating_ids = (
+        set(cm_report.axes.drive_ids)
+        | set(cm_report.axes.response_ids)
+        | set(cm_report.axes.identification_dependencies.keys())
+    )
+    pure_monitor_ids = set(cm_report.axes.monitor_ids) - participating_ids
+
+    for diag in cm_report.diagnostics:
+        lid = diag.evidence.get("logical_id")
+        logical_ids = (lid,) if isinstance(lid, str) else ()
+        is_isolated_monitor_diag = isinstance(lid, str) and lid in pure_monitor_ids
+        affected = (
+            ()
+            if is_isolated_monitor_diag or diag.severity not in ("block", "warn")
+            else _MODEL_UP
+        )
+        emit(
+            ReadinessDiagnostic(
+                code=diag.code,
+                severity=diag.severity,
+                affected_levels=affected,
+                channel_indices=diag.channel_indices,
+                logical_ids=logical_ids,
+                message=diag.message,
+                evidence=dict(diag.evidence),
+                unblock_action=_CHANNEL_MAP_UNBLOCK_ACTIONS.get(
+                    diag.code,
+                    "Fix the ChannelMap validation issue and save a new ChannelMap version.",
+                ),
+            )
+        )
+
+    if not cm_report.axes.drive_ids:
+        emit(
+            ReadinessDiagnostic(
+                code="NO_DRIVE_CHANNELS_MAPPED",
+                severity="block",
+                affected_levels=_MODEL_UP,
+                message="ChannelMap contains no drive channels (identification_role='drive').",
+                unblock_action="Map at least one drive channel in ChannelMap.",
+            )
+        )
+    if not cm_report.axes.response_ids:
+        emit(
+            ReadinessDiagnostic(
+                code="NO_RESPONSE_CHANNELS_MAPPED",
+                severity="block",
+                affected_levels=_MODEL_UP,
+                message=(
+                    "ChannelMap contains no response channels (identification_role='response')."
+                ),
+                unblock_action="Map at least one response channel in ChannelMap.",
+            )
+        )
+
+    checked_extra_ids: set[str] = set(primary_signals.keys())
+    for ch in channel_map.channels:
+        if ch.logical_id not in participating_ids:
+            continue
+        _check_channel_binding(ch, known_signals, emit)
+        _check_channel_confirmation(ch, emit)
+        if (
+            ch.source_kind == "direct"
+            and ch.rig_side is not None
+            and ch.rig_side.source_channel_ref is not None
+            and ch.rig_side.source_channel_ref.signal_id is not None
+        ):
+            ref_sid = ch.rig_side.source_channel_ref.signal_id
+            if ref_sid not in checked_extra_ids and ref_sid in known_signals:
+                checked_extra_ids.add(ref_sid)
+                extra_sig = known_signals[ref_sid]
+                _check_signal_integrity_and_metadata(project_root, extra_sig, emit)
+                if reference_signal is not None:
+                    _check_timebase_alignment(
+                        reference_signal,
+                        extra_sig,
+                        ref_label="Reference signal",
+                        other_label=f"channel signal {extra_sig.original_filename!r}",
+                        emit=emit,
+                    )
+
+
+def _check_drive_ready_gates(
+    project_root: Path,
+    channel_map: ChannelMap | None,
+    control_objective_id: str | None,
+    emit: Callable[[ReadinessDiagnostic], None],
+) -> None:
+    _verify_control_objective(project_root, control_objective_id, emit)
+    if channel_map is None:
+        return
+
+    for ch in channel_map.channels:
+        if ch.identification_role == "drive":
+            if (
+                ch.rig_side is None
+                or ch.rig_side.full_scale is None
+                or ch.rig_side.full_scale_source is None
+            ):
+                emit(
+                    ReadinessDiagnostic(
+                        code="MISSING_FULL_SCALE",
+                        severity="block",
+                        affected_levels=_DRIVE_ONLY,
+                        channel_indices=_side_raw_index_tuple(ch.rig_side),
+                        logical_ids=(ch.logical_id,),
+                        message=(
+                            f"Drive channel {ch.logical_id!r} is missing "
+                            "engineering full_scale or full_scale_source."
+                        ),
+                        evidence={"logical_id": ch.logical_id},
+                        unblock_action=(
+                            "Specify rig_side.full_scale and full_scale_source for each drive."
+                        ),
+                    )
+                )
+            limits = ch.rig_side.operating_limits if ch.rig_side is not None else None
+            if limits is None or (limits.lower is None and limits.upper is None):
+                emit(
+                    ReadinessDiagnostic(
+                        code="MISSING_OPERATING_LIMITS",
+                        severity="block",
+                        affected_levels=_DRIVE_ONLY,
+                        channel_indices=_side_raw_index_tuple(ch.rig_side),
+                        logical_ids=(ch.logical_id,),
+                        message=(
+                            f"Drive channel {ch.logical_id!r} is missing operating_limits."
+                        ),
+                        evidence={"logical_id": ch.logical_id},
+                        unblock_action=(
+                            "Specify rig_side.operating_limits (lower/upper) for each drive."
+                        ),
+                    )
+                )
+        elif ch.identification_role == "response":
+            if ch.road_side is None:
+                emit(
+                    ReadinessDiagnostic(
+                        code="MISSING_TARGET_RESPONSE_MAPPING",
+                        severity="block",
+                        affected_levels=_DRIVE_ONLY,
+                        logical_ids=(ch.logical_id,),
+                        message=(
+                            f"Response channel {ch.logical_id!r} has no road_side target "
+                            "response mapping."
+                        ),
+                        evidence={"logical_id": ch.logical_id},
+                        unblock_action=(
+                            "Map and confirm road_side target response before drive generation."
+                        ),
+                    )
+                )
+            elif ch.road_side.confirmation.status == "unverified":
+                emit(
+                    ReadinessDiagnostic(
+                        code="UNCONFIRMED_TARGET_SIGN",
+                        severity="block",
+                        affected_levels=_DRIVE_ONLY,
+                        channel_indices=_side_raw_index_tuple(ch.road_side),
+                        logical_ids=(ch.logical_id,),
+                        message=(
+                            f"Response channel {ch.logical_id!r} (road_side) target direction "
+                            "has not been confirmed by an engineer."
+                        ),
+                        evidence={
+                            "logical_id": ch.logical_id,
+                            "side": "road_side",
+                            "status": ch.road_side.confirmation.status,
+                        },
+                        unblock_action=(
+                            "Verify and confirm road_side target positive direction "
+                            "(confirmation.status='confirmed')."
+                        ),
+                    )
+                )
 
 
 def evaluate_readiness(
@@ -465,7 +794,6 @@ def evaluate_readiness(
                 if statuses[level] == "OK":
                     statuses[level] = "WARN"
 
-    # Build deduplicated map of primary and extra signals referenced by the ChannelMap.
     primary_signals: dict[str, StoredRawSignalManifest] = {}
     for sig in (drive_signal, response_signal):
         if sig is not None and sig.id not in primary_signals:
@@ -476,260 +804,20 @@ def evaluate_readiness(
         for sid, sig in extra_signals.items():
             known_signals.setdefault(sid, sig)
 
-    # Phase A: Per-signal integrity, tail-padding info, and acquisition completeness.
     for sig in primary_signals.values():
         _check_signal_integrity_and_metadata(project_root, sig, _emit)
 
-    # Phase B: Drive/response pairing and timebase alignment.
-    if drive_signal is None:
-        _emit(
-            ReadinessDiagnostic(
-                code="NO_PAIRED_DRIVE",
-                severity="block",
-                affected_levels=_MODEL_UP,
-                message=(
-                    "No drive signal paired; forward FRF identification requires both "
-                    "drive and response."
-                ),
-                unblock_action="Import and specify a paired drive signal (--drive-signal).",
-            )
-        )
-    if response_signal is None:
-        _emit(
-            ReadinessDiagnostic(
-                code="NO_PAIRED_RESPONSE",
-                severity="block",
-                affected_levels=_MODEL_UP,
-                message=(
-                    "No response signal paired; raw drive inspection is allowed, "
-                    "but forward FRF identification requires a paired response signal."
-                ),
-                unblock_action="Import and specify a paired response signal (--response-signal).",
-            )
-        )
+    _check_pairing_and_timebase(drive_signal, response_signal, _emit)
+    _check_channel_map(
+        project_root=project_root,
+        channel_map=channel_map,
+        primary_signals=primary_signals,
+        known_signals=known_signals,
+        reference_signal=drive_signal or response_signal,
+        emit=_emit,
+    )
+    _check_drive_ready_gates(project_root, channel_map, control_objective_id, _emit)
 
-    if drive_signal is not None and response_signal is not None:
-        if not math.isclose(
-            drive_signal.delta_t_s,
-            response_signal.delta_t_s,
-            rel_tol=1e-9,
-            abs_tol=1e-12,
-        ):
-            _emit(
-                ReadinessDiagnostic(
-                    code="SAMPLE_RATE_MISMATCH",
-                    severity="block",
-                    affected_levels=_MODEL_UP,
-                    message=(
-                        f"Drive sample rate ({drive_signal.sample_rate_hz:.6g} Hz) does not match "
-                        f"response sample rate ({response_signal.sample_rate_hz:.6g} Hz)."
-                    ),
-                    evidence={
-                        "drive_signal_id": drive_signal.id,
-                        "response_signal_id": response_signal.id,
-                        "drive_delta_t_s": drive_signal.delta_t_s,
-                        "response_delta_t_s": response_signal.delta_t_s,
-                        "drive_sample_rate_hz": drive_signal.sample_rate_hz,
-                        "response_sample_rate_hz": response_signal.sample_rate_hz,
-                    },
-                    unblock_action=(
-                        "Pair drive and response signals with identical sample rate (DELTA_T)."
-                    ),
-                )
-            )
-
-        if drive_signal.valid_samples != response_signal.valid_samples:
-            _emit(
-                ReadinessDiagnostic(
-                    code="VALID_LENGTH_MISMATCH",
-                    severity="block",
-                    affected_levels=_MODEL_UP,
-                    message=(
-                        f"Drive valid sample count ({drive_signal.valid_samples}) does not match "
-                        f"response valid sample count ({response_signal.valid_samples})."
-                    ),
-                    evidence={
-                        "drive_signal_id": drive_signal.id,
-                        "response_signal_id": response_signal.id,
-                        "drive_valid_samples": drive_signal.valid_samples,
-                        "response_valid_samples": response_signal.valid_samples,
-                    },
-                    unblock_action=(
-                        "Pair drive and response signals with equal valid sample counts "
-                        "or extract synchronized road segments."
-                    ),
-                )
-            )
-
-    # Phase C: ChannelMap validation, binding, and engineer sign confirmation.
-    if channel_map is None:
-        _emit(
-            ReadinessDiagnostic(
-                code="MISSING_CHANNEL_MAP",
-                severity="block",
-                affected_levels=_MODEL_UP,
-                message=(
-                    "No ChannelMap version specified; modeling requires a confirmed "
-                    "three-column ChannelMap in this project."
-                ),
-                unblock_action=(
-                    "Save and confirm a ChannelMap in this project "
-                    "(no legacy RPC Setup or .mtx required)."
-                ),
-            )
-        )
-    else:
-        cm_report = validate_channel_map(channel_map)
-        for diag in cm_report.diagnostics:
-            lid = diag.evidence.get("logical_id")
-            logical_ids = (lid,) if isinstance(lid, str) else ()
-            _emit(
-                ReadinessDiagnostic(
-                    code=diag.code,
-                    severity=diag.severity,
-                    affected_levels=_MODEL_UP if diag.severity in ("block", "warn") else (),
-                    channel_indices=diag.channel_indices,
-                    logical_ids=logical_ids,
-                    message=diag.message,
-                    evidence=dict(diag.evidence),
-                    unblock_action=_CHANNEL_MAP_UNBLOCK_ACTIONS.get(
-                        diag.code,
-                        "Fix the ChannelMap validation issue and save a new ChannelMap version.",
-                    ),
-                )
-            )
-
-        if not cm_report.axes.drive_ids:
-            _emit(
-                ReadinessDiagnostic(
-                    code="NO_DRIVE_CHANNELS_MAPPED",
-                    severity="block",
-                    affected_levels=_MODEL_UP,
-                    message="ChannelMap contains no drive channels (identification_role='drive').",
-                    unblock_action="Map at least one drive channel in ChannelMap.",
-                )
-            )
-        if not cm_report.axes.response_ids:
-            _emit(
-                ReadinessDiagnostic(
-                    code="NO_RESPONSE_CHANNELS_MAPPED",
-                    severity="block",
-                    affected_levels=_MODEL_UP,
-                    message=(
-                        "ChannelMap contains no response channels (identification_role='response')."
-                    ),
-                    unblock_action="Map at least one response channel in ChannelMap.",
-                )
-            )
-
-        participating_ids = (
-            set(cm_report.axes.drive_ids)
-            | set(cm_report.axes.response_ids)
-            | set(cm_report.axes.identification_dependencies.keys())
-        )
-        # Also verify integrity of any extra signals referenced by participating channels.
-        checked_extra_ids: set[str] = set(primary_signals.keys())
-        for ch in channel_map.channels:
-            if ch.logical_id not in participating_ids:
-                continue
-            _check_channel_binding(ch, known_signals, _emit)
-            _check_channel_confirmation(ch, _emit)
-            if (
-                ch.source_kind == "direct"
-                and ch.rig_side is not None
-                and ch.rig_side.source_channel_ref is not None
-                and ch.rig_side.source_channel_ref.signal_id is not None
-            ):
-                ref_sid = ch.rig_side.source_channel_ref.signal_id
-                if ref_sid not in checked_extra_ids and ref_sid in known_signals:
-                    checked_extra_ids.add(ref_sid)
-                    _check_signal_integrity_and_metadata(
-                        project_root, known_signals[ref_sid], _emit
-                    )
-
-    # Phase D: Additional gates required for drive_ready (M3).
-    _verify_control_objective(project_root, control_objective_id, _emit)
-    if channel_map is not None:
-        for ch in channel_map.channels:
-            if ch.identification_role == "drive":
-                if ch.rig_side is None or ch.rig_side.full_scale is None:
-                    _emit(
-                        ReadinessDiagnostic(
-                            code="MISSING_FULL_SCALE",
-                            severity="block",
-                            affected_levels=_DRIVE_ONLY,
-                            channel_indices=_side_raw_index_tuple(ch.rig_side),
-                            logical_ids=(ch.logical_id,),
-                            message=(
-                                f"Drive channel {ch.logical_id!r} is missing "
-                                "engineering full_scale."
-                            ),
-                            evidence={"logical_id": ch.logical_id},
-                            unblock_action=(
-                                "Specify rig_side.full_scale and full_scale_source for each drive."
-                            ),
-                        )
-                    )
-                if ch.rig_side is None or ch.rig_side.operating_limits is None:
-                    _emit(
-                        ReadinessDiagnostic(
-                            code="MISSING_OPERATING_LIMITS",
-                            severity="block",
-                            affected_levels=_DRIVE_ONLY,
-                            channel_indices=_side_raw_index_tuple(ch.rig_side),
-                            logical_ids=(ch.logical_id,),
-                            message=(
-                                f"Drive channel {ch.logical_id!r} is missing operating_limits."
-                            ),
-                            evidence={"logical_id": ch.logical_id},
-                            unblock_action=(
-                                "Specify rig_side.operating_limits (lower/upper) for each drive."
-                            ),
-                        )
-                    )
-            elif ch.identification_role == "response":
-                if ch.road_side is None:
-                    _emit(
-                        ReadinessDiagnostic(
-                            code="MISSING_TARGET_RESPONSE_MAPPING",
-                            severity="block",
-                            affected_levels=_DRIVE_ONLY,
-                            logical_ids=(ch.logical_id,),
-                            message=(
-                                f"Response channel {ch.logical_id!r} has no road_side target "
-                                "response mapping."
-                            ),
-                            evidence={"logical_id": ch.logical_id},
-                            unblock_action=(
-                                "Map and confirm road_side target response before drive generation."
-                            ),
-                        )
-                    )
-                elif ch.road_side.confirmation.status == "unverified":
-                    _emit(
-                        ReadinessDiagnostic(
-                            code="UNCONFIRMED_TARGET_SIGN",
-                            severity="block",
-                            affected_levels=_DRIVE_ONLY,
-                            channel_indices=_side_raw_index_tuple(ch.road_side),
-                            logical_ids=(ch.logical_id,),
-                            message=(
-                                f"Response channel {ch.logical_id!r} (road_side) target direction "
-                                "has not been confirmed by an engineer."
-                            ),
-                            evidence={
-                                "logical_id": ch.logical_id,
-                                "side": "road_side",
-                                "status": ch.road_side.confirmation.status,
-                            },
-                            unblock_action=(
-                                "Verify and confirm road_side target positive direction "
-                                "(confirmation.status='confirmed')."
-                            ),
-                        )
-                    )
-
-    # Enforce strict hierarchical propagation of BLOCKED states.
     if statuses["decodable"] == "BLOCKED":
         statuses["inspectable"] = "BLOCKED"
         statuses["model_ready"] = "BLOCKED"

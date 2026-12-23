@@ -558,25 +558,25 @@ def test_pure_unconfirmed_monitor_does_not_block_model_ready(tmp_path: Path) -> 
         channels = list(_build_pair_channels(s_drv.id, s_rsp.id, confirmed=True))
         channels.append(
             LogicalChannel(
-                logical_id="MON_TEMP",
-                display_name="Oil Temp Monitor",
+                logical_id="MON_AUX_FORCE",
+                display_name="Aux Force Monitor",
                 source_kind="direct",
                 identification_role="monitor",
                 isolated_monitor=True,
                 physical_quantity=PhysicalQuantity(
-                    location="HPU",
-                    dimension="displacement",
+                    location="AUX_MOUNT",
+                    dimension="force",
                     positive_direction_def="up_positive",
                 ),
                 rig_side=SideChannelSpec(
                     source_channel_ref=ChannelSourceRef(
                         signal_id=s_rsp.id,
                         raw_index=1,
-                        raw_desc="Aux",
-                        raw_units="mm",
+                        raw_desc="Aux Force",
+                        raw_units="kN",
                     ),
-                    location="HPU",
-                    effective_unit="mm",
+                    location="AUX_MOUNT",
+                    effective_unit="kN",
                     confirmation=ChannelConfirmation(status="unverified"),
                 ),
             )
@@ -591,3 +591,244 @@ def test_pure_unconfirmed_monitor_does_not_block_model_ready(tmp_path: Path) -> 
     assert report.levels.decodable == "OK"
     assert report.levels.inspectable == "OK"
     assert report.levels.model_ready == "OK"
+
+
+def test_r1_isolated_monitor_volts_does_not_block_model_ready(tmp_path: Path) -> None:
+    """M0 §4 / Spec R1 #1: isolated monitor Volts channel must not block model_ready."""
+    drv_path = make_synthetic_rpc3(tmp_path, "drv.tim", time_type="DRIVE", units=["mm", "mm"])
+    rsp_path = make_synthetic_rpc3(tmp_path, "rsp.tim", time_type="RESPONSE", units=["kN", "kN"])
+
+    with ProjectStore.init_project(tmp_path / "proj") as store:
+        s_drv = store.import_raw_signal(drv_path)
+        s_rsp = store.import_raw_signal(rsp_path)
+        channels = list(_build_pair_channels(s_drv.id, s_rsp.id, confirmed=True))
+        channels.append(
+            LogicalChannel(
+                logical_id="MON_VOLTS_ACCEL",
+                display_name="Aux Vert Accel",
+                source_kind="direct",
+                identification_role="monitor",
+                isolated_monitor=True,
+                physical_quantity=PhysicalQuantity(
+                    location="AUX_HUB",
+                    dimension="acceleration",
+                    positive_direction_def="up_positive",
+                ),
+                rig_side=SideChannelSpec(
+                    source_channel_ref=ChannelSourceRef(
+                        signal_id=s_rsp.id,
+                        raw_index=2,
+                        raw_desc="Aux Vert Accel",
+                        raw_units="Volts",
+                    ),
+                    location="AUX_HUB",
+                    effective_unit="Volts",
+                    confirmation=ChannelConfirmation(status="unverified"),
+                ),
+            )
+        )
+        cmap = store.save_channel_map("IsolatedMonitorVolts", channels)
+        report = store.evaluate_readiness(
+            drive_signal_id=s_drv.id,
+            response_signal_id=s_rsp.id,
+            channel_map_id=cmap.id,
+        )
+
+    assert report.levels.decodable == "OK"
+    assert report.levels.inspectable == "OK"
+    assert report.levels.model_ready == "OK"
+    volts = [d for d in report.diagnostics if d.code == "UNIT_VOLTS_NO_SENSITIVITY"]
+    assert len(volts) == 1
+    assert volts[0].affected_levels == ()
+
+
+def test_r1_drive_ready_requires_full_scale_source_and_nonempty_limits(tmp_path: Path) -> None:
+    """Standards R1 #2: missing full_scale_source or empty OperatingLimits() blocks drive_ready."""
+    drv_path = make_synthetic_rpc3(tmp_path, "drv.tim", time_type="DRIVE", units=["mm", "mm"])
+    rsp_path = make_synthetic_rpc3(tmp_path, "rsp.tim", time_type="RESPONSE", units=["kN", "kN"])
+
+    with ProjectStore.init_project(tmp_path / "proj") as store:
+        s_drv = store.import_raw_signal(drv_path)
+        s_rsp = store.import_raw_signal(rsp_path)
+        channels = list(
+            _build_pair_channels(
+                s_drv.id, s_rsp.id, confirmed=True, with_drive_ready_metadata=True
+            )
+        )
+        assert channels[0].rig_side is not None
+        channels[0] = channels[0].model_copy(
+            update={
+                "rig_side": channels[0].rig_side.model_copy(
+                    update={
+                        "full_scale_source": None,
+                        "operating_limits": OperatingLimits(lower=None, upper=None, unit="mm"),
+                    }
+                )
+            }
+        )
+        cmap = store.save_channel_map("PartialDriveMeta", channels)
+        obj_id = "co_001"
+        obj_path = store.root / "profiles" / "control_objectives" / f"{obj_id}.json"
+        obj_path.write_text(json.dumps({"id": obj_id}), encoding="utf-8")
+
+        report = store.evaluate_readiness(
+            drive_signal_id=s_drv.id,
+            response_signal_id=s_rsp.id,
+            channel_map_id=cmap.id,
+            control_objective_id=obj_id,
+        )
+
+    assert report.levels.model_ready == "OK"
+    assert report.levels.drive_ready == "BLOCKED"
+    codes = {d.code for d in report.diagnostics if "drive_ready" in d.affected_levels}
+    assert "MISSING_FULL_SCALE" in codes
+    assert "MISSING_OPERATING_LIMITS" in codes
+
+
+def test_r1_extra_signal_timebase_mismatch_and_invalid_id_not_swallowed(tmp_path: Path) -> None:
+    """Standards R1 #1 & Spec R1 #2: extra signal timebase mismatch & corrupt/invalid ID error."""
+    drv_path = make_synthetic_rpc3(
+        tmp_path, "drv.tim", time_type="DRIVE", delta_t="0.0048828125", frames="2", pts_per_frame=4
+    )
+    rsp_path = make_synthetic_rpc3(
+        tmp_path,
+        "rsp.tim",
+        time_type="RESPONSE",
+        delta_t="0.0048828125",
+        frames="2",
+        pts_per_frame=4,
+    )
+    aux_path = make_synthetic_rpc3(
+        tmp_path,
+        "aux.tim",
+        time_type="RESPONSE",
+        delta_t="0.00244140625",
+        frames="3",
+        pts_per_frame=4,
+    )
+
+    with ProjectStore.init_project(tmp_path / "proj") as store:
+        s_drv = store.import_raw_signal(drv_path)
+        s_rsp = store.import_raw_signal(rsp_path)
+        s_aux = store.import_raw_signal(aux_path)
+
+        channels = list(_build_pair_channels(s_drv.id, s_rsp.id, confirmed=True))
+        channels.append(
+            LogicalChannel(
+                logical_id="RSP_AUX",
+                source_kind="direct",
+                identification_role="response",
+                physical_quantity=PhysicalQuantity(
+                    location="HUB_3",
+                    dimension="force",
+                    positive_direction_def="up_positive",
+                ),
+                rig_side=SideChannelSpec(
+                    source_channel_ref=ChannelSourceRef(
+                        signal_id=s_aux.id, raw_index=1, raw_units="kN"
+                    ),
+                    location="HUB_3",
+                    effective_unit="kN",
+                    confirmation=_confirmed(),
+                ),
+            )
+        )
+        cmap = store.save_channel_map("ExtraTimebaseMismatch", channels)
+        rep = store.evaluate_readiness(
+            drive_signal_id=s_drv.id,
+            response_signal_id=s_rsp.id,
+            channel_map_id=cmap.id,
+        )
+        assert rep.levels.model_ready == "BLOCKED"
+        codes = {d.code for d in rep.diagnostics}
+        assert "SAMPLE_RATE_MISMATCH" in codes
+        assert "VALID_LENGTH_MISMATCH" in codes
+
+        # Corrupt extra signal ID (path traversal) must raise, not be swallowed as NOT_FOUND.
+        bad_channels = list(_build_pair_channels(s_drv.id, s_rsp.id, confirmed=True))
+        assert bad_channels[2].rig_side is not None
+        bad_channels[2] = bad_channels[2].model_copy(
+            update={
+                "rig_side": bad_channels[2].rig_side.model_copy(
+                    update={
+                        "source_channel_ref": ChannelSourceRef(
+                            signal_id="../escape", raw_index=1, raw_units="kN"
+                        )
+                    }
+                )
+            }
+        )
+        cmap_bad = store.save_channel_map("BadExtraId", bad_channels)
+        with pytest.raises(ProjectStoreError) as exc_info:
+            store.evaluate_readiness(
+                drive_signal_id=s_drv.id,
+                response_signal_id=s_rsp.id,
+                channel_map_id=cmap_bad.id,
+            )
+        assert exc_info.value.code == "INVALID_SIGNAL_ID"
+
+
+def test_r1_control_objective_errors_and_sign_conflict_and_unconfirmed_target(
+    tmp_path: Path,
+) -> None:
+    """Spec R1 #5: cover CONTROL_OBJECTIVE_NOT_FOUND/INVALID, SIGN_CONFLICT, UNCONFIRMED_TARGET."""
+    drv_path = make_synthetic_rpc3(tmp_path, "drv.tim", time_type="DRIVE", units=["mm", "mm"])
+    rsp_path = make_synthetic_rpc3(tmp_path, "rsp.tim", time_type="RESPONSE", units=["kN", "kN"])
+
+    with ProjectStore.init_project(tmp_path / "proj") as store:
+        s_drv = store.import_raw_signal(drv_path)
+        s_rsp = store.import_raw_signal(rsp_path)
+        channels = list(
+            _build_pair_channels(
+                s_drv.id, s_rsp.id, confirmed=True, with_drive_ready_metadata=True
+            )
+        )
+        assert channels[2].road_side is not None
+        channels[2] = channels[2].model_copy(
+            update={
+                "road_side": channels[2].road_side.model_copy(
+                    update={"confirmation": ChannelConfirmation(status="unverified")}
+                )
+            }
+        )
+        cmap = store.save_channel_map("UnconfirmedTarget", channels)
+
+        rep_missing_co = store.evaluate_readiness(
+            drive_signal_id=s_drv.id,
+            response_signal_id=s_rsp.id,
+            channel_map_id=cmap.id,
+            control_objective_id="co_missing",
+        )
+        assert rep_missing_co.levels.model_ready == "OK"
+        assert rep_missing_co.levels.drive_ready == "BLOCKED"
+        codes_1 = {d.code for d in rep_missing_co.diagnostics}
+        assert "CONTROL_OBJECTIVE_NOT_FOUND" in codes_1
+        assert "UNCONFIRMED_TARGET_SIGN" in codes_1
+
+        bad_co_path = store.root / "profiles" / "control_objectives" / "co_bad.json"
+        bad_co_path.write_text("{not-json", encoding="utf-8")
+        rep_bad_co = store.evaluate_readiness(
+            drive_signal_id=s_drv.id,
+            response_signal_id=s_rsp.id,
+            channel_map_id=cmap.id,
+            control_objective_id="co_bad",
+        )
+        assert any(d.code == "CONTROL_OBJECTIVE_INVALID" for d in rep_bad_co.diagnostics)
+
+        # SIGN_CONFLICT blocks model_ready & drive_ready.
+        assert channels[0].rig_side is not None
+        channels[0] = channels[0].model_copy(
+            update={
+                "rig_side": channels[0].rig_side.model_copy(
+                    update={"confirmation": ChannelConfirmation(status="conflict")}
+                )
+            }
+        )
+        cmap_conflict = store.save_channel_map("SignConflict", channels)
+        rep_conflict = store.evaluate_readiness(
+            drive_signal_id=s_drv.id,
+            response_signal_id=s_rsp.id,
+            channel_map_id=cmap_conflict.id,
+        )
+        assert rep_conflict.levels.model_ready == "BLOCKED"
+        assert any(d.code == "SIGN_CONFLICT" for d in rep_conflict.diagnostics)

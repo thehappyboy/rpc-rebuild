@@ -886,8 +886,10 @@ class ProjectStore:
                     continue
                 try:
                     extra_signals[ref.signal_id] = self.get_raw_signal(ref.signal_id)
-                except ProjectStoreError:
-                    continue
+                except ProjectStoreError as exc:
+                    if exc.code == "SIGNAL_NOT_FOUND":
+                        continue
+                    raise
 
         return evaluate_readiness(
             project_id=self._manifest.id,
