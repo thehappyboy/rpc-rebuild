@@ -12,10 +12,10 @@ from pathlib import Path
 
 from rpc_native.errors import ProjectStoreError
 from rpc_native.project.atomic import (
+    fsync_directory_best_effort,
     make_writable_if_exists,
     new_txid,
     sha256_file,
-    utc_now_iso,
 )
 from rpc_native.project.models import (
     SQLITE_INDEX_SCHEMA_VERSION,
@@ -25,6 +25,11 @@ from rpc_native.project.models import (
 )
 
 INDEX_FILENAME = "project.sqlite"
+
+
+def _sqlite_readonly_uri(db_path: Path) -> str:
+    """Build an RFC-3986 percent-encoded SQLite read-only file URI (safe for #, ?, %)."""
+    return f"{db_path.resolve().as_uri()}?mode=ro"
 
 _SCHEMA_SQL = """
 CREATE TABLE meta (
@@ -230,7 +235,6 @@ def rebuild_index_atomic(
                 [
                     ("schema_version", str(SQLITE_INDEX_SCHEMA_VERSION)),
                     ("project_id", project_id),
-                    ("rebuilt_at", utc_now_iso()),
                     ("signal_count", str(len(sorted_items))),
                 ],
             )
@@ -241,6 +245,7 @@ def rebuild_index_atomic(
         index_sha = sha256_file(tmp_path)
         make_writable_if_exists(db_path)
         os.replace(tmp_path, db_path)
+        fsync_directory_best_effort(db_path.parent)
     except Exception:
         make_writable_if_exists(tmp_path)
         if tmp_path.exists():
@@ -284,7 +289,7 @@ def check_index_health(
     if not db_path.is_file():
         return False, "INDEX_MISSING"
     try:
-        with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)) as conn:
+        with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
             quick = conn.execute("PRAGMA quick_check").fetchone()
             if quick is None or quick[0] != "ok":
                 return False, "INDEX_CORRUPT"
@@ -305,7 +310,7 @@ def check_index_health(
 
 def query_raw_signal_summaries(db_path: Path) -> list[SignalSummary]:
     """Read sorted SignalSummary rows from project.sqlite."""
-    with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)) as conn:
+    with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             """
@@ -353,7 +358,7 @@ def query_raw_signal_summaries(db_path: Path) -> list[SignalSummary]:
 
 def query_raw_signal_manifest(db_path: Path, signal_id: str) -> StoredRawSignalManifest | None:
     """Fetch a committed raw signal manifest JSON from project.sqlite by signal ID."""
-    with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)) as conn:
+    with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
         row = conn.execute(
             "SELECT manifest_json FROM raw_signals WHERE id = ?",
             (signal_id,),
@@ -372,7 +377,7 @@ def query_raw_signal_manifest(db_path: Path, signal_id: str) -> StoredRawSignalM
 
 def query_lineage(db_path: Path) -> list[tuple[str, str, str]]:
     """Return sorted (child_id, parent_id, relation) rows from signal_lineage."""
-    with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)) as conn:
+    with closing(sqlite3.connect(_sqlite_readonly_uri(db_path), uri=True)) as conn:
         rows = conn.execute(
             "SELECT child_id, parent_id, relation FROM signal_lineage "
             "ORDER BY child_id ASC, parent_id ASC, relation ASC"

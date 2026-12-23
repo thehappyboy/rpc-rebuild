@@ -264,7 +264,11 @@ def _cmd_verify(project_dir: Path, *, as_json: bool) -> int:
 
 def _cmd_rebuild_index(project_dir: Path, *, as_json: bool) -> int:
     try:
-        with ProjectStore.open(project_dir, require_writer=True) as store:
+        with ProjectStore.open(
+            project_dir,
+            require_writer=True,
+            auto_rebuild_index=False,
+        ) as store:
             report = store.rebuild_index()
     except RpcNativeError as err:
         _emit_error(err, as_json=as_json)

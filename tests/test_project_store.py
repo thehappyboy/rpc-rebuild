@@ -456,3 +456,134 @@ def test_corrupt_sqlite_auto_rebuild_and_external_missing_verify(tmp_path: Path)
         assert len(ext_issues) == 1
         assert ext_issues[0].severity == "block"
         assert "relocate" in ext_issues[0].message.lower() or "重定位" in ext_issues[0].message
+
+
+def test_signal_id_path_traversal_rejected(tmp_path: Path) -> None:
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    src_file = make_synthetic_rpc3(src_dir, filename="trav.tim", frames="2")
+    proj_dir = tmp_path / "proj_trav"
+
+    with ProjectStore.init_project(proj_dir, name="TravProj") as store:
+        for bad_id in ("../escape", "../../outside", "a/b", "a\\b", ".", "..", ""):
+            with pytest.raises(ProjectStoreError) as exc_info:
+                store.get_raw_signal(bad_id)
+            assert exc_info.value.code == "INVALID_SIGNAL_ID"
+
+        with pytest.raises(ProjectStoreError) as parent_exc:
+            store.import_raw_signal(src_file, parent_id="../outside")
+        assert parent_exc.value.code == "INVALID_SIGNAL_ID"
+
+
+def test_portable_relocation_with_uri_special_chars_hash_and_percent(tmp_path: Path) -> None:
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    src_file = make_synthetic_rpc3(src_dir, filename="special_path.tim", frames="2")
+    origin = tmp_path / "origin_proj"
+
+    with ProjectStore.init_project(origin, name="SpecialPath") as store:
+        rec = store.import_raw_signal(src_file)
+
+    special_dir = tmp_path / "Test #1 100% Load" / "proj"
+    shutil.copytree(origin, special_dir)
+
+    with ProjectStore.open(special_dir, require_writer=True) as reopened:
+        # Index must be recognized as healthy without spurious rebuild.
+        assert reopened.recovery_report.index_rebuilt is False
+        assert [s.id for s in reopened.list_raw_signals()] == [rec.id]
+        assert reopened.get_raw_signal(rec.id).sha256 == rec.sha256
+        report = reopened.verify_integrity()
+        assert report.ok
+        assert not report.blocked
+
+
+def test_init_project_does_not_create_subdirs_when_locked(tmp_path: Path) -> None:
+    locked_dir = tmp_path / "prelocked"
+    locked_dir.mkdir()
+    (locked_dir / WRITER_LOCK_FILENAME).write_text(
+        json.dumps(
+            {
+                "pid": 999999,
+                "hostname": "other-host",
+                "started_at": "2026-01-01T00:00:00Z",
+                "lock_id": "locked123",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ProjectLockError) as exc_info:
+        ProjectStore.init_project(locked_dir, name="ShouldNotInit")
+    assert exc_info.value.code == "WRITER_LOCK_HELD"
+    assert not (locked_dir / "signals").exists()
+    assert not (locked_dir / "profiles").exists()
+
+
+def test_incremental_index_failure_exposes_index_needs_rebuild(tmp_path: Path) -> None:
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    src_file = make_synthetic_rpc3(src_dir, filename="idx_fail.tim", frames="2")
+    proj_dir = tmp_path / "proj_idx_fail"
+
+    with ProjectStore.init_project(proj_dir, name="IdxFail") as store:
+        assert store.index_needs_rebuild is False
+        # Corrupt project.sqlite while store is open so Step 4 incremental upsert fails.
+        (proj_dir / INDEX_FILENAME).write_bytes(b"NOT_A_VALID_SQLITE_DB")
+
+        rec = store.import_raw_signal(src_file)
+        # Committed truth on disk succeeds, and caller is explicitly notified index needs rebuild.
+        assert (proj_dir / "signals" / "raw" / rec.id / "manifest.json").is_file()
+        assert store.index_needs_rebuild is True
+
+        # Rebuilding restores healthy index and clears flag.
+        store.rebuild_index()
+        assert store.index_needs_rebuild is False
+        assert [s.id for s in store.list_raw_signals()] == [rec.id]
+
+
+def test_deterministic_rebuild_index_sha256_identical(tmp_path: Path) -> None:
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    src_file = make_synthetic_rpc3(src_dir, filename="det.tim", frames="2")
+    proj_dir = tmp_path / "proj_det"
+
+    with ProjectStore.init_project(proj_dir, name="DetProj") as store:
+        store.import_raw_signal(src_file)
+        r1 = store.rebuild_index()
+        r2 = store.rebuild_index()
+        assert r1.index_sha256 == r2.index_sha256
+
+
+def test_quarantine_no_double_nesting_and_corrupt_manifest_blocks_verify(tmp_path: Path) -> None:
+    proj_dir = tmp_path / "proj_nest"
+    with ProjectStore.init_project(proj_dir, name="NestProj"):
+        pass
+
+    # Place both a .tmp.* file and a data file inside an orphan dir lacking manifest.json.
+    orphan_dir = proj_dir / "signals" / "raw" / "orphan_both"
+    orphan_dir.mkdir(parents=True)
+    (orphan_dir / "source.tim.tmp.deadbeef").write_bytes(b"tmp")
+    (orphan_dir / "source.tim").write_bytes(b"half")
+
+    # Also place an orphan dir with corrupt manifest.json and verify read-only verify blocks.
+    corrupt_dir = proj_dir / "signals" / "raw" / "corrupt_sig"
+    corrupt_dir.mkdir(parents=True)
+    (corrupt_dir / "manifest.json").write_text("{broken", encoding="utf-8")
+
+    with ProjectStore.open(proj_dir, read_only=True) as ro_store:
+        report = ro_store.verify_integrity()
+        assert not report.ok
+        assert report.blocked
+        assert any(
+            i.code == "ORPHAN_DIR_CORRUPT_MANIFEST" and i.severity == "block"
+            for i in report.issues
+        )
+
+    with ProjectStore.open(proj_dir, require_writer=True) as rw_store:
+        # Ensure no double-nested orphan_both/orphan_both inside orphaned_uncommitted/.
+        q_root = proj_dir / ORPHAN_QUARANTINE_DIR
+        nested = list(q_root.rglob("orphan_both/orphan_both"))
+        assert nested == []
+        assert not orphan_dir.exists()
+        assert not corrupt_dir.exists()
+        assert rw_store.verify_integrity().ok

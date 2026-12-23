@@ -8,11 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rpc_native.errors import EvidenceScalar
 from rpc_native.models import (
-    Diagnostic,
     DiagnosticSeverity,
-    RawChannelHeader,
-    Rpc3DataType,
-    Rpc3Format,
+    RawSignalManifest,
     SourceMode,
 )
 
@@ -48,7 +45,7 @@ class ProjectManifest(BaseModel):
     active_pointers: dict[str, str | None] = Field(default_factory=dict)
 
 
-class StoredRawSignalManifest(BaseModel):
+class StoredRawSignalManifest(RawSignalManifest):
     """Committed raw signal manifest under signals/raw/<signal-id>/manifest.json."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -61,34 +58,42 @@ class StoredRawSignalManifest(BaseModel):
     immutable: Literal[True] = True
     parent_id: str | None = None
 
-    format_name: str
     source_mode: SourceMode
-    source_relpath: str | None = None
     external_source_path: str | None = None
-    original_filename: str
-    sha256: str
-    byte_size: int
-    mtime_ns: int
-    format: Rpc3Format
-    data_type: Rpc3DataType
-    time_type: str
-    delta_t_raw: str
-    delta_t_s: float
-    sample_rate_hz: float
-    frames_raw: str
-    frames_completed: int
-    frames_planned: int
-    pts_per_frame: int
-    pts_per_group: int
-    valid_samples: int
-    tail_pad_samples: int
-    repeats: int
-    partitions: int
-    half_frames: int
-    int_full_scale: int | None
-    channels: tuple[RawChannelHeader, ...]
-    raw_header_snapshot: dict[str, str]
-    diagnostics: tuple[Diagnostic, ...] = ()
+
+    @classmethod
+    def from_raw_manifest(
+        cls,
+        raw: RawSignalManifest,
+        *,
+        signal_id: str,
+        created_at: str,
+        created_by: str,
+        parent_id: str | None,
+        source_mode: SourceMode,
+        source_relpath: str | None,
+        external_source_path: str | None,
+        sha256: str,
+        byte_size: int,
+        mtime_ns: int,
+    ) -> StoredRawSignalManifest:
+        """Build a committed manifest from a decoded RawSignalManifest without field duplication."""
+        payload = raw.model_dump()
+        payload.update(
+            {
+                "id": signal_id,
+                "created_at": created_at,
+                "created_by": created_by,
+                "parent_id": parent_id,
+                "source_mode": source_mode,
+                "source_relpath": source_relpath,
+                "external_source_path": external_source_path,
+                "sha256": sha256,
+                "byte_size": byte_size,
+                "mtime_ns": mtime_ns,
+            }
+        )
+        return cls.model_validate(payload)
 
 
 class SignalSummary(BaseModel):

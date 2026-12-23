@@ -34,6 +34,22 @@ def new_txid() -> str:
     return uuid.uuid4().hex[:12]
 
 
+def validate_signal_id(signal_id: str) -> str:
+    """Reject empty, traversal, or path-separator characters in a signal identifier."""
+    if (
+        not signal_id
+        or signal_id in (".", "..")
+        or any(ch in signal_id for ch in ("/", "\\", "\x00"))
+        or signal_id.strip() != signal_id
+    ):
+        raise ProjectStoreError(
+            "INVALID_SIGNAL_ID",
+            f"Invalid signal identifier: {signal_id!r}",
+            evidence={"signal_id": signal_id},
+        )
+    return signal_id
+
+
 def to_posix_relpath(root: Path, target: Path) -> str:
     """Convert an in-project path to a normalized POSIX '/' relative path."""
     resolved_root = root.resolve()
@@ -114,7 +130,7 @@ def make_writable_if_exists(path: Path) -> None:
         return
 
 
-def _fsync_directory_best_effort(directory: Path) -> None:
+def fsync_directory_best_effort(directory: Path) -> None:
     """Flush directory entry metadata on POSIX (no-op on Windows where dir fsync is unsupported)."""
     if os.name == "nt":
         return
@@ -166,7 +182,7 @@ def atomic_write_bytes(
 
         make_writable_if_exists(target)
         os.replace(tmp_path, target)
-        _fsync_directory_best_effort(target.parent)
+        fsync_directory_best_effort(target.parent)
         return actual_sha
     except Exception:
         make_writable_if_exists(tmp_path)
@@ -236,7 +252,7 @@ def atomic_copy_file(
         os.replace(tmp_path, dst)
         if read_only:
             set_file_read_only(dst)
-        _fsync_directory_best_effort(dst.parent)
+        fsync_directory_best_effort(dst.parent)
         st = dst.stat()
         return verified_sha, st.st_size, st.st_mtime_ns
     except Exception:
@@ -347,11 +363,22 @@ class WriterLock:
             return False, holder
 
         try:
-            os.write(fd, payload)
+            view = memoryview(payload)
+            while view:
+                written = os.write(fd, view)
+                if written <= 0:
+                    raise OSError("Short write of 0 bytes while writing .writer.lock")
+                view = view[written:]
             os.fsync(fd)
-        finally:
+        except Exception:
+            os.close(fd)
+            make_writable_if_exists(self._lock_path)
+            self._lock_path.unlink(missing_ok=True)
+            raise
+        else:
             os.close(fd)
 
+        fsync_directory_best_effort(self._root)
         self._info = candidate
         return True, candidate
 
@@ -405,6 +432,7 @@ __all__ = [
     "atomic_copy_file",
     "atomic_write_bytes",
     "force_release_stale_lock",
+    "fsync_directory_best_effort",
     "is_pid_alive_local",
     "make_writable_if_exists",
     "new_entity_id",
@@ -415,4 +443,5 @@ __all__ = [
     "sha256_file",
     "to_posix_relpath",
     "utc_now_iso",
+    "validate_signal_id",
 ]

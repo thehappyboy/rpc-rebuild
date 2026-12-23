@@ -10,7 +10,7 @@ from types import TracebackType
 
 from pydantic import ValidationError
 
-from rpc_native.errors import ProjectLockError, ProjectStoreError
+from rpc_native.errors import EvidenceScalar, ProjectLockError, ProjectStoreError
 from rpc_native.models import SourceMode, TimeHistorySlice
 from rpc_native.ports import ImporterRegistry, create_default_registry
 from rpc_native.project.atomic import (
@@ -24,9 +24,9 @@ from rpc_native.project.atomic import (
     new_txid,
     read_writer_lock,
     resolve_safe_relpath,
-    sha256_file,
     to_posix_relpath,
     utc_now_iso,
+    validate_signal_id,
 )
 from rpc_native.project.index import (
     INDEX_FILENAME,
@@ -38,20 +38,23 @@ from rpc_native.project.index import (
     upsert_raw_signal,
 )
 from rpc_native.project.models import (
-    IntegrityIssue,
     IntegrityReport,
     OpenMode,
     ProjectManifest,
-    QuarantinedArtifact,
     RebuildIndexReport,
     RecoveryReport,
     SignalSummary,
     StoredRawSignalManifest,
     WriterLockInfo,
 )
+from rpc_native.project.recovery import (
+    ORPHAN_QUARANTINE_DIR,
+    load_committed_raw_manifests,
+    scan_and_quarantine,
+    verify_project_integrity,
+)
 
 PROJECT_MANIFEST_FILENAME = "project.json"
-ORPHAN_QUARANTINE_DIR = "orphaned_uncommitted"
 
 _STANDARD_SUBDIRS: tuple[str, ...] = (
     "profiles/specimens",
@@ -69,10 +72,6 @@ _STANDARD_SUBDIRS: tuple[str, ...] = (
     "sessions",
     "cache/pyramids",
 )
-
-
-def _is_temp_artifact_name(name: str) -> bool:
-    return ".tmp." in name
 
 
 def _sanitize_extension(path: Path) -> str:
@@ -96,6 +95,18 @@ def _format_lock_holder_summary(holder: WriterLockInfo | None) -> str:
         f"pid={holder.pid}, hostname={holder.hostname}, "
         f"started_at={holder.started_at}{alive_hint}"
     )
+
+
+def _lock_holder_evidence(
+    holder: WriterLockInfo | None,
+    **extra: EvidenceScalar,
+) -> dict[str, EvidenceScalar]:
+    evidence: dict[str, EvidenceScalar] = dict(extra)
+    evidence["holder_pid"] = holder.pid if holder else None
+    evidence["holder_hostname"] = holder.hostname if holder else None
+    evidence["holder_started_at"] = holder.started_at if holder else None
+    evidence["holder_lock_id"] = holder.lock_id if holder else None
+    return evidence
 
 
 def _quick_stat_matches(path: Path, expected_size: int, expected_mtime_ns: int) -> bool:
@@ -155,6 +166,11 @@ class ProjectStore:
         return self._recovery_report
 
     @property
+    def index_needs_rebuild(self) -> bool:
+        """True when incremental SQLite index update failed and rebuild_index() is needed."""
+        return self._index_needs_rebuild
+
+    @property
     def index_path(self) -> Path:
         return self._root / INDEX_FILENAME
 
@@ -187,19 +203,14 @@ class ProjectStore:
         self._ensure_open()
         if self._mode != "read_write":
             holder_desc = _format_lock_holder_summary(self._lock_holder)
-            evidence: dict[str, str | int | float | bool | None] = {
-                "action": action,
-                "mode": self._mode,
-            }
-            if self._lock_holder is not None:
-                evidence["holder_pid"] = self._lock_holder.pid
-                evidence["holder_hostname"] = self._lock_holder.hostname
-                evidence["holder_started_at"] = self._lock_holder.started_at
-                evidence["holder_lock_id"] = self._lock_holder.lock_id
             raise ProjectLockError(
                 "PROJECT_READ_ONLY",
                 f"Cannot {action} while project is in read-only mode (lock holder: {holder_desc}).",
-                evidence=evidence,
+                evidence=_lock_holder_evidence(
+                    self._lock_holder,
+                    action=action,
+                    mode=self._mode,
+                ),
             )
 
     @classmethod
@@ -222,9 +233,6 @@ class ProjectStore:
             )
 
         project_root.mkdir(parents=True, exist_ok=True)
-        for rel in _STANDARD_SUBDIRS:
-            (project_root / rel).mkdir(parents=True, exist_ok=True)
-
         lock = WriterLock(project_root)
         acquired, holder = lock.try_acquire()
         if not acquired:
@@ -232,15 +240,12 @@ class ProjectStore:
                 "WRITER_LOCK_HELD",
                 f"Project directory is locked by another writer: "
                 f"{_format_lock_holder_summary(holder)}",
-                evidence={
-                    "holder_pid": holder.pid if holder else None,
-                    "holder_hostname": holder.hostname if holder else None,
-                    "holder_started_at": holder.started_at if holder else None,
-                    "holder_lock_id": holder.lock_id if holder else None,
-                },
+                evidence=_lock_holder_evidence(holder),
             )
 
         try:
+            for rel in _STANDARD_SUBDIRS:
+                (project_root / rel).mkdir(parents=True, exist_ok=True)
             proj_name = name.strip() if name and name.strip() else project_root.name
             manifest = ProjectManifest(
                 id=new_entity_id(),
@@ -276,6 +281,7 @@ class ProjectStore:
         *,
         read_only: bool = False,
         require_writer: bool = False,
+        auto_rebuild_index: bool = True,
         importer_registry: ImporterRegistry | None = None,
     ) -> ProjectStore:
         """Open an existing portable project.
@@ -324,12 +330,7 @@ class ProjectStore:
                     "WRITER_LOCK_HELD",
                     f"Writer lock is held by {_format_lock_holder_summary(holder)}. "
                     "Close the active writer or manually confirm stale lock takeover.",
-                    evidence={
-                        "holder_pid": holder.pid if holder else None,
-                        "holder_hostname": holder.hostname if holder else None,
-                        "holder_started_at": holder.started_at if holder else None,
-                        "holder_lock_id": holder.lock_id if holder else None,
-                    },
+                    evidence=_lock_holder_evidence(holder),
                 )
             else:
                 mode = "read_only"
@@ -346,10 +347,10 @@ class ProjectStore:
         )
 
         try:
-            quarantined = store._scan_and_quarantine(mutate=(mode == "read_write"))
+            quarantined = scan_and_quarantine(project_root, mutate=(mode == "read_write"))
             index_rebuilt = False
-            if mode == "read_write":
-                committed = store._load_committed_raw_manifests()
+            if mode == "read_write" and auto_rebuild_index:
+                committed = load_committed_raw_manifests(project_root)
                 committed_ids = {m.id for m, _ in committed}
                 healthy, _ = check_index_health(
                     store.index_path,
@@ -387,122 +388,13 @@ class ProjectStore:
             expected_lock_id=expected_lock_id,
         )
 
-    def _scan_and_quarantine(self, *, mutate: bool) -> list[QuarantinedArtifact]:
-        """Identify leftover *.tmp.* files and orphan asset directories without valid manifest."""
-        quarantined: list[QuarantinedArtifact] = []
-        batch_dir_name = f"{utc_now_iso().replace(':', '-').replace('.', '-')}_{new_txid()}"
-        quarantine_base = self._root / ORPHAN_QUARANTINE_DIR / batch_dir_name
-
-        def _quarantine_path(target: Path, reason: str) -> None:
-            orig_rel = to_posix_relpath(self._root, target)
-            if not mutate:
-                quarantined.append(
-                    QuarantinedArtifact(
-                        original_relpath=orig_rel,
-                        quarantine_relpath=None,
-                        reason=reason,
-                    )
-                )
-                return
-
-            dest = quarantine_base / Path(*orig_rel.split("/"))
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if target.is_dir():
-                for child in target.rglob("*"):
-                    if child.is_file():
-                        make_writable_if_exists(child)
-            else:
-                make_writable_if_exists(target)
-            shutil.move(str(target), str(dest))
-            quarantined.append(
-                QuarantinedArtifact(
-                    original_relpath=orig_rel,
-                    quarantine_relpath=to_posix_relpath(self._root, dest),
-                    reason=reason,
-                )
-            )
-
-        # 1. Scan for leftover *.tmp.* files anywhere outside orphaned_uncommitted/.
-        for candidate in sorted(self._root.rglob("*")):
-            if not candidate.exists():
-                continue
-            rel_parts = candidate.relative_to(self._root).parts
-            if rel_parts and rel_parts[0] == ORPHAN_QUARANTINE_DIR:
-                continue
-            if candidate.is_file() and _is_temp_artifact_name(candidate.name):
-                _quarantine_path(candidate, "UNCOMMITTED_TEMP_FILE")
-
-        # 2. Scan signals/raw/ for orphan files or directories without a valid manifest.json.
-        raw_root = self._root / "signals" / "raw"
-        if raw_root.is_dir():
-            for entry in sorted(raw_root.iterdir()):
-                if not entry.exists():
-                    continue
-                if entry.is_file():
-                    _quarantine_path(entry, "ORPHAN_FILE_IN_RAW_ROOT")
-                    continue
-                if entry.is_dir():
-                    manifest_file = entry / "manifest.json"
-                    if not manifest_file.is_file():
-                        _quarantine_path(entry, "ORPHAN_DIR_MISSING_MANIFEST")
-                        continue
-                    try:
-                        parsed = StoredRawSignalManifest.model_validate_json(
-                            manifest_file.read_text(encoding="utf-8")
-                        )
-                    except (OSError, ValidationError, ValueError):
-                        _quarantine_path(entry, "ORPHAN_DIR_CORRUPT_MANIFEST")
-                        continue
-                    # Also quarantine any stray files inside a valid signal dir.
-                    expected_files = {"manifest.json"}
-                    if parsed.source_mode == "managed_copy" and parsed.source_relpath:
-                        expected_files.add(Path(parsed.source_relpath).name)
-                    for child in sorted(entry.iterdir()):
-                        if child.name not in expected_files:
-                            _quarantine_path(child, "ORPHAN_UNREFERENCED_FILE")
-
-        # 3. Scan signals/derived/ for orphan files or directories without a manifest.json.
-        derived_root = self._root / "signals" / "derived"
-        if derived_root.is_dir():
-            for entry in sorted(derived_root.iterdir()):
-                if not entry.exists():
-                    continue
-                if entry.is_file():
-                    _quarantine_path(entry, "ORPHAN_FILE_IN_DERIVED_ROOT")
-                    continue
-                if entry.is_dir() and not (entry / "manifest.json").is_file():
-                    _quarantine_path(entry, "ORPHAN_DERIVED_DIR_MISSING_MANIFEST")
-
-        return quarantined
-
     def recover_uncommitted(self) -> RecoveryReport:
         """Scan and (when writable) quarantine leftover temp files and orphan assets."""
         self._ensure_open()
-        items = self._scan_and_quarantine(mutate=(self._mode == "read_write"))
+        items = scan_and_quarantine(self._root, mutate=(self._mode == "read_write"))
         report = RecoveryReport(quarantined=tuple(items), index_rebuilt=False)
         self._recovery_report = report
         return report
-
-    def _load_committed_raw_manifests(self) -> list[tuple[StoredRawSignalManifest, str]]:
-        """Read all valid committed raw signal manifests directly from disk."""
-        raw_root = self._root / "signals" / "raw"
-        if not raw_root.is_dir():
-            return []
-        results: list[tuple[StoredRawSignalManifest, str]] = []
-        for entry in sorted(raw_root.iterdir()):
-            if not entry.is_dir():
-                continue
-            manifest_file = entry / "manifest.json"
-            if not manifest_file.is_file():
-                continue
-            try:
-                manifest = StoredRawSignalManifest.model_validate_json(
-                    manifest_file.read_text(encoding="utf-8")
-                )
-            except (OSError, ValidationError, ValueError):
-                continue
-            results.append((manifest, to_posix_relpath(self._root, manifest_file)))
-        return results
 
     def import_raw_signal(
         self,
@@ -523,7 +415,7 @@ class ProjectStore:
             )
 
         if parent_id is not None:
-            # Verify parent exists among committed manifests.
+            validate_signal_id(parent_id)
             self.get_raw_signal(parent_id)
 
         decoded = self._registry.read_time_history(src, load_data=False)
@@ -560,39 +452,18 @@ class ProjectStore:
                     evidence={"source_mode": str(source_mode)},
                 )
 
-            stored = StoredRawSignalManifest(
-                id=signal_id,
+            stored = StoredRawSignalManifest.from_raw_manifest(
+                raw_m,
+                signal_id=signal_id,
                 created_at=utc_now_iso(),
                 created_by=created_by,
                 parent_id=parent_id,
-                format_name=raw_m.format_name,
                 source_mode=source_mode,
                 source_relpath=source_relpath,
                 external_source_path=external_source_path,
-                original_filename=raw_m.original_filename,
                 sha256=committed_sha,
                 byte_size=committed_size,
                 mtime_ns=committed_mtime_ns,
-                format=raw_m.format,
-                data_type=raw_m.data_type,
-                time_type=raw_m.time_type,
-                delta_t_raw=raw_m.delta_t_raw,
-                delta_t_s=raw_m.delta_t_s,
-                sample_rate_hz=raw_m.sample_rate_hz,
-                frames_raw=raw_m.frames_raw,
-                frames_completed=raw_m.frames_completed,
-                frames_planned=raw_m.frames_planned,
-                pts_per_frame=raw_m.pts_per_frame,
-                pts_per_group=raw_m.pts_per_group,
-                valid_samples=raw_m.valid_samples,
-                tail_pad_samples=raw_m.tail_pad_samples,
-                repeats=raw_m.repeats,
-                partitions=raw_m.partitions,
-                half_frames=raw_m.half_frames,
-                int_full_scale=raw_m.int_full_scale,
-                channels=raw_m.channels,
-                raw_header_snapshot=raw_m.raw_header_snapshot,
-                diagnostics=raw_m.diagnostics,
             )
 
             manifest_path = signal_dir / "manifest.json"
@@ -640,7 +511,7 @@ class ProjectStore:
         try:
             summaries = query_raw_signal_summaries(self.index_path)
         except (sqlite3.DatabaseError, OSError):
-            committed = self._load_committed_raw_manifests()
+            committed = load_committed_raw_manifests(self._root)
             summaries = [
                 SignalSummary(
                     id=m.id,
@@ -666,12 +537,14 @@ class ProjectStore:
 
         enriched: list[SignalSummary] = []
         for s in summaries:
+            target: Path | None = None
             if s.source_mode == "managed_copy" and s.source_relpath:
-                target = resolve_safe_relpath(self._root, s.source_relpath)
+                try:
+                    target = resolve_safe_relpath(self._root, s.source_relpath)
+                except ProjectStoreError:
+                    target = None
             elif s.external_source_path:
                 target = Path(s.external_source_path)
-            else:
-                target = None
             suspected = (
                 True
                 if target is None
@@ -683,6 +556,7 @@ class ProjectStore:
     def get_raw_signal(self, signal_id: str) -> StoredRawSignalManifest:
         """Retrieve a committed raw signal manifest by ID."""
         self._ensure_open()
+        validate_signal_id(signal_id)
         manifest: StoredRawSignalManifest | None = None
         try:
             manifest = query_raw_signal_manifest(self.index_path, signal_id)
@@ -690,7 +564,10 @@ class ProjectStore:
             manifest = None
 
         if manifest is None:
-            manifest_path = self._root / "signals" / "raw" / signal_id / "manifest.json"
+            manifest_path = resolve_safe_relpath(
+                self._root,
+                f"signals/raw/{signal_id}/manifest.json",
+            )
             if manifest_path.is_file():
                 try:
                     manifest = StoredRawSignalManifest.model_validate_json(
@@ -717,7 +594,7 @@ class ProjectStore:
         try:
             return tuple(query_lineage(self.index_path))
         except (sqlite3.DatabaseError, OSError):
-            committed = self._load_committed_raw_manifests()
+            committed = load_committed_raw_manifests(self._root)
             return tuple(
                 (m.id, m.parent_id, "version_parent")
                 for m, _ in committed
@@ -769,188 +646,16 @@ class ProjectStore:
     def verify_integrity(self) -> IntegrityReport:
         """Run full SHA-256 verification across all committed raw signals, manifests, and index."""
         self._ensure_open()
-        issues: list[IntegrityIssue] = []
-
-        # Check for any remaining uncommitted temp/orphan files without mutating disk.
-        uncommitted = self._scan_and_quarantine(mutate=False)
-        for item in uncommitted:
-            issues.append(
-                IntegrityIssue(
-                    code=item.reason,
-                    severity="warn",
-                    scope="orphan",
-                    relpath=item.original_relpath,
-                    message=f"Uncommitted or orphaned artifact detected: {item.original_relpath}",
-                    evidence={"original_relpath": item.original_relpath},
-                )
-            )
-
-        committed = self._load_committed_raw_manifests()
-        committed_ids = {m.id for m, _ in committed}
-
-        for manifest, manifest_relpath in committed:
-            if manifest.source_mode == "managed_copy":
-                if not manifest.source_relpath:
-                    issues.append(
-                        IntegrityIssue(
-                            code="MANAGED_SOURCE_MISSING",
-                            severity="block",
-                            scope="raw_signal",
-                            signal_id=manifest.id,
-                            relpath=manifest_relpath,
-                            message=f"Managed signal {manifest.id} has no source_relpath.",
-                            evidence={"signal_id": manifest.id, "sha256": manifest.sha256},
-                        )
-                    )
-                    continue
-                try:
-                    data_path = resolve_safe_relpath(self._root, manifest.source_relpath)
-                except ProjectStoreError as err:
-                    issues.append(
-                        IntegrityIssue(
-                            code=err.code,
-                            severity="block",
-                            scope="raw_signal",
-                            signal_id=manifest.id,
-                            relpath=manifest.source_relpath,
-                            message=err.message,
-                            evidence=err.evidence,
-                        )
-                    )
-                    continue
-                if not data_path.is_file():
-                    issues.append(
-                        IntegrityIssue(
-                            code="MANAGED_SOURCE_MISSING",
-                            severity="block",
-                            scope="raw_signal",
-                            signal_id=manifest.id,
-                            relpath=manifest.source_relpath,
-                            message=f"Managed raw file is missing: {manifest.source_relpath}",
-                            evidence={
-                                "signal_id": manifest.id,
-                                "source_relpath": manifest.source_relpath,
-                                "expected_sha256": manifest.sha256,
-                            },
-                        )
-                    )
-                    continue
-                actual_sha = sha256_file(data_path)
-                if actual_sha != manifest.sha256:
-                    issues.append(
-                        IntegrityIssue(
-                            code="SOURCE_HASH_MISMATCH",
-                            severity="block",
-                            scope="raw_signal",
-                            signal_id=manifest.id,
-                            relpath=manifest.source_relpath,
-                            message=(
-                                f"Managed raw signal {manifest.id} ({manifest.original_filename}) "
-                                "failed SHA-256 verification; external modification detected."
-                            ),
-                            evidence={
-                                "signal_id": manifest.id,
-                                "source_mode": "managed_copy",
-                                "expected_sha256": manifest.sha256,
-                                "actual_sha256": actual_sha,
-                            },
-                        )
-                    )
-            else:
-                if not manifest.external_source_path:
-                    issues.append(
-                        IntegrityIssue(
-                            code="EXTERNAL_SOURCE_MISSING",
-                            severity="block",
-                            scope="raw_signal",
-                            signal_id=manifest.id,
-                            relpath=manifest_relpath,
-                            message=(
-                                f"External signal {manifest.id} has no recorded path; "
-                                "relocate or pack as managed_copy."
-                            ),
-                            evidence={"signal_id": manifest.id, "expected_sha256": manifest.sha256},
-                        )
-                    )
-                    continue
-                ext_path = Path(manifest.external_source_path)
-                if not ext_path.is_file():
-                    issues.append(
-                        IntegrityIssue(
-                            code="EXTERNAL_SOURCE_MISSING",
-                            severity="block",
-                            scope="raw_signal",
-                            signal_id=manifest.id,
-                            relpath=manifest.external_source_path,
-                            message=(
-                                f"External raw signal file missing: {manifest.external_source_path}"
-                                ". Relocate the original file or pack it into the project "
-                                "(请重定位原文件或打包入库)."
-                            ),
-                            evidence={
-                                "signal_id": manifest.id,
-                                "original_filename": manifest.original_filename,
-                                "external_source_path": manifest.external_source_path,
-                                "expected_sha256": manifest.sha256,
-                            },
-                        )
-                    )
-                    continue
-                actual_sha = sha256_file(ext_path)
-                if actual_sha != manifest.sha256:
-                    issues.append(
-                        IntegrityIssue(
-                            code="SOURCE_HASH_MISMATCH",
-                            severity="block",
-                            scope="raw_signal",
-                            signal_id=manifest.id,
-                            relpath=manifest.external_source_path,
-                            message=(
-                                f"External raw signal {manifest.id} ({manifest.original_filename}) "
-                                "failed SHA-256 verification; external modification detected."
-                            ),
-                            evidence={
-                                "signal_id": manifest.id,
-                                "source_mode": "external_ref",
-                                "expected_sha256": manifest.sha256,
-                                "actual_sha256": actual_sha,
-                            },
-                        )
-                    )
-
-        healthy, index_code = check_index_health(
-            self.index_path,
-            expected_project_id=self._manifest.id,
-            committed_ids=committed_ids,
-        )
-        if not healthy and index_code is not None:
-            issues.append(
-                IntegrityIssue(
-                    code=index_code,
-                    severity="warn",
-                    scope="index",
-                    relpath=INDEX_FILENAME,
-                    message=(
-                        f"Index {INDEX_FILENAME} check failed ({index_code}); "
-                        "run rebuild-index to deterministically restore."
-                    ),
-                    evidence={"index_code": index_code},
-                )
-            )
-
-        blocked = any(i.severity == "block" for i in issues)
-        return IntegrityReport(
+        return verify_project_integrity(
+            self._root,
             project_id=self._manifest.id,
-            ok=not blocked and len(issues) == 0,
-            blocked=blocked,
-            checked_signals=len(committed),
-            issues=tuple(issues),
+            index_path=self.index_path,
         )
 
     def rebuild_index(self) -> RebuildIndexReport:
         """Deterministically rebuild project.sqlite from project.json and committed manifests."""
         self._ensure_writable("rebuild index")
-        committed = self._load_committed_raw_manifests()
+        committed = load_committed_raw_manifests(self._root)
         report = rebuild_index_atomic(
             self.index_path,
             project_id=self._manifest.id,
