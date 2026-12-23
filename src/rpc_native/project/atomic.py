@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import stat
+import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -14,6 +15,9 @@ from pathlib import Path, PurePosixPath
 from rpc_native.errors import ProjectIntegrityError, ProjectStoreError
 
 _COPY_CHUNK_BYTES = 64 * 1024
+_NT_REPLACE_MAX_ATTEMPTS = 5
+_NT_REPLACE_RETRY_DELAY_S = 0.015
+_NT_TRANSIENT_WINERRORS = frozenset({5, 32})
 
 
 def utc_now_iso() -> str:
@@ -171,7 +175,19 @@ def staged_temp_file(target: Path, *, txid: str | None = None) -> Iterator[Path]
 def commit_staged_file(tmp_path: Path, target: Path, *, read_only: bool = False) -> None:
     """Atomically replace target with staged tmp_path, apply optional read-only mode, and fsync."""
     make_writable_if_exists(target)
-    os.replace(tmp_path, target)
+    for attempt in range(_NT_REPLACE_MAX_ATTEMPTS):
+        try:
+            os.replace(tmp_path, target)
+            break
+        except PermissionError as exc:
+            winerr = getattr(exc, "winerror", None)
+            if (
+                os.name != "nt"
+                or winerr not in _NT_TRANSIENT_WINERRORS
+                or attempt >= _NT_REPLACE_MAX_ATTEMPTS - 1
+            ):
+                raise
+            time.sleep(_NT_REPLACE_RETRY_DELAY_S)
     if read_only:
         set_file_read_only(target)
     fsync_directory_best_effort(target.parent)

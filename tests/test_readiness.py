@@ -832,3 +832,51 @@ def test_r1_control_objective_errors_and_sign_conflict_and_unconfirmed_target(
         )
         assert rep_conflict.levels.model_ready == "BLOCKED"
         assert any(d.code == "SIGN_CONFLICT" for d in rep_conflict.diagnostics)
+
+
+def test_computed_cycle_unblock_action_matches_diagnostic_code(tmp_path: Path) -> None:
+    """Regression: COMPUTED_CYCLE_DETECTED must emit its dedicated unblock_action."""
+    drv_path = make_synthetic_rpc3(tmp_path, "drv.tim", time_type="DRIVE", units=["mm", "mm"])
+    rsp_path = make_synthetic_rpc3(tmp_path, "rsp.tim", time_type="RESPONSE", units=["kN", "kN"])
+
+    with ProjectStore.init_project(tmp_path / "proj") as store:
+        s_drv = store.import_raw_signal(drv_path)
+        s_rsp = store.import_raw_signal(rsp_path)
+        channels = list(_build_pair_channels(s_drv.id, s_rsp.id, confirmed=True))
+        channels.extend(
+            [
+                LogicalChannel(
+                    logical_id="CYC_A",
+                    source_kind="computed",
+                    identification_role="response",
+                    expression="CYC_B + 1",
+                    physical_quantity=PhysicalQuantity(
+                        location="LF_SUSP",
+                        dimension="force",
+                        positive_direction_def="up_positive",
+                    ),
+                ),
+                LogicalChannel(
+                    logical_id="CYC_B",
+                    source_kind="computed",
+                    identification_role="response",
+                    expression="CYC_A + 1",
+                    physical_quantity=PhysicalQuantity(
+                        location="LF_SUSP",
+                        dimension="force",
+                        positive_direction_def="up_positive",
+                    ),
+                ),
+            ]
+        )
+        cmap = store.save_channel_map("CycleMap", channels)
+        report = store.evaluate_readiness(
+            drive_signal_id=s_drv.id,
+            response_signal_id=s_rsp.id,
+            channel_map_id=cmap.id,
+        )
+
+    assert report.levels.model_ready == "BLOCKED"
+    cycle_diags = [d for d in report.diagnostics if d.code == "COMPUTED_CYCLE_DETECTED"]
+    assert len(cycle_diags) >= 1
+    assert "circular dependency" in cycle_diags[0].unblock_action.lower()

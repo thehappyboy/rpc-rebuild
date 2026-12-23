@@ -61,7 +61,9 @@ _CHANNEL_MAP_UNBLOCK_ACTIONS: dict[str, str] = {
         "Bind all missing source channels referenced by the computed expression; "
         "zero-filling is forbidden."
     ),
-    "COMPUTED_CYCLE": "Break the circular dependency between computed channel expressions.",
+    "COMPUTED_CYCLE_DETECTED": (
+        "Break the circular dependency between computed channel expressions."
+    ),
     "UNSAFE_EXPRESSION": (
         "Rewrite the computed expression using only whitelisted arithmetic and abs/sqrt/sin/cos."
     ),

@@ -594,3 +594,37 @@ def test_quarantine_no_double_nesting_and_corrupt_manifest_blocks_verify(tmp_pat
         assert not orphan_dir.exists()
         assert not corrupt_dir.exists()
         assert rw_store.verify_integrity().ok
+
+
+def test_commit_staged_file_retries_transient_winerror5(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows transient WinError 5 on os.replace retries briefly and succeeds."""
+    import os
+    import time
+
+    from rpc_native.project.atomic import commit_staged_file
+
+    src = tmp_path / "data.tmp.abc"
+    dst = tmp_path / "data.bin"
+    src.write_bytes(b"ok")
+
+    real_replace = os.replace
+    calls = 0
+
+    def _flaky_replace(a: os.PathLike[str] | str, b: os.PathLike[str] | str) -> None:
+        nonlocal calls
+        calls += 1
+        if calls < 3:
+            err = PermissionError("transient lock")
+            err.winerror = 5
+            raise err
+        real_replace(a, b)
+
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setattr(os, "replace", _flaky_replace)
+    monkeypatch.setattr(time, "sleep", lambda _s: None)
+
+    commit_staged_file(src, dst)
+    assert calls == 3
+    assert dst.read_bytes() == b"ok"
