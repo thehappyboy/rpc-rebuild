@@ -30,6 +30,7 @@
 - [ADR-0008 分载荷开发与换车换件复试](adr/0008-load-and-retest.md)
 - [ADR-0009 通道来源、辨识用途和方向](adr/0009-channel-role-and-sign.md)
 - [ADR-0010 原始时历导入与 MTS 精度对标](adr/0010-import-and-linear-accuracy.md)
+- [ADR-0011 跨平台桌面工作台与 Windows 专属台架插件隔离](adr/0011-cross-platform-desktop-and-windows-rig-plugin.md)
 
 ## 证据与历史
 
