@@ -61,6 +61,14 @@ class RoadSegmentError(RpcNativeError):
     """Structured error raised when road segment definitions or slicing violate domain rules."""
 
 
+class PyramidError(RpcNativeError):
+    """Structured error raised when pyramid building, caching, or waveform slicing fails."""
+
+
+class ServerConfigError(RpcNativeError):
+    """Structured error raised when loopback server configuration violates security guardrails."""
+
+
 __all__ = [
     "ChannelMapError",
     "ComputedExpressionError",
@@ -68,7 +76,9 @@ __all__ = [
     "ProjectIntegrityError",
     "ProjectLockError",
     "ProjectStoreError",
+    "PyramidError",
     "RoadSegmentError",
     "Rpc3DecodeError",
     "RpcNativeError",
+    "ServerConfigError",
 ]

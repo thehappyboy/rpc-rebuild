@@ -23,6 +23,7 @@ from rpc_native.project import (
 )
 from rpc_native.readiness import ReadinessReport
 from rpc_native.segments import DerivedSignalManifest, RoadSegment, SegmentSpan
+from rpc_native.server import LOOPBACK_HOST, run_server
 
 
 def _finite_or_none(value: float) -> float | None:
@@ -593,7 +594,46 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Output machine-readable JSON",
     )
 
+    serve_parser = subparsers.add_parser(
+        "serve",
+        help="Start loopback-only (127.0.0.1) authenticated FastAPI binary slice server.",
+    )
+    serve_parser.add_argument("project", type=Path, help="Project directory")
+    serve_parser.add_argument(
+        "--host",
+        type=str,
+        default=LOOPBACK_HOST,
+        help="Bind host (must be 127.0.0.1)",
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="Local TCP port (1..65535)",
+    )
+    serve_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Output structured JSON errors",
+    )
+
     return parser
+
+
+def _cmd_serve(
+    project_dir: Path,
+    *,
+    host: str,
+    port: int,
+    as_json: bool,
+) -> int:
+    try:
+        run_server(project_dir, host=host, port=port, read_only=True)
+    except RpcNativeError as err:
+        _emit_error(err, as_json=as_json)
+        return 1
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -643,6 +683,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             fetch_stop=args.fetch_stop,
             notes=str(args.notes),
             created_by=str(args.created_by),
+            as_json=bool(args.as_json),
+        )
+    if args.command == "serve":
+        return _cmd_serve(
+            args.project,
+            host=str(args.host),
+            port=int(args.port),
             as_json=bool(args.as_json),
         )
     return 2

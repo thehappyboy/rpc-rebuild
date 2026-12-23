@@ -8,8 +8,10 @@ version = "0.1.0"
 description = "Cross-platform offline RPC III data kernel and time-history workbench backend"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "fastapi>=0.115,<1",
     "numpy>=2.2,<3",
     "pydantic>=2.10,<3",
+    "uvicorn>=0.34,<1",
 ]
 
 [project.scripts]
@@ -17,6 +19,7 @@ rpc-native = "rpc_native.cli:main"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28,<1",
     "pytest>=8.3",
     "mypy>=1.15",
     "ruff>=0.9",
