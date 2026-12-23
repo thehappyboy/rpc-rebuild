@@ -21,6 +21,7 @@ from rpc_native.project import (
     RebuildIndexReport,
     StoredRawSignalManifest,
 )
+from rpc_native.readiness import ReadinessReport
 
 
 def _finite_or_none(value: float) -> float | None:
@@ -262,6 +263,69 @@ def _cmd_verify(project_dir: Path, *, as_json: bool) -> int:
     return 0 if report.ok else 1
 
 
+def _format_readiness_report(report: ReadinessReport) -> str:
+    lv = report.levels
+    lines = [
+        f"project_id:        {report.project_id}",
+        f"drive_signal:      {report.drive_signal_id or 'none'}",
+        f"response_signal:   {report.response_signal_id or 'none'}",
+        f"channel_map:       {report.channel_map_id or 'none'}",
+        f"control_objective: {report.control_objective_id or 'none'}",
+        "levels:",
+        f"  decodable:   {lv.decodable}",
+        f"  inspectable: {lv.inspectable}",
+        f"  model_ready: {lv.model_ready}",
+        f"  drive_ready: {lv.drive_ready}",
+    ]
+    if report.diagnostics:
+        lines.append(f"diagnostics:       {len(report.diagnostics)}")
+        for d in report.diagnostics:
+            parts: list[str] = []
+            if d.affected_levels:
+                parts.append(f"levels={','.join(d.affected_levels)}")
+            if d.signal_id:
+                parts.append(f"signal={d.signal_id}")
+            if d.logical_ids:
+                parts.append(f"logical={','.join(d.logical_ids)}")
+            if d.channel_indices:
+                parts.append(f"channels={list(d.channel_indices)}")
+            meta = f" ({'; '.join(parts)})" if parts else ""
+            lines.append(f"  [{d.severity.upper()}] {d.code}{meta}: {d.message}")
+            if d.unblock_action:
+                lines.append(f"    unblock: {d.unblock_action}")
+    else:
+        lines.append("diagnostics:       none")
+    return "\n".join(lines)
+
+
+def _cmd_check_readiness(
+    project_dir: Path,
+    *,
+    drive_signal_id: str | None,
+    response_signal_id: str | None,
+    channel_map_id: str | None,
+    control_objective_id: str | None,
+    as_json: bool,
+) -> int:
+    try:
+        with ProjectStore.open(project_dir, read_only=True) as store:
+            report = store.evaluate_readiness(
+                drive_signal_id=drive_signal_id,
+                response_signal_id=response_signal_id,
+                channel_map_id=channel_map_id,
+                control_objective_id=control_objective_id,
+            )
+    except RpcNativeError as err:
+        _emit_error(err, as_json=as_json)
+        return 1
+
+    if as_json:
+        print(report.model_dump_json(indent=2))
+    else:
+        print(_format_readiness_report(report))
+    return 0
+
+
 def _cmd_rebuild_index(project_dir: Path, *, as_json: bool) -> int:
     try:
         with ProjectStore.open(
@@ -374,6 +438,49 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Output machine-readable JSON",
     )
 
+    readiness_parser = subparsers.add_parser(
+        "check-readiness",
+        help=(
+            "Evaluate four-level readiness (decodable/inspectable/model_ready/drive_ready) "
+            "for a project signal or drive/response pair."
+        ),
+    )
+    readiness_parser.add_argument("project", type=Path, help="Project directory")
+    readiness_parser.add_argument(
+        "--drive-signal",
+        type=str,
+        default=None,
+        dest="drive_signal_id",
+        help="Committed drive raw signal ID",
+    )
+    readiness_parser.add_argument(
+        "--response-signal",
+        type=str,
+        default=None,
+        dest="response_signal_id",
+        help="Committed response raw signal ID",
+    )
+    readiness_parser.add_argument(
+        "--channel-map",
+        type=str,
+        default=None,
+        dest="channel_map_id",
+        help="Committed ChannelMap version ID",
+    )
+    readiness_parser.add_argument(
+        "--control-objective",
+        type=str,
+        default=None,
+        dest="control_objective_id",
+        help="Optional ControlObjective ID under profiles/control_objectives/",
+    )
+    readiness_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Output machine-readable JSON",
+    )
+
     return parser
 
 
@@ -403,6 +510,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_verify(args.project, as_json=bool(args.as_json))
     if args.command == "rebuild-index":
         return _cmd_rebuild_index(args.project, as_json=bool(args.as_json))
+    if args.command == "check-readiness":
+        return _cmd_check_readiness(
+            args.project,
+            drive_signal_id=args.drive_signal_id,
+            response_signal_id=args.response_signal_id,
+            channel_map_id=args.channel_map_id,
+            control_objective_id=args.control_objective_id,
+            as_json=bool(args.as_json),
+        )
     return 2
 
 

@@ -72,6 +72,7 @@ from rpc_native.project.recovery import (
     scan_and_quarantine,
     verify_project_integrity,
 )
+from rpc_native.readiness import ReadinessReport, evaluate_readiness
 
 PROJECT_MANIFEST_FILENAME = "project.json"
 
@@ -849,6 +850,54 @@ class ProjectStore:
         """Read an on-demand valid-sample slice for a committed raw signal."""
         path = self.resolve_signal_source(signal_id)
         return self._registry.slice_time_history(path, start, stop)
+
+    def evaluate_readiness(
+        self,
+        *,
+        drive_signal_id: str | None = None,
+        response_signal_id: str | None = None,
+        channel_map_id: str | None = None,
+        control_objective_id: str | None = None,
+    ) -> ReadinessReport:
+        """Evaluate independent four-level readiness for a signal or drive/response pair."""
+        self._ensure_open()
+        if drive_signal_id is None and response_signal_id is None:
+            raise ProjectStoreError(
+                "NO_SIGNAL_SPECIFIED",
+                "At least one of drive_signal_id or response_signal_id must be provided.",
+            )
+
+        drive_sig = self.get_raw_signal(drive_signal_id) if drive_signal_id is not None else None
+        resp_sig = (
+            self.get_raw_signal(response_signal_id) if response_signal_id is not None else None
+        )
+        cmap = self.get_channel_map(channel_map_id) if channel_map_id is not None else None
+
+        extra_signals: dict[str, StoredRawSignalManifest] = {}
+        if cmap is not None:
+            known_ids = {s.id for s in (drive_sig, resp_sig) if s is not None}
+            for ch in cmap.channels:
+                if ch.source_kind != "direct" or ch.rig_side is None:
+                    continue
+                ref = ch.rig_side.source_channel_ref
+                if ref is None or ref.signal_id is None or ref.signal_id in known_ids:
+                    continue
+                if ref.signal_id in extra_signals:
+                    continue
+                try:
+                    extra_signals[ref.signal_id] = self.get_raw_signal(ref.signal_id)
+                except ProjectStoreError:
+                    continue
+
+        return evaluate_readiness(
+            project_id=self._manifest.id,
+            project_root=self._root,
+            drive_signal=drive_sig,
+            response_signal=resp_sig,
+            channel_map=cmap,
+            control_objective_id=control_objective_id,
+            extra_signals=extra_signals,
+        )
 
     def verify_integrity(self) -> IntegrityReport:
         """Run full SHA-256 verification across all committed raw signals, manifests, and index."""

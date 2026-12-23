@@ -204,7 +204,7 @@ def load_committed_raw_manifests(root: Path) -> list[tuple[StoredRawSignalManife
     return results
 
 
-def _verify_signal_source(
+def verify_signal_source(
     root: Path,
     manifest: StoredRawSignalManifest,
     manifest_relpath: str,
@@ -332,7 +332,7 @@ def verify_project_integrity(
     committed_cmap_ids = {cm.id for cm, _ in committed_cmaps}
 
     for manifest, manifest_relpath in committed:
-        issue = _verify_signal_source(root, manifest, manifest_relpath)
+        issue = verify_signal_source(root, manifest, manifest_relpath)
         if issue is not None:
             issues.append(issue)
 
@@ -373,4 +373,5 @@ __all__ = [
     "load_committed_raw_manifests",
     "scan_and_quarantine",
     "verify_project_integrity",
+    "verify_signal_source",
 ]
