@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rpc-native"
+version = "0.1.0"
+description = "Cross-platform offline RPC III data kernel and time-history workbench backend"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "numpy>=2.2,<3",
+    "pydantic>=2.10,<3",
+]
+
+[project.scripts]
+rpc-native = "rpc_native.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "mypy>=1.15",
+    "ruff>=0.9",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rpc_native"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unused_configs = true
+disallow_any_generics = true
+no_implicit_reexport = true
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["rpc_native", "conftest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
