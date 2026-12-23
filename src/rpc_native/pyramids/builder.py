@@ -102,37 +102,26 @@ def build_channel_level0(
     return out
 
 
+def _nan_safe_argextrema(
+    vals: NDArray[Any],
+    idxs: NDArray[Any],
+    *,
+    find_max: bool,
+) -> tuple[float, int]:
+    """Return exact (val, orig_idx) for min or max across a non-empty bucket slice."""
+    if not np.isnan(vals).any():
+        pos = int(np.argmax(vals) if find_max else np.argmin(vals))
+        return float(vals[pos]), int(idxs[pos])
+    if (~np.isnan(vals)).any():
+        pos = int(np.nanargmax(vals) if find_max else np.nanargmin(vals))
+        return float(vals[pos]), int(idxs[pos])
+    return float("nan"), int(idxs[0])
+
+
 def _reduce_bucket_group(group: NDArray[Any]) -> tuple[float, float, int, int]:
     """Merge a non-empty 1D slice of pyramid buckets into one exact (min, max, min_idx, max_idx)."""
-    mins = group["min_val"]
-    maxs = group["max_val"]
-    min_idxs = group["min_idx"]
-    max_idxs = group["max_idx"]
-
-    if not np.isnan(mins).any():
-        p_min = int(np.argmin(mins))
-        min_v = float(mins[p_min])
-        min_i = int(min_idxs[p_min])
-    elif (~np.isnan(mins)).any():
-        p_min = int(np.nanargmin(mins))
-        min_v = float(mins[p_min])
-        min_i = int(min_idxs[p_min])
-    else:
-        min_v = float("nan")
-        min_i = int(min_idxs[0])
-
-    if not np.isnan(maxs).any():
-        p_max = int(np.argmax(maxs))
-        max_v = float(maxs[p_max])
-        max_i = int(max_idxs[p_max])
-    elif (~np.isnan(maxs)).any():
-        p_max = int(np.nanargmax(maxs))
-        max_v = float(maxs[p_max])
-        max_i = int(max_idxs[p_max])
-    else:
-        max_v = float("nan")
-        max_i = int(max_idxs[0])
-
+    min_v, min_i = _nan_safe_argextrema(group["min_val"], group["min_idx"], find_max=False)
+    max_v, max_i = _nan_safe_argextrema(group["max_val"], group["max_idx"], find_max=True)
     return (min_v, max_v, min_i, max_i)
 
 
@@ -299,6 +288,44 @@ def emit_ordered_points(
     )
 
 
+def _clip_edge_bucket(
+    bucket: Any,
+    *,
+    edge_lo: int,
+    edge_hi: int,
+    window_start: int,
+    window_stop: int,
+    raw_fallback_reader: Callable[[int, int], NDArray[np.float64]] | None,
+) -> tuple[float, float, int, int] | None:
+    """Recompute extrema for a partial edge bucket when cached extrema fall outside window."""
+    b_min_i = int(bucket["min_idx"])
+    b_max_i = int(bucket["max_idx"])
+    out_of_bounds = (
+        b_min_i < window_start
+        or b_min_i >= window_stop
+        or b_max_i < window_start
+        or b_max_i >= window_stop
+    )
+    if not out_of_bounds:
+        return None
+    if raw_fallback_reader is None:
+        raise PyramidError(
+            "UNALIGNED_EDGE_REQUIRES_RAW_READER",
+            (
+                f"Edge bucket extrema ({b_min_i}, {b_max_i}) fall outside requested window "
+                f"[{window_start}, {window_stop}) and no raw_fallback_reader was provided."
+            ),
+            evidence={
+                "window_start": window_start,
+                "window_stop": window_stop,
+                "edge_lo": edge_lo,
+                "edge_hi": edge_hi,
+            },
+        )
+    edge_vals = raw_fallback_reader(edge_lo, edge_hi)
+    return _extrema_of_1d(edge_vals, edge_lo)
+
+
 def query_pyramid_buckets_for_window(
     level_buckets: NDArray[Any],
     *,
@@ -318,41 +345,36 @@ def query_pyramid_buckets_for_window(
     last_b = (stop - 1) // bucket_size
     sub = np.array(level_buckets[first_b : last_b + 1], dtype=PYRAMID_BUCKET_DTYPE, copy=True)
 
-    # Fix left partial bucket if start is not aligned to bucket_size.
+    # Fix left partial bucket if start/stop clips the first bucket.
     left_lo = first_b * bucket_size
     left_hi = min((first_b + 1) * bucket_size, valid_samples)
     if start > left_lo or stop < left_hi:
-        b0 = sub[0]
-        b0_min_i = int(b0["min_idx"])
-        b0_max_i = int(b0["max_idx"])
-        if (
-            b0_min_i < start
-            or b0_min_i >= stop
-            or b0_max_i < start
-            or b0_max_i >= stop
-        ) and raw_fallback_reader is not None:
-            edge_hi = min(left_hi, stop)
-            edge_vals = raw_fallback_reader(start, edge_hi)
-            mn, mx, mn_i, mx_i = _extrema_of_1d(edge_vals, start)
-            sub[0] = (mn, mx, mn_i, mx_i)
+        clipped = _clip_edge_bucket(
+            sub[0],
+            edge_lo=start,
+            edge_hi=min(left_hi, stop),
+            window_start=start,
+            window_stop=stop,
+            raw_fallback_reader=raw_fallback_reader,
+        )
+        if clipped is not None:
+            sub[0] = clipped
 
-    # Fix right partial bucket if distinct from left bucket and stop is not aligned.
+    # Fix right partial bucket if distinct from left bucket and stop clips it.
     if last_b > first_b:
         right_lo = last_b * bucket_size
         right_hi = min((last_b + 1) * bucket_size, valid_samples)
         if stop < right_hi:
-            bl = sub[-1]
-            bl_min_i = int(bl["min_idx"])
-            bl_max_i = int(bl["max_idx"])
-            if (
-                bl_min_i < start
-                or bl_min_i >= stop
-                or bl_max_i < start
-                or bl_max_i >= stop
-            ) and raw_fallback_reader is not None:
-                edge_vals = raw_fallback_reader(right_lo, stop)
-                mn, mx, mn_i, mx_i = _extrema_of_1d(edge_vals, right_lo)
-                sub[-1] = (mn, mx, mn_i, mx_i)
+            clipped = _clip_edge_bucket(
+                sub[-1],
+                edge_lo=right_lo,
+                edge_hi=stop,
+                window_start=start,
+                window_stop=stop,
+                raw_fallback_reader=raw_fallback_reader,
+            )
+            if clipped is not None:
+                sub[-1] = clipped
 
     m = int(sub.shape[0])
     if m > target_bins:

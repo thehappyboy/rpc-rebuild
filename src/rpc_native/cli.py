@@ -609,7 +609,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "--port",
         type=int,
         default=8765,
-        help="Local TCP port (1..65535)",
+        help="Local TCP port (0..65535; 0 picks an ephemeral port)",
+    )
+    serve_parser.add_argument(
+        "--read-only",
+        action="store_true",
+        dest="read_only",
+        help="Open project strictly read-only (zero disk writes; in-memory pyramid cache)",
     )
     serve_parser.add_argument(
         "--json",
@@ -626,10 +632,38 @@ def _cmd_serve(
     *,
     host: str,
     port: int,
+    read_only: bool,
     as_json: bool,
 ) -> int:
+    def _emit_ready(bound_host: str, bound_port: int, token: str) -> None:
+        # Emit handshake to stdout pipe only (never written to disk or log files).
+        if as_json:
+            print(
+                json.dumps(
+                    {
+                        "host": bound_host,
+                        "port": bound_port,
+                        "read_only": read_only,
+                        "bearer_token": token,
+                    }
+                ),
+                flush=True,
+            )
+        else:
+            print(
+                f"Listening on http://{bound_host}:{bound_port} "
+                f"(Authorization: Bearer {token})",
+                flush=True,
+            )
+
     try:
-        run_server(project_dir, host=host, port=port, read_only=True)
+        run_server(
+            project_dir,
+            host=host,
+            port=port,
+            read_only=read_only,
+            on_ready=_emit_ready,
+        )
     except RpcNativeError as err:
         _emit_error(err, as_json=as_json)
         return 1
@@ -690,9 +724,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.project,
             host=str(args.host),
             port=int(args.port),
+            read_only=bool(args.read_only),
             as_json=bool(args.as_json),
         )
     return 2
 
 
 __all__ = ["main"]
+
+if __name__ == "__main__":
+    raise SystemExit(main())

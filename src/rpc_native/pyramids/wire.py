@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import struct
 
 import numpy as np
@@ -138,6 +139,7 @@ def decode_waveform_frame(
         )
 
     channels: list[ChannelSliceData] = []
+    claimed_spans: list[tuple[int, int]] = []
     dir_pos = _HEADER_STRUCT.size
     for _ in range(ch_count):
         ch_index, pt_count, idx_off, val_off = _CHAN_DIR_STRUCT.unpack_from(view, dir_pos)
@@ -148,11 +150,20 @@ def decode_waveform_frame(
                 "WIRE_FRAME_INVALID_OFFSET",
                 f"Channel {ch_index} data offset overlaps frame header.",
             )
+        if (idx_off % 8) != 0 or (val_off % 8) != 0:
+            raise PyramidError(
+                "WIRE_FRAME_UNALIGNED_OFFSET",
+                f"Channel {ch_index} buffer offsets ({idx_off}, {val_off}) must be 8-byte aligned.",
+                channel_indices=(ch_index,),
+            )
         if idx_off + byte_span > total_len or val_off + byte_span > total_len:
             raise PyramidError(
                 "WIRE_FRAME_TRUNCATED",
                 f"Channel {ch_index} data extends past end of binary frame.",
             )
+        if byte_span > 0:
+            claimed_spans.append((idx_off, idx_off + byte_span))
+            claimed_spans.append((val_off, val_off + byte_span))
         idx_arr = np.frombuffer(view[idx_off : idx_off + byte_span], dtype="<u8").copy()
         val_arr = np.frombuffer(view[val_off : val_off + byte_span], dtype="<f8").copy()
         idx_arr.setflags(write=False)
@@ -166,6 +177,15 @@ def decode_waveform_frame(
                 bucket_size=bucket_size,
             )
         )
+
+    if len(claimed_spans) > 1:
+        claimed_spans.sort()
+        for prev_span, cur_span in itertools.pairwise(claimed_spans):
+            if cur_span[0] < prev_span[1]:
+                raise PyramidError(
+                    "WIRE_FRAME_OVERLAPPING_BUFFERS",
+                    "Binary waveform frame contains overlapping channel buffer spans.",
+                )
 
     sample_rate_hz = (1.0 / delta_t_s) if delta_t_s > 0 else 0.0
     return WaveformSliceResult(

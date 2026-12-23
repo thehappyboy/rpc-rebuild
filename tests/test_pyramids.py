@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import shutil
+import struct
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +22,7 @@ from rpc_native.pyramids import (
     build_channel_pyramid_levels,
     decode_waveform_frame,
     encode_waveform_frame,
+    query_pyramid_buckets_for_window,
 )
 from rpc_native.segments import RoadSegment, SampleRange, SegmentSpan
 
@@ -281,3 +286,141 @@ def test_pyramid_invalid_window_and_channels_raise_structured_error(tmp_path: Pa
         with pytest.raises(PyramidError) as exc_ch:
             cache.slice_raw_signal(store, raw.id, start=0, stop=100, bins=10, channels=(99,))
         assert exc_ch.value.code == "INVALID_CHANNEL_SELECTION"
+
+
+def test_pyramid_cache_blocks_path_traversal_keys(tmp_path: Path) -> None:
+    """Malicious algo_version or sha256 cannot escape cache/pyramids/."""
+    with pytest.raises(PyramidError) as exc_algo:
+        PyramidCache(tmp_path, algo_version="../escape")
+    assert exc_algo.value.code == "PYRAMID_PATH_TRAVERSAL"
+
+    cache = PyramidCache(tmp_path)
+    with pytest.raises(PyramidError) as exc_sha:
+        cache.level_file_path(sha256="../../outside", channel_index=1, level=0, bucket_size=64)
+    assert exc_sha.value.code == "PYRAMID_PATH_TRAVERSAL"
+
+
+def test_pyramid_readonly_store_never_writes_to_disk_and_concurrent_cold_build_is_safe(
+    tmp_path: Path,
+) -> None:
+    """Read-only ProjectStore must not write to cache/pyramids/; concurrent builds stay exact."""
+    n_samples = 4096
+    ch1 = [float(np.sin(i * 0.03)) for i in range(n_samples)]
+    ch1[1234] = 4321.0
+    src_file = make_synthetic_rpc3(
+        tmp_path,
+        "ro_concurrent.tim",
+        data_type="FLOATING_POINT",
+        frames="4",
+        pts_per_frame=1024,
+        pts_per_group=1024,
+        channels_raw=[ch1],
+        scales=["1.0"],
+    )
+    proj_dir = tmp_path / "proj"
+    with ProjectStore.init_project(proj_dir) as rw_store:
+        raw = rw_store.import_raw_signal(src_file)
+
+    # Open strictly read-only: cache/pyramids must remain completely empty after slicing.
+    with ProjectStore.open(proj_dir, read_only=True) as ro_store:
+        cache = PyramidCache(ro_store.root)
+
+        def _worker(_: int) -> float:
+            res = cache.slice_raw_signal(ro_store, raw.id, start=0, stop=n_samples, bins=20)
+            assert res.mode == "pyramid"
+            return float(np.max(res.channels[0].values))
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            maxes = list(pool.map(_worker, range(12)))
+        assert all(m == 4321.0 for m in maxes)
+        assert list((proj_dir / "cache" / "pyramids").rglob("*.bin")) == []
+
+
+def test_corrupted_equal_length_cache_file_is_detected_and_rebuilt(tmp_path: Path) -> None:
+    """Flipping bytes in an on-disk pyramid cache file triggers CRC detection and rebuild."""
+    n_samples = 2048
+    ch1 = [float(i) for i in range(n_samples)]
+    ch1[500] = 9999.0
+    src_file = make_synthetic_rpc3(
+        tmp_path,
+        "crc_test.tim",
+        data_type="FLOATING_POINT",
+        frames="2",
+        pts_per_frame=1024,
+        pts_per_group=1024,
+        channels_raw=[ch1],
+        scales=["1.0"],
+    )
+    with ProjectStore.init_project(tmp_path / "proj") as store:
+        raw = store.import_raw_signal(src_file)
+        cache = PyramidCache(store.root)
+        res1 = cache.slice_raw_signal(store, raw.id, start=0, stop=n_samples, bins=16)
+        assert float(np.max(res1.channels[0].values)) == 9999.0
+
+        # Corrupt payload bytes of all cached .bin files while preserving exact file length.
+        bin_files = list((store.root / "cache" / "pyramids").rglob("*.bin"))
+        assert bin_files
+        for bf in bin_files:
+            raw_bytes = bytearray(bf.read_bytes())
+            raw_bytes[40] ^= 0xFF
+            bf.write_bytes(bytes(raw_bytes))
+
+        res2 = cache.slice_raw_signal(store, raw.id, start=0, stop=n_samples, bins=16)
+        assert float(np.max(res2.channels[0].values)) == 9999.0
+        assert np.array_equal(res2.channels[0].values, res1.channels[0].values)
+
+
+def test_wire_decode_rejects_unaligned_and_overlapping_offsets(tmp_path: Path) -> None:
+    """Wire decoder rejects truncated, bad-magic, unaligned, and overlapping channel buffers."""
+    with pytest.raises(PyramidError) as exc_short:
+        decode_waveform_frame(b"RPC")
+    assert exc_short.value.code == "WIRE_FRAME_TRUNCATED"
+
+    with pytest.raises(PyramidError) as exc_magic:
+        decode_waveform_frame(b"BADMAGIC" + b"\x00" * 48)
+    assert exc_magic.value.code == "WIRE_FRAME_BAD_MAGIC"
+
+    # Build a valid 1-channel frame then tamper offsets: unaligned (+4) and overlapping (same off).
+    header = struct.pack("<8sHBBIQQQdII", b"RPCWAV01", 1, 0, 0, 1, 0, 2, 2, 0.01, 1, 10)
+    # Overlapping idx_off == val_off == 80 (56 + 24 = 80)
+    dir_overlap = struct.pack("<IIQQ", 1, 2, 80, 80)
+    payload = b"\x00" * 32
+    with pytest.raises(PyramidError) as exc_overlap:
+        decode_waveform_frame(header + dir_overlap + payload)
+    assert exc_overlap.value.code == "WIRE_FRAME_OVERLAPPING_BUFFERS"
+
+    # Unaligned idx_off == 84 (not divisible by 8)
+    dir_unaligned = struct.pack("<IIQQ", 1, 1, 84, 96)
+    with pytest.raises(PyramidError) as exc_align:
+        decode_waveform_frame(header + dir_unaligned + payload)
+    assert exc_align.value.code == "WIRE_FRAME_UNALIGNED_OFFSET"
+
+
+def test_unaligned_query_without_raw_reader_raises_instead_of_leaking_out_of_window() -> None:
+    """query_pyramid_buckets_for_window raises if edge extrema leak and raw reader is None."""
+    series = np.zeros(256, dtype=np.float64)
+    series[5] = 100.0  # outside [20, 256)
+    buckets = build_channel_level0(series, bucket_size=64)
+    with pytest.raises(PyramidError) as exc_info:
+        query_pyramid_buckets_for_window(
+            buckets,
+            bucket_size=64,
+            valid_samples=256,
+            start=20,
+            stop=256,
+            target_bins=4,
+            raw_fallback_reader=None,
+        )
+    assert exc_info.value.code == "UNALIGNED_EDGE_REQUIRES_RAW_READER"
+
+
+def test_isolated_subprocess_imports_have_no_circular_import() -> None:
+    """Fresh Python process imports rpc_native.pyramids and rpc_native.server cleanly."""
+    for mod in ("rpc_native.pyramids", "rpc_native.server"):
+        proc = subprocess.run(
+            [sys.executable, "-c", f"import {mod}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"Failed importing {mod}: {proc.stderr}"

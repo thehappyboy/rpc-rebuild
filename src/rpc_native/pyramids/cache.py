@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import struct
+import threading
+import zlib
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -32,10 +35,21 @@ if TYPE_CHECKING:
     from rpc_native.project.store import ProjectStore
 
 _CACHE_FILE_MAGIC = b"RPCPYR01"
-# 32-byte fixed header:
-#   magic(8s), channel_index(<I), level(<I), bucket_size(<I), reserved(<I),
-#   valid_samples(<Q), bucket_count(<Q) -> 8 + 16 + 16 = 40 bytes
+# 40-byte fixed header:
+#   magic(8s), channel_index(<I), level(<I), bucket_size(<I), payload_crc32(<I),
+#   valid_samples(<Q), bucket_count(<Q)
 _CACHE_HEADER_STRUCT = struct.Struct("<8sIIIIQQ")
+_SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+
+def _validate_cache_key_segment(value: str, *, field_name: str) -> str:
+    if not value or ".." in value or not _SAFE_KEY_RE.fullmatch(value):
+        raise PyramidError(
+            "PYRAMID_PATH_TRAVERSAL",
+            f"Unsafe pyramid cache key segment for {field_name}: {value!r}.",
+            evidence={"field": field_name, "value": value},
+        )
+    return value
 
 
 def _encode_cache_level_bytes(
@@ -47,16 +61,18 @@ def _encode_cache_level_bytes(
     buckets: NDArray[Any],
 ) -> bytes:
     arr = np.ascontiguousarray(buckets, dtype=PYRAMID_BUCKET_DTYPE)
+    payload = arr.tobytes()
+    payload_crc32 = zlib.crc32(payload) & 0xFFFFFFFF
     header = _CACHE_HEADER_STRUCT.pack(
         _CACHE_FILE_MAGIC,
         channel_index,
         level,
         bucket_size,
-        0,
+        payload_crc32,
         valid_samples,
         int(arr.shape[0]),
     )
-    return header + arr.tobytes()
+    return header + payload
 
 
 def _try_load_cache_level(
@@ -75,19 +91,26 @@ def _try_load_cache_level(
         return None
     if len(raw) < _CACHE_HEADER_STRUCT.size:
         return None
-    magic, ch_idx, lvl, bsize, _res, valid_n, bcount = _CACHE_HEADER_STRUCT.unpack_from(raw, 0)
+    magic, ch_idx, lvl, bsize, stored_crc, valid_n, bcount = _CACHE_HEADER_STRUCT.unpack_from(
+        raw, 0
+    )
+    expected_bcount = (expected_valid_samples + expected_bucket_size - 1) // expected_bucket_size
     if (
         magic != _CACHE_FILE_MAGIC
         or ch_idx != expected_channel_index
         or lvl != expected_level
         or bsize != expected_bucket_size
         or valid_n != expected_valid_samples
+        or bcount != expected_bcount
     ):
         return None
     expected_bytes = _CACHE_HEADER_STRUCT.size + bcount * PYRAMID_BUCKET_DTYPE.itemsize
     if len(raw) != expected_bytes:
         return None
-    return np.frombuffer(raw, dtype=PYRAMID_BUCKET_DTYPE, offset=_CACHE_HEADER_STRUCT.size).copy()
+    payload_view = memoryview(raw)[_CACHE_HEADER_STRUCT.size :]
+    if (zlib.crc32(payload_view) & 0xFFFFFFFF) != stored_crc:
+        return None
+    return np.frombuffer(payload_view, dtype=PYRAMID_BUCKET_DTYPE).copy()
 
 
 def _validate_slice_request(
@@ -148,8 +171,6 @@ def _select_pyramid_level_index(
     if window_len <= bucket_sizes[0]:
         return None
 
-    # Choose the coarsest level whose bucket_size <= window_len / bins so we get >= bins buckets
-    # (or level 0 when even the finest level is coarser than window_len / bins).
     max_bucket_size = window_len // bins
     chosen = 0
     for idx, bsize in enumerate(bucket_sizes):
@@ -161,7 +182,7 @@ def _select_pyramid_level_index(
 
 
 class PyramidCache:
-    """Rebuildable disk cache for multi-resolution Min/Max pyramids under `cache/pyramids/`."""
+    """Rebuildable disk & in-memory cache for multi-resolution Min/Max pyramids."""
 
     def __init__(
         self,
@@ -172,13 +193,24 @@ class PyramidCache:
         level_factor: int = DEFAULT_LEVEL_FACTOR,
     ) -> None:
         self._project_root = Path(project_root).resolve()
-        self._algo_version = algo_version
+        self._algo_version = _validate_cache_key_segment(algo_version, field_name="algo_version")
         self._base_bucket_size = base_bucket_size
         self._level_factor = level_factor
+        self._locks_guard = threading.Lock()
+        self._signal_locks: dict[str, threading.Lock] = {}
+        self._mem_cache: dict[tuple[str, int, int, int], NDArray[Any]] = {}
 
     @property
     def cache_root(self) -> Path:
         return self._project_root / "cache" / "pyramids"
+
+    def _lock_for_signal(self, sha256: str) -> threading.Lock:
+        with self._locks_guard:
+            lock = self._signal_locks.get(sha256)
+            if lock is None:
+                lock = threading.Lock()
+                self._signal_locks[sha256] = lock
+            return lock
 
     def level_file_path(
         self,
@@ -188,15 +220,62 @@ class PyramidCache:
         level: int,
         bucket_size: int,
     ) -> Path:
-        """Deterministic cache path encoding algo_version, sha256, channel_index, and level."""
-        return (
-            self.cache_root
+        """Deterministic safe cache path encoding algo_version, sha256, channel_index, and level."""
+        safe_sha = _validate_cache_key_segment(sha256, field_name="sha256")
+        if channel_index < 1 or level < 0 or bucket_size < 2:
+            raise PyramidError(
+                "PYRAMID_PATH_TRAVERSAL",
+                "Invalid numeric pyramid cache key parameters.",
+                evidence={
+                    "channel_index": channel_index,
+                    "level": level,
+                    "bucket_size": bucket_size,
+                },
+            )
+        root_resolved = self.cache_root.resolve()
+        candidate = (
+            root_resolved
             / self._algo_version
-            / sha256
+            / safe_sha
             / f"ch{channel_index:04d}_L{level}_b{bucket_size}.bin"
-        )
+        ).resolve()
+        try:
+            candidate.relative_to(root_resolved)
+        except ValueError as exc:
+            raise PyramidError(
+                "PYRAMID_PATH_TRAVERSAL",
+                f"Resolved pyramid cache path escapes cache/pyramids/: {candidate}",
+                evidence={"sha256": sha256},
+            ) from exc
+        return candidate
 
-    def _ensure_levels_on_disk(
+    def _load_cached_channel(
+        self,
+        *,
+        sha256: str,
+        channel_index: int,
+        level_index: int,
+        bucket_size: int,
+        valid_samples: int,
+    ) -> NDArray[Any] | None:
+        path = self.level_file_path(
+            sha256=sha256,
+            channel_index=channel_index,
+            level=level_index,
+            bucket_size=bucket_size,
+        )
+        disk_arr = _try_load_cache_level(
+            path,
+            expected_channel_index=channel_index,
+            expected_level=level_index,
+            expected_bucket_size=bucket_size,
+            expected_valid_samples=valid_samples,
+        )
+        if disk_arr is not None:
+            return disk_arr
+        return self._mem_cache.get((sha256, channel_index, level_index, bucket_size))
+
+    def _ensure_levels(
         self,
         *,
         sha256: str,
@@ -205,24 +284,19 @@ class PyramidCache:
         requested_channels: tuple[int, ...],
         level_index: int,
         bucket_sizes: tuple[int, ...],
+        persist_to_disk: bool,
         full_loader: Callable[[], NDArray[np.float64]],
     ) -> dict[int, NDArray[Any]]:
         target_bsize = bucket_sizes[level_index]
         loaded: dict[int, NDArray[Any]] = {}
         missing: list[int] = []
         for ch_idx in requested_channels:
-            p = self.level_file_path(
+            arr = self._load_cached_channel(
                 sha256=sha256,
                 channel_index=ch_idx,
-                level=level_index,
+                level_index=level_index,
                 bucket_size=target_bsize,
-            )
-            arr = _try_load_cache_level(
-                p,
-                expected_channel_index=ch_idx,
-                expected_level=level_index,
-                expected_bucket_size=target_bsize,
-                expected_valid_samples=valid_samples,
+                valid_samples=valid_samples,
             )
             if arr is not None:
                 loaded[ch_idx] = arr
@@ -232,48 +306,72 @@ class PyramidCache:
         if not missing:
             return loaded
 
-        # Cold build: load valid samples once for all channels and build all pyramid levels.
-        full_data = full_loader()
-        if full_data.ndim != 2 or full_data.shape[0] != channel_count:
-            raise PyramidError(
-                "PYRAMID_SOURCE_SHAPE_MISMATCH",
-                f"Expected ({channel_count}, {valid_samples}) valid data, got {full_data.shape}.",
-            )
-        if full_data.shape[1] != valid_samples:
-            raise PyramidError(
-                "PYRAMID_VALID_SAMPLES_MISMATCH",
-                f"Expected {valid_samples} valid samples, got {full_data.shape[1]}.",
-            )
-
-        # Build & persist all channels in one pass so subsequent channel requests are warm.
-        for ch_idx in range(1, channel_count + 1):
-            levels = build_channel_pyramid_levels(
-                full_data[ch_idx - 1],
-                base_bucket_size=self._base_bucket_size,
-                factor=self._level_factor,
-            )
-            for lvl_idx, (bsize, buckets) in enumerate(levels):
-                path = self.level_file_path(
+        # Serialize cold build per signal so concurrent requests do not race or decode twice.
+        with self._lock_for_signal(sha256):
+            still_missing: list[int] = []
+            for ch_idx in missing:
+                arr = self._load_cached_channel(
                     sha256=sha256,
                     channel_index=ch_idx,
-                    level=lvl_idx,
-                    bucket_size=bsize,
-                )
-                payload = _encode_cache_level_bytes(
-                    channel_index=ch_idx,
-                    level=lvl_idx,
-                    bucket_size=bsize,
+                    level_index=level_index,
+                    bucket_size=target_bsize,
                     valid_samples=valid_samples,
-                    buckets=buckets,
                 )
-                try:
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    atomic_write_bytes(path, payload)
-                except OSError:
-                    # Graceful degradation on read-only filesystem: keep in-memory result.
-                    pass
-                if lvl_idx == level_index and ch_idx in requested_channels:
-                    loaded[ch_idx] = buckets
+                if arr is not None:
+                    loaded[ch_idx] = arr
+                else:
+                    still_missing.append(ch_idx)
+            if not still_missing:
+                return loaded
+
+            full_data = full_loader()
+            if full_data.ndim != 2 or full_data.shape[0] != channel_count:
+                raise PyramidError(
+                    "PYRAMID_SOURCE_SHAPE_MISMATCH",
+                    f"Expected ({channel_count}, {valid_samples}) valid data, "
+                    f"got {full_data.shape}.",
+                )
+            if full_data.shape[1] != valid_samples:
+                raise PyramidError(
+                    "PYRAMID_VALID_SAMPLES_MISMATCH",
+                    f"Expected {valid_samples} valid samples, got {full_data.shape[1]}.",
+                )
+
+            for ch_idx in range(1, channel_count + 1):
+                levels = build_channel_pyramid_levels(
+                    full_data[ch_idx - 1],
+                    base_bucket_size=self._base_bucket_size,
+                    factor=self._level_factor,
+                )
+                for lvl_idx, (bsize, buckets) in enumerate(levels):
+                    if persist_to_disk:
+                        path = self.level_file_path(
+                            sha256=sha256,
+                            channel_index=ch_idx,
+                            level=lvl_idx,
+                            bucket_size=bsize,
+                        )
+                        payload = _encode_cache_level_bytes(
+                            channel_index=ch_idx,
+                            level=lvl_idx,
+                            bucket_size=bsize,
+                            valid_samples=valid_samples,
+                            buckets=buckets,
+                        )
+                        try:
+                            path.parent.mkdir(parents=True, exist_ok=True)
+                            atomic_write_bytes(path, payload)
+                        except OSError as exc:
+                            raise PyramidError(
+                                "PYRAMID_CACHE_WRITE_FAILED",
+                                f"Failed writing pyramid cache file {path.name}: {exc}",
+                                channel_indices=(ch_idx,),
+                                evidence={"sha256": sha256, "level": lvl_idx},
+                            ) from exc
+                    else:
+                        self._mem_cache[(sha256, ch_idx, lvl_idx, bsize)] = buckets
+                    if lvl_idx == level_index and ch_idx in requested_channels:
+                        loaded[ch_idx] = buckets
 
         return loaded
 
@@ -291,6 +389,7 @@ class PyramidCache:
         stop: int,
         bins: int,
         channels: Sequence[int] | None,
+        persist_to_disk: bool,
         window_reader: Callable[[int, int], NDArray[np.float64]],
     ) -> WaveformSliceResult:
         selected = _validate_slice_request(
@@ -346,17 +445,17 @@ class PyramidCache:
             )
 
         target_bsize = bucket_sizes[level_index]
-        level_map = self._ensure_levels_on_disk(
+        level_map = self._ensure_levels(
             sha256=sha256,
             valid_samples=valid_samples,
             channel_count=channel_count,
             requested_channels=selected,
             level_index=level_index,
             bucket_sizes=bucket_sizes,
+            persist_to_disk=persist_to_disk,
             full_loader=lambda: window_reader(0, valid_samples),
         )
 
-        # Cache boundary raw reads across channels in the same request to avoid repeated seeks.
         edge_cache: dict[tuple[int, int], NDArray[np.float64]] = {}
 
         def _read_edge(ch_idx: int, lo: int, hi: int) -> NDArray[np.float64]:
@@ -434,6 +533,7 @@ class PyramidCache:
             stop=stop,
             bins=bins,
             channels=channels,
+            persist_to_disk=not store.is_read_only,
             window_reader=lambda lo, hi: store.read_raw_signal_slice(signal_id, lo, hi).data,
         )
 
@@ -461,6 +561,7 @@ class PyramidCache:
             stop=stop,
             bins=bins,
             channels=channels,
+            persist_to_disk=not store.is_read_only,
             window_reader=lambda lo, hi: store.read_derived_signal_slice(signal_id, lo, hi).data,
         )
 

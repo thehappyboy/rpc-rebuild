@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import json
+import socket
+import subprocess
+import sys
 from pathlib import Path
 
+import httpx
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -324,3 +329,61 @@ def test_cli_serve_rejects_non_loopback_host(
     assert rc == 1
     err_out = capsys.readouterr().err
     assert "NON_LOOPBACK_HOST_FORBIDDEN" in err_out
+
+
+def test_cli_serve_emits_ready_handshake_with_random_token_and_serves_loopback(
+    tmp_path: Path,
+) -> None:
+    """Real `rpc-native serve --json` prints ready handshake token and enforces 401/200 over TCP."""
+    proj_dir, drv_id, *_ = _build_fixture_project(tmp_path)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "rpc_native.cli",
+            "serve",
+            str(proj_dir),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--json",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert proc.stdout is not None
+        ready_line = proc.stdout.readline()
+        assert ready_line, f"Server exited early: {proc.stderr.read() if proc.stderr else ''}"
+        info = json.loads(ready_line)
+        assert info["host"] == "127.0.0.1"
+        assert info["port"] == port
+        token = info["bearer_token"]
+        assert isinstance(token, str) and len(token) >= 32
+
+        base_url = f"http://127.0.0.1:{port}"
+        r_unauth = httpx.get(f"{base_url}/api/v1/project", timeout=5.0)
+        assert r_unauth.status_code == 401
+
+        r_ok = httpx.get(
+            f"{base_url}/api/v1/signals/raw/{drv_id}/slice?start=30&stop=2500&bins=20",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=5.0,
+        )
+        assert r_ok.status_code == 200
+        decoded = decode_waveform_frame(r_ok.content)
+        assert int(np.min(decoded.channels[0].sample_indices)) >= 30
+        assert int(np.max(decoded.channels[0].sample_indices)) < 2500
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5.0)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5.0)
