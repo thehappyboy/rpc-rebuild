@@ -599,3 +599,235 @@ def test_cli_slice_segment_json_and_out_of_range_error(
     assert rc_bad == 1
     err_payload = json.loads(capsys.readouterr().err)
     assert err_payload["code"] == "SEGMENT_OUT_OF_VALID_RANGE"
+
+
+def test_standalone_import_rpc_native_segments_has_no_circular_import() -> None:
+    import subprocess
+    import sys
+
+    proc = subprocess.run(
+        [sys.executable, "-c", "import rpc_native.segments; print('OK')"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Circular import failed: {proc.stderr}"
+    assert proc.stdout.strip() == "OK"
+
+
+def test_multi_span_verified_concat_and_interior_transition_rejection(tmp_path: Path) -> None:
+    from conftest import make_synthetic_rpc3
+
+    ch1_a = [float(i + 1) for i in range(16)]
+    ch2_a = [float(-(i + 1)) for i in range(16)]
+    ch1_b = [float(100 + i) for i in range(16)]
+    ch2_b = [float(-(100 + i)) for i in range(16)]
+
+    src_a = make_synthetic_rpc3(
+        tmp_path,
+        "vol_a.tim",
+        data_type="FLOATING_POINT",
+        frames="2",
+        pts_per_frame=8,
+        pts_per_group=8,
+        channels_raw=[ch1_a, ch2_a],
+        units=["mm", "kN"],
+    )
+    src_b = make_synthetic_rpc3(
+        tmp_path,
+        "vol_b.tim",
+        data_type="FLOATING_POINT",
+        frames="2",
+        pts_per_frame=8,
+        pts_per_group=8,
+        channels_raw=[ch1_b, ch2_b],
+        units=["mm", "kN"],
+    )
+    src_bad_unit = make_synthetic_rpc3(
+        tmp_path,
+        "vol_bad_unit.tim",
+        data_type="FLOATING_POINT",
+        frames="2",
+        pts_per_frame=8,
+        pts_per_group=8,
+        channels_raw=[ch1_b, ch2_b],
+        units=["mm", "N"],
+    )
+
+    with ProjectStore.init_project(tmp_path / "proj") as store:
+        raw_a = store.import_raw_signal(src_a)
+        raw_b = store.import_raw_signal(src_b)
+        raw_bad_unit = store.import_raw_signal(src_bad_unit)
+
+        verified_cc = ClockContinuityEvidence(
+            evidence_type="irig_b",
+            reference_note="IRIG-B locked across split files",
+            verified=True,
+            verified_by="lead_engineer",
+        )
+
+        # 1. Verified multi-source without verified_by is still rejected
+        seg_no_verifier = RoadSegment(
+            name="missing_verifier",
+            road_case="highway",
+            spans=(
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_a.id,
+                    eval_start=4,
+                    eval_stop=16,
+                    fetch_start=2,
+                    fetch_stop=16,
+                ),
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_b.id,
+                    eval_start=0,
+                    eval_stop=12,
+                    fetch_start=0,
+                    fetch_stop=14,
+                ),
+            ),
+            clock_continuity=ClockContinuityEvidence(
+                evidence_type="irig_b",
+                reference_note="missing verified_by",
+                verified=True,
+                verified_by=None,
+            ),
+        )
+        with pytest.raises(RoadSegmentError) as exc_no_ver:
+            store.create_road_segment_slice(seg_no_verifier)
+        assert exc_no_ver.value.code == "MISSING_CLOCK_CONTINUITY"
+
+        # 2. Interior transition buffer on multi-span is rejected
+        seg_interior_pad = RoadSegment(
+            name="interior_pad",
+            road_case="highway",
+            spans=(
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_a.id,
+                    eval_start=4,
+                    eval_stop=14,
+                    fetch_start=2,
+                    fetch_stop=16,  # 2 interior tail transition samples!
+                ),
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_b.id,
+                    eval_start=0,
+                    eval_stop=12,
+                    fetch_start=0,
+                    fetch_stop=14,
+                ),
+            ),
+            clock_continuity=verified_cc,
+        )
+        with pytest.raises(RoadSegmentError) as exc_int:
+            store.create_road_segment_slice(seg_interior_pad)
+        assert exc_int.value.code == "INTERIOR_SPAN_TRANSITION_NOT_ALLOWED"
+
+        # 3. Overlapping / unordered same-source spans are rejected
+        seg_overlap = RoadSegment(
+            name="overlap_same_src",
+            road_case="highway",
+            spans=(
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_a.id,
+                    eval_start=2,
+                    eval_stop=10,
+                    fetch_start=0,
+                    fetch_stop=10,
+                ),
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_a.id,
+                    eval_start=8,
+                    eval_stop=14,
+                    fetch_start=8,
+                    fetch_stop=16,
+                ),
+            ),
+        )
+        with pytest.raises(RoadSegmentError) as exc_ov:
+            store.create_road_segment_slice(seg_overlap)
+        assert exc_ov.value.code == "OVERLAPPING_OR_UNORDERED_SPANS"
+
+        # 4. Channel unit mismatch across spans is rejected
+        seg_unit_mismatch = RoadSegment(
+            name="unit_mismatch",
+            road_case="highway",
+            spans=(
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_a.id,
+                    eval_start=4,
+                    eval_stop=16,
+                    fetch_start=2,
+                    fetch_stop=16,
+                ),
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_bad_unit.id,
+                    eval_start=0,
+                    eval_stop=12,
+                    fetch_start=0,
+                    fetch_stop=14,
+                ),
+            ),
+            clock_continuity=verified_cc,
+        )
+        with pytest.raises(RoadSegmentError) as exc_um:
+            store.create_road_segment_slice(seg_unit_mismatch)
+        assert exc_um.value.code == "SPAN_CHANNEL_METADATA_MISMATCH"
+
+        # 5. Valid verified multi-source 2-span concat succeeds with exact eval_range & lineage
+        seg_ok = RoadSegment(
+            name="verified_split_highway",
+            road_case="highway",
+            spans=(
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_a.id,
+                    eval_start=4,
+                    eval_stop=16,
+                    fetch_start=2,
+                    fetch_stop=16,
+                ),
+                SegmentSpan.from_bounds(
+                    source_signal_id=raw_b.id,
+                    eval_start=0,
+                    eval_stop=12,
+                    fetch_start=0,
+                    fetch_stop=14,
+                ),
+            ),
+            clock_continuity=verified_cc,
+        )
+        derived = store.create_road_segment_slice(seg_ok)
+        assert derived.total_samples == 28  # 14 + 14
+        assert derived.eval_range == SampleRange(start=2, stop=26)  # lead=2, tail=2
+        assert derived.lead_transition_samples == 2
+        assert derived.tail_transition_samples == 2
+        assert len(derived.spans) == 2
+        sl = store.read_derived_signal_slice(derived.id, 0, 28, verify_hash=True)
+        expected = np.asarray(
+            [ch1_a[2:16] + ch1_b[0:14], ch2_a[2:16] + ch2_b[0:14]],
+            dtype=np.float64,
+        )
+        assert np.array_equal(sl.data, expected)
+        lineage = store.get_lineage()
+        assert (derived.id, raw_a.id, "derived_from_raw") in lineage
+        assert (derived.id, raw_b.id, "derived_from_raw") in lineage
+
+
+def test_orphan_and_corrupt_derived_dirs_are_quarantined_on_open(tmp_path: Path) -> None:
+    proj_dir = tmp_path / "proj_orphan"
+    with ProjectStore.init_project(proj_dir) as store:
+        # Simulate crash leaving a derived dir without manifest.json and one with corrupt manifest
+        no_manifest_dir = store.root / "signals" / "derived" / "orphan-no-manifest"
+        no_manifest_dir.mkdir(parents=True)
+        (no_manifest_dir / "data.bin").write_bytes(b"\x00" * 64)
+
+        corrupt_dir = store.root / "signals" / "derived" / "orphan-corrupt"
+        corrupt_dir.mkdir(parents=True)
+        (corrupt_dir / "manifest.json").write_text("{not valid json", encoding="utf-8")
+
+    with ProjectStore.open(proj_dir) as reopened:
+        reasons = {q.reason for q in reopened.recovery_report.quarantined}
+        assert "ORPHAN_DERIVED_DIR_MISSING_MANIFEST" in reasons
+        assert "ORPHAN_DERIVED_DIR_CORRUPT_MANIFEST" in reasons
+        assert reopened.list_derived_signals() == ()
+        assert reopened.verify_integrity().ok is True

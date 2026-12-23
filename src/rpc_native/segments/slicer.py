@@ -1,10 +1,9 @@
-"""Validation, native little-endian float64 writing, and on-demand slicing for RoadSegments."""
+"""Validation, native little-endian float64 codec, and on-demand slicing for RoadSegments."""
 
 from __future__ import annotations
 
 import hashlib
 import math
-import os
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -12,21 +11,33 @@ import numpy as np
 from numpy.typing import NDArray
 
 from rpc_native.errors import ProjectIntegrityError, ProjectStoreError, RoadSegmentError
-from rpc_native.project.atomic import commit_staged_file, sha256_file, staged_temp_file
-from rpc_native.project.models import StoredRawSignalManifest
+from rpc_native.models import RawChannelHeader, RawSignalManifest
 from rpc_native.segments.models import (
     DERIVED_DTYPE,
     DerivedSignalManifest,
     DerivedSignalSlice,
     RoadSegment,
+    SampleRange,
 )
 
 _F64_BYTES = 8
+_HASH_CHUNK_BYTES = 64 * 1024
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(_HASH_CHUNK_BYTES)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def validate_road_segment(
     segment: RoadSegment,
-    source_manifests: Mapping[str, StoredRawSignalManifest],
+    source_manifests: Mapping[str, RawSignalManifest],
 ) -> None:
     """Validate RoadSegment spans against committed source manifests and clock-continuity rules."""
     distinct_sources = list(dict.fromkeys(span.source_signal_id for span in segment.spans))
@@ -38,6 +49,7 @@ def validate_road_segment(
             or not cc.verified
             or not cc.evidence_type.strip()
             or not cc.reference_note.strip()
+            or not (cc.verified_by and cc.verified_by.strip())
         ):
             raise RoadSegmentError(
                 "MISSING_CLOCK_CONTINUITY",
@@ -54,8 +66,10 @@ def validate_road_segment(
                 },
             )
 
+    n_spans = len(segment.spans)
     baseline_delta_t: float | None = None
-    baseline_channels: int | None = None
+    baseline_channels: tuple[RawChannelHeader, ...] | None = None
+    last_fetch_stop_by_source: dict[str, int] = {}
 
     for idx, span in enumerate(segment.spans):
         src = source_manifests.get(span.source_signal_id)
@@ -71,13 +85,13 @@ def validate_road_segment(
                 "SEGMENT_OUT_OF_VALID_RANGE",
                 (
                     f"Span {idx} fetch_stop ({span.fetch_stop}) exceeds source signal "
-                    f"{src.id!r} valid_samples ({src.valid_samples}; "
+                    f"{span.source_signal_id!r} valid_samples ({src.valid_samples}; "
                     f"tail_pad_samples={src.tail_pad_samples}). "
                     "Segments must never cross into tail padding."
                 ),
                 evidence={
                     "span_index": idx,
-                    "source_signal_id": src.id,
+                    "source_signal_id": span.source_signal_id,
                     "fetch_start": span.fetch_start,
                     "fetch_stop": span.fetch_stop,
                     "valid_samples": src.valid_samples,
@@ -85,9 +99,57 @@ def validate_road_segment(
                 },
             )
 
-        if baseline_delta_t is None:
+        # For multi-span segments, forbid interior transition buffers so the derived
+        # eval_range remains a single exact contiguous evaluation window.
+        if n_spans > 1:
+            if idx < n_spans - 1 and span.tail_transition_samples > 0:
+                raise RoadSegmentError(
+                    "INTERIOR_SPAN_TRANSITION_NOT_ALLOWED",
+                    (
+                        f"Span {idx} of multi-span segment {segment.name!r} has "
+                        f"{span.tail_transition_samples} interior tail transition samples; "
+                        "only the final span may carry trailing transition samples."
+                    ),
+                    evidence={
+                        "span_index": idx,
+                        "tail_transition_samples": span.tail_transition_samples,
+                    },
+                )
+            if idx > 0 and span.lead_transition_samples > 0:
+                raise RoadSegmentError(
+                    "INTERIOR_SPAN_TRANSITION_NOT_ALLOWED",
+                    (
+                        f"Span {idx} of multi-span segment {segment.name!r} has "
+                        f"{span.lead_transition_samples} interior lead transition samples; "
+                        "only the first span may carry leading transition samples."
+                    ),
+                    evidence={
+                        "span_index": idx,
+                        "lead_transition_samples": span.lead_transition_samples,
+                    },
+                )
+
+        # Enforce monotonic non-overlapping ordering for repeated spans on the same source.
+        prev_stop = last_fetch_stop_by_source.get(span.source_signal_id)
+        if prev_stop is not None and span.fetch_start < prev_stop:
+            raise RoadSegmentError(
+                "OVERLAPPING_OR_UNORDERED_SPANS",
+                (
+                    f"Span {idx} on source {span.source_signal_id!r} starts at "
+                    f"{span.fetch_start}, overlapping or preceding prior span stop {prev_stop}."
+                ),
+                evidence={
+                    "span_index": idx,
+                    "source_signal_id": span.source_signal_id,
+                    "fetch_start": span.fetch_start,
+                    "previous_fetch_stop": prev_stop,
+                },
+            )
+        last_fetch_stop_by_source[span.source_signal_id] = span.fetch_stop
+
+        if baseline_delta_t is None or baseline_channels is None:
             baseline_delta_t = src.delta_t_s
-            baseline_channels = len(src.channels)
+            baseline_channels = src.channels
         else:
             if not math.isclose(src.delta_t_s, baseline_delta_t, rel_tol=1e-9, abs_tol=0.0):
                 raise RoadSegmentError(
@@ -98,37 +160,62 @@ def validate_road_segment(
                     ),
                     evidence={
                         "span_index": idx,
-                        "source_signal_id": src.id,
+                        "source_signal_id": span.source_signal_id,
                         "delta_t_s": src.delta_t_s,
                         "expected_delta_t_s": baseline_delta_t,
                     },
                 )
-            if len(src.channels) != baseline_channels:
+            if len(src.channels) != len(baseline_channels):
                 raise RoadSegmentError(
                     "SPAN_CHANNEL_COUNT_MISMATCH",
                     (
                         f"Span {idx} channel_count ({len(src.channels)}) does not match "
-                        f"span 0 channel_count ({baseline_channels})."
+                        f"span 0 channel_count ({len(baseline_channels)})."
                     ),
                     evidence={
                         "span_index": idx,
-                        "source_signal_id": src.id,
+                        "source_signal_id": span.source_signal_id,
                         "channel_count": len(src.channels),
-                        "expected_channel_count": baseline_channels,
+                        "expected_channel_count": len(baseline_channels),
                     },
                 )
+            for ch_idx, (base_ch, cur_ch) in enumerate(
+                zip(baseline_channels, src.channels, strict=True), start=1
+            ):
+                if base_ch.raw_units.strip() != cur_ch.raw_units.strip():
+                    raise RoadSegmentError(
+                        "SPAN_CHANNEL_METADATA_MISMATCH",
+                        (
+                            f"Span {idx} channel {ch_idx} units ({cur_ch.raw_units!r}) do not "
+                            f"match span 0 units ({base_ch.raw_units!r})."
+                        ),
+                        channel_indices=(ch_idx,),
+                        evidence={
+                            "span_index": idx,
+                            "source_signal_id": span.source_signal_id,
+                            "channel_index": ch_idx,
+                            "units": cur_ch.raw_units,
+                            "expected_units": base_ch.raw_units,
+                        },
+                    )
 
 
-def write_derived_f64_le_atomic(
-    target: Path,
-    matrix: NDArray[np.float64],
-    *,
-    txid: str | None = None,
-) -> tuple[str, int, int]:
-    """Atomically write channel-contiguous little-endian float64 binary data (read-only).
+def compute_derived_eval_range(
+    segment: RoadSegment,
+    total_samples: int,
+) -> tuple[SampleRange, int, int]:
+    """Compute (derived_eval_range, lead_transition, tail_transition) for a validated segment."""
+    lead_transition = segment.spans[0].lead_transition_samples
+    tail_transition = segment.spans[-1].tail_transition_samples
+    eval_range = SampleRange(
+        start=lead_transition,
+        stop=total_samples - tail_transition,
+    )
+    return eval_range, lead_transition, tail_transition
 
-    Returns (sha256, byte_size, mtime_ns).
-    """
+
+def encode_derived_f64_le(matrix: NDArray[np.float64]) -> bytes:
+    """Encode a 2D (channels, samples) array into channel-contiguous little-endian float64 bytes."""
     if matrix.ndim != 2:
         raise RoadSegmentError(
             "INVALID_DERIVED_MATRIX",
@@ -136,33 +223,7 @@ def write_derived_f64_le_atomic(
             evidence={"ndim": matrix.ndim},
         )
     le_matrix = np.ascontiguousarray(matrix, dtype=np.dtype(DERIVED_DTYPE))
-    payload = le_matrix.tobytes()
-    expected_sha = hashlib.sha256(payload).hexdigest()
-
-    with staged_temp_file(target, txid=txid) as tmp_path:
-        with tmp_path.open("wb") as fh:
-            fh.write(payload)
-            fh.flush()
-            os.fsync(fh.fileno())
-
-        actual_size = tmp_path.stat().st_size
-        if actual_size != len(payload):
-            raise ProjectIntegrityError(
-                "ATOMIC_WRITE_SIZE_MISMATCH",
-                f"Temp derived binary size mismatch for {target.name}",
-                evidence={"expected_bytes": len(payload), "actual_bytes": actual_size},
-            )
-        actual_sha = sha256_file(tmp_path)
-        if actual_sha != expected_sha:
-            raise ProjectIntegrityError(
-                "ATOMIC_WRITE_HASH_MISMATCH",
-                f"Temp derived binary SHA-256 mismatch for {target.name}",
-                evidence={"expected_sha256": expected_sha, "actual_sha256": actual_sha},
-            )
-        commit_staged_file(tmp_path, target, read_only=True)
-
-    st = target.stat()
-    return actual_sha, st.st_size, st.st_mtime_ns
+    return le_matrix.tobytes()
 
 
 def read_derived_f64_le_slice(
@@ -216,7 +277,7 @@ def read_derived_f64_le_slice(
         )
 
     if verify_hash:
-        actual_sha = sha256_file(data_path)
+        actual_sha = _sha256_file(data_path)
         if actual_sha != manifest.sha256:
             raise ProjectIntegrityError(
                 "SOURCE_HASH_MISMATCH",
@@ -265,7 +326,8 @@ def read_derived_f64_le_slice(
 
 
 __all__ = [
+    "compute_derived_eval_range",
+    "encode_derived_f64_le",
     "read_derived_f64_le_slice",
     "validate_road_segment",
-    "write_derived_f64_le_atomic",
 ]

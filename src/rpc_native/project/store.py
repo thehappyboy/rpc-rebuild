@@ -79,6 +79,7 @@ from rpc_native.project.recovery import (
     load_committed_channel_maps,
     load_committed_derived_manifests,
     load_committed_raw_manifests,
+    load_derived_manifest_file,
     scan_and_quarantine,
     verify_project_integrity,
 )
@@ -89,10 +90,10 @@ from rpc_native.segments import (
     DerivedSignalSummary,
     DerivedSpanLineage,
     RoadSegment,
-    SampleRange,
+    compute_derived_eval_range,
+    encode_derived_f64_le,
     read_derived_f64_le_slice,
     validate_road_segment,
-    write_derived_f64_le_atomic,
 )
 
 PROJECT_MANIFEST_FILENAME = "project.json"
@@ -959,16 +960,12 @@ class ProjectStore:
             span_arrays[0] if len(span_arrays) == 1 else np.concatenate(span_arrays, axis=1)
         )
         total_samples = int(combined.shape[1])
-        first_span = segment.spans[0]
-        last_span = segment.spans[-1]
-        lead_transition = first_span.lead_transition_samples
-        tail_transition = last_span.tail_transition_samples
-        derived_eval_range = SampleRange(
-            start=lead_transition,
-            stop=total_samples - tail_transition,
+        derived_eval_range, lead_transition, tail_transition = compute_derived_eval_range(
+            segment,
+            total_samples,
         )
 
-        primary_raw = source_manifests[first_span.source_signal_id]
+        primary_raw = source_manifests[segment.spans[0].source_signal_id]
         derived_id = new_entity_id()
         txid = new_txid()
         derived_dir = self._root / "signals" / "derived" / derived_id
@@ -977,11 +974,16 @@ class ProjectStore:
         manifest_path = derived_dir / "manifest.json"
 
         try:
-            data_sha, data_bytes, data_mtime_ns = write_derived_f64_le_atomic(
+            data_payload = encode_derived_f64_le(combined)
+            data_sha = atomic_write_bytes(
                 data_path,
-                combined,
+                data_payload,
                 txid=txid,
+                read_only=True,
             )
+            data_stat = data_path.stat()
+            data_bytes = data_stat.st_size
+            data_mtime_ns = data_stat.st_mtime_ns
             data_relpath = to_posix_relpath(self._root, data_path)
             manifest = DerivedSignalManifest(
                 id=derived_id,
@@ -1030,6 +1032,7 @@ class ProjectStore:
             try:
                 summaries = query_derived_signal_summaries(self.index_path)
             except (sqlite3.DatabaseError, OSError):
+                self._index_needs_rebuild = True
                 summaries = None
 
         if summaries is None:
@@ -1067,13 +1070,7 @@ class ProjectStore:
             )
             if manifest_path.is_file():
                 try:
-                    manifest = DerivedSignalManifest.model_validate_json(
-                        manifest_path.read_text(encoding="utf-8")
-                    )
-                    if manifest.id != signal_id:
-                        raise ValueError(
-                            f"DerivedSignal id {manifest.id!r} != dir name {signal_id!r}"
-                        )
+                    manifest = load_derived_manifest_file(manifest_path, signal_id)
                 except (OSError, ValidationError, ValueError) as exc:
                     raise ProjectStoreError(
                         "DERIVED_MANIFEST_CORRUPT",

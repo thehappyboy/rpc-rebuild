@@ -183,6 +183,7 @@ def atomic_write_bytes(
     *,
     txid: str | None = None,
     expected_sha256: str | None = None,
+    read_only: bool = False,
 ) -> str:
     """Write payload via temp file + fsync + byte/SHA-256 verification + os.replace."""
     expected = expected_sha256 or hashlib.sha256(payload).hexdigest()
@@ -207,7 +208,7 @@ def atomic_write_bytes(
                 evidence={"expected_sha256": expected, "actual_sha256": actual_sha},
             )
 
-        commit_staged_file(tmp_path, target)
+        commit_staged_file(tmp_path, target, read_only=read_only)
         return actual_sha
 
 

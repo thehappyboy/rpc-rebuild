@@ -17,9 +17,10 @@ from rpc_native.segments.models import (
     SegmentSpan,
 )
 from rpc_native.segments.slicer import (
+    compute_derived_eval_range,
+    encode_derived_f64_le,
     read_derived_f64_le_slice,
     validate_road_segment,
-    write_derived_f64_le_atomic,
 )
 
 __all__ = [
@@ -35,7 +36,8 @@ __all__ = [
     "RoadSegment",
     "SampleRange",
     "SegmentSpan",
+    "compute_derived_eval_range",
+    "encode_derived_f64_le",
     "read_derived_f64_le_slice",
     "validate_road_segment",
-    "write_derived_f64_le_atomic",
 ]

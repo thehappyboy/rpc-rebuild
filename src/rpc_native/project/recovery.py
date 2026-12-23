@@ -38,6 +38,16 @@ _BLOCKING_ORPHAN_REASONS: frozenset[str] = frozenset(
 )
 
 
+def load_derived_manifest_file(manifest_path: Path, expected_id: str) -> DerivedSignalManifest:
+    """Parse a committed DerivedSignalManifest JSON file and verify its ID matches directory."""
+    manifest = DerivedSignalManifest.model_validate_json(
+        manifest_path.read_text(encoding="utf-8")
+    )
+    if manifest.id != expected_id:
+        raise ValueError(f"Derived id {manifest.id!r} != dir name {expected_id!r}")
+    return manifest
+
+
 def _is_temp_artifact_name(name: str) -> bool:
     return ".tmp." in name
 
@@ -135,13 +145,7 @@ def scan_and_quarantine(root: Path, *, mutate: bool) -> list[QuarantinedArtifact
                     _quarantine_path(entry, "ORPHAN_DERIVED_DIR_MISSING_MANIFEST")
                     continue
                 try:
-                    parsed_derived = DerivedSignalManifest.model_validate_json(
-                        manifest_file.read_text(encoding="utf-8")
-                    )
-                    if parsed_derived.id != entry.name:
-                        raise ValueError(
-                            f"Derived id {parsed_derived.id!r} != dir name {entry.name!r}"
-                        )
+                    parsed_derived = load_derived_manifest_file(manifest_file, entry.name)
                 except (OSError, ValidationError, ValueError):
                     _quarantine_path(entry, "ORPHAN_DERIVED_DIR_CORRUPT_MANIFEST")
                     continue
@@ -326,12 +330,8 @@ def load_committed_derived_manifests(root: Path) -> list[tuple[DerivedSignalMani
         if not manifest_file.is_file():
             continue
         try:
-            manifest = DerivedSignalManifest.model_validate_json(
-                manifest_file.read_text(encoding="utf-8")
-            )
+            manifest = load_derived_manifest_file(manifest_file, entry.name)
         except (OSError, ValidationError, ValueError):
-            continue
-        if manifest.id != entry.name:
             continue
         results.append((manifest, to_posix_relpath(root, manifest_file)))
     return results
@@ -480,6 +480,7 @@ __all__ = [
     "load_committed_channel_maps",
     "load_committed_derived_manifests",
     "load_committed_raw_manifests",
+    "load_derived_manifest_file",
     "scan_and_quarantine",
     "verify_derived_signal",
     "verify_project_integrity",
