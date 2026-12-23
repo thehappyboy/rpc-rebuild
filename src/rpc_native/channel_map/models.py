@@ -199,6 +199,21 @@ class ChannelMap(BaseModel):
                 return ch
         return None
 
+    def to_summary(self) -> ChannelMapSummary:
+        """Build a compact ChannelMapSummary with role and computed channel counts."""
+        return ChannelMapSummary(
+            id=self.id,
+            parent_id=self.parent_id,
+            name=self.name,
+            channel_count=len(self.channels),
+            drive_count=sum(1 for ch in self.channels if ch.identification_role == "drive"),
+            response_count=sum(1 for ch in self.channels if ch.identification_role == "response"),
+            monitor_count=sum(1 for ch in self.channels if ch.identification_role == "monitor"),
+            computed_count=sum(1 for ch in self.channels if ch.source_kind == "computed"),
+            created_at=self.created_at,
+            created_by=self.created_by,
+        )
+
 
 class ChannelMapSummary(BaseModel):
     """Compact indexed summary returned when listing ChannelMap versions."""

@@ -233,10 +233,7 @@ def _insert_channel_map(
     )
     conn.execute("DELETE FROM channel_maps WHERE id = ?", (channel_map.id,))
 
-    drive_n = sum(1 for ch in channel_map.channels if ch.identification_role == "drive")
-    response_n = sum(1 for ch in channel_map.channels if ch.identification_role == "response")
-    monitor_n = sum(1 for ch in channel_map.channels if ch.identification_role == "monitor")
-    computed_n = sum(1 for ch in channel_map.channels if ch.source_kind == "computed")
+    summary = channel_map.to_summary()
 
     conn.execute(
         """
@@ -247,16 +244,16 @@ def _insert_channel_map(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            channel_map.id,
-            channel_map.parent_id,
-            channel_map.name,
-            len(channel_map.channels),
-            drive_n,
-            response_n,
-            monitor_n,
-            computed_n,
-            channel_map.created_at,
-            channel_map.created_by,
+            summary.id,
+            summary.parent_id,
+            summary.name,
+            summary.channel_count,
+            summary.drive_count,
+            summary.response_count,
+            summary.monitor_count,
+            summary.computed_count,
+            summary.created_at,
+            summary.created_by,
             manifest_relpath,
             channel_map.model_dump_json(),
         ),

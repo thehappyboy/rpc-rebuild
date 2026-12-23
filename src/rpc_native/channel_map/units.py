@@ -126,8 +126,8 @@ _DIMENSION_ALIASES: dict[str, str] = {
 
 _ENGINEERING_DESC_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(accel(?:eration)?|acc)\b|加速度", re.IGNORECASE), "acceleration"),
-    (re.compile(r"\b(force|load|fx|fy|fz)\b|载荷|力", re.IGNORECASE), "force"),
     (re.compile(r"\b(moment|torque|mx|my|mz)\b|力矩|扭矩", re.IGNORECASE), "moment"),
+    (re.compile(r"\b(force|load|fx|fy|fz)\b|载荷|力", re.IGNORECASE), "force"),
     (re.compile(r"\b(disp(?:lacement)?|stroke|travel)\b|位移|行程", re.IGNORECASE), "displacement"),
     (re.compile(r"\b(strain|microstrain)\b|应变", re.IGNORECASE), "strain"),
     (re.compile(r"\b(pressure)\b|压力", re.IGNORECASE), "pressure"),

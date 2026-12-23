@@ -160,6 +160,7 @@ def test_real_case5_rear_brk_channel_map_computed_and_relocation(
 
         channels: list[LogicalChannel] = []
         for ch in s_drv.channels:
+            drv_dim = analyze_unit_text(ch.raw_units).dimension or "displacement"
             channels.append(
                 LogicalChannel(
                     logical_id=f"DRV_{ch.raw_index}",
@@ -168,7 +169,7 @@ def test_real_case5_rear_brk_channel_map_computed_and_relocation(
                     identification_role="drive",
                     physical_quantity=PhysicalQuantity(
                         location=f"ACT_{ch.raw_index}",
-                        dimension="displacement",
+                        dimension=drv_dim,
                         positive_direction_def="rig_positive",
                     ),
                     rig_side=SideChannelSpec(
@@ -183,6 +184,7 @@ def test_real_case5_rear_brk_channel_map_computed_and_relocation(
                 )
             )
         for ch in s_rsp.channels:
+            rsp_dim = analyze_unit_text(ch.raw_units).dimension or "force"
             channels.append(
                 LogicalChannel(
                     logical_id=f"RSP_{ch.raw_index}",
@@ -191,7 +193,7 @@ def test_real_case5_rear_brk_channel_map_computed_and_relocation(
                     identification_role="response",
                     physical_quantity=PhysicalQuantity(
                         location=f"SENS_{ch.raw_index}",
-                        dimension="force",
+                        dimension=rsp_dim,
                         positive_direction_def="up_positive",
                     ),
                     rig_side=SideChannelSpec(

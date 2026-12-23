@@ -54,25 +54,28 @@ def _compute_identification_dependencies(
     return {src_id: tuple(targets) for src_id, targets in dependents.items()}
 
 
+def _build_identification_axes(
+    channel_map: ChannelMap,
+    parsed_map: dict[str, ParsedExpression],
+) -> IdentificationAxes:
+    return IdentificationAxes(
+        drive_ids=tuple(
+            ch.logical_id for ch in channel_map.channels if ch.identification_role == "drive"
+        ),
+        response_ids=tuple(
+            ch.logical_id for ch in channel_map.channels if ch.identification_role == "response"
+        ),
+        monitor_ids=tuple(
+            ch.logical_id for ch in channel_map.channels if ch.identification_role == "monitor"
+        ),
+        identification_dependencies=_compute_identification_dependencies(channel_map, parsed_map),
+    )
+
+
 def extract_identification_axes(channel_map: ChannelMap) -> IdentificationAxes:
     """Extract ordered forward-identification axes and transitive dependencies (C01)."""
     parsed_map, _, _, _ = resolve_computed_graph(channel_map)
-    drive_ids = tuple(
-        ch.logical_id for ch in channel_map.channels if ch.identification_role == "drive"
-    )
-    response_ids = tuple(
-        ch.logical_id for ch in channel_map.channels if ch.identification_role == "response"
-    )
-    monitor_ids = tuple(
-        ch.logical_id for ch in channel_map.channels if ch.identification_role == "monitor"
-    )
-    deps = _compute_identification_dependencies(channel_map, parsed_map)
-    return IdentificationAxes(
-        drive_ids=drive_ids,
-        response_ids=response_ids,
-        monitor_ids=monitor_ids,
-        identification_dependencies=deps,
-    )
+    return _build_identification_axes(channel_map, parsed_map)
 
 
 def _acquired_converted_direction(
@@ -83,9 +86,12 @@ def _acquired_converted_direction(
     for t in transforms:
         if t.target_direction_satisfied:
             return True
+        to_norm = _norm_token(t.to_convention)
+        if target_norm and to_norm is not None:
+            if to_norm == target_norm:
+                return True
+            continue
         if t.factor < 0.0:
-            return True
-        if target_norm and _norm_token(t.to_convention) == target_norm:
             return True
     return False
 
@@ -405,18 +411,7 @@ def _check_reference_end_reversed(
 def validate_channel_map(channel_map: ChannelMap) -> ChannelMapValidationReport:
     """Run full deterministic static validation on a ChannelMap (C01-C04 & AC6)."""
     parsed_map, _, diagnostics, _ = resolve_computed_graph(channel_map)
-    axes = IdentificationAxes(
-        drive_ids=tuple(
-            ch.logical_id for ch in channel_map.channels if ch.identification_role == "drive"
-        ),
-        response_ids=tuple(
-            ch.logical_id for ch in channel_map.channels if ch.identification_role == "response"
-        ),
-        monitor_ids=tuple(
-            ch.logical_id for ch in channel_map.channels if ch.identification_role == "monitor"
-        ),
-        identification_dependencies=_compute_identification_dependencies(channel_map, parsed_map),
-    )
+    axes = _build_identification_axes(channel_map, parsed_map)
 
     raw_voltage_inspectable: list[str] = []
 

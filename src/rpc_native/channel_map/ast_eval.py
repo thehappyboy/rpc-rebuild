@@ -110,7 +110,15 @@ def validate_expression_ast(expression: str) -> ParsedExpression:
                     f"Disallowed constant type in expression: {type(val).__name__}",
                     evidence={"expression": expression, "constant_type": type(val).__name__},
                 )
-            if not math.isfinite(float(val)):
+            try:
+                fval = float(val)
+            except OverflowError as exc:
+                raise ComputedExpressionError(
+                    "UNSAFE_EXPRESSION",
+                    "Numeric constant exceeds float64 range.",
+                    evidence={"expression": expression},
+                ) from exc
+            if not math.isfinite(fval):
                 raise ComputedExpressionError(
                     "UNSAFE_EXPRESSION",
                     "Non-finite numeric constant in expression.",
@@ -454,7 +462,7 @@ def evaluate_computed_channels(
             n_samples = 0
 
         try:
-            with np.errstate(all="raise"):
+            with np.errstate(divide="raise", over="raise", invalid="raise"):
                 out = _eval_node(parsed.tree, env, n_samples)
         except (ComputedExpressionError, FloatingPointError) as exc:
             blocked_ids.add(cid)

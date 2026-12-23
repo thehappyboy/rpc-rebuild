@@ -20,6 +20,7 @@ from rpc_native.channel_map import (
     analyze_unit_text,
     evaluate_computed_channels,
     extract_identification_axes,
+    infer_engineering_dimension_from_desc,
     validate_channel_map,
     validate_expression_ast,
 )
@@ -849,5 +850,205 @@ def test_ac1_stable_logical_id_binding_across_column_reorder_and_rename(tmp_path
             with pytest.raises(ProjectLockError) as lock_exc:
                 ro_store.save_channel_map("ShouldFail", (ch_rel,))
             assert lock_exc.value.code == "PROJECT_READ_ONLY"
+
+
+# ---------------------------------------------------------------------------
+# R1 Review Regressions: regex order, C03 2-stage, AST underflow/huge-int,
+# non-zero trig, non-unit transform, disk fallback ID check & eval gating
+# ---------------------------------------------------------------------------
+
+
+def test_r1_chinese_moment_desc_classified_as_moment_not_force() -> None:
+    """R1 regression: '力矩'/'扭矩' must match moment before '力' matches force."""
+    assert infer_engineering_dimension_from_desc("左前轮力矩") == "moment"
+    assert infer_engineering_dimension_from_desc("转向扭矩") == "moment"
+    assert infer_engineering_dimension_from_desc("左前轮垂向力") == "force"
+
+
+def test_r1_c03_two_stage_sign_conversion_with_intermediate_convention_not_false_positive() -> None:
+    """R1 regression: acquired negative factor to intermediate convention != double sign flip."""
+    ch = LogicalChannel(
+        logical_id="LF_TWO_STAGE",
+        display_name="Two Stage Conversion",
+        source_kind="direct",
+        identification_role="response",
+        physical_quantity=PhysicalQuantity(
+            location="LF_WHEEL",
+            dimension="displacement",
+            positive_direction_def="up_positive",
+        ),
+        rig_side=SideChannelSpec(
+            source_channel_ref=ChannelSourceRef(
+                signal_id="sig-1", raw_index=1, raw_desc="Disp", raw_units="mm"
+            ),
+            location="LF_WHEEL",
+            acquired_transforms=(
+                ChannelTransform(
+                    kind="sign",
+                    factor=-1.0,
+                    from_convention="raw_sensor",
+                    to_convention="down_positive",
+                    target_direction_satisfied=False,
+                ),
+            ),
+            project_transforms=(
+                ChannelTransform(
+                    kind="sign",
+                    factor=-1.0,
+                    from_convention="down_positive",
+                    to_convention="up_positive",
+                ),
+            ),
+            effective_unit="mm",
+        ),
+    )
+    cmap = ChannelMap(
+        id="cmap-two-stage",
+        name="TwoStage",
+        created_at="2026-12-23T00:00:00Z",
+        created_by="engineer",
+        channels=(ch,),
+    )
+    rep = validate_channel_map(cmap)
+    assert not any(d.code == "DOUBLE_SIGN_FLIP_RISK" for d in rep.diagnostics)
+
+
+def test_r1_ast_huge_int_literal_and_benign_underflow_and_nonzero_trig() -> None:
+    """R1 regression: huge int literal raises UNSAFE_EXPRESSION; underflow & trig work cleanly."""
+    huge_int = "1" + "0" * 400
+    with pytest.raises(ComputedExpressionError) as exc_info:
+        validate_expression_ast(f"CH_W + {huge_int}")
+    assert exc_info.value.code == "UNSAFE_EXPRESSION"
+
+    ch_x = _make_direct_channel("CH_X", raw_index=1)
+    ch_underflow = LogicalChannel(
+        logical_id="UNDERFLOW_OK",
+        source_kind="computed",
+        identification_role="monitor",
+        expression="1e-200 * 1e-200 + CH_X",
+        physical_quantity=PhysicalQuantity(
+            location="LF_WHEEL",
+            dimension="dimensionless",
+            positive_direction_def="positive",
+        ),
+    )
+    ch_trig = LogicalChannel(
+        logical_id="TRIG_NONZERO",
+        source_kind="computed",
+        identification_role="monitor",
+        expression="sin(CH_X) + cos(CH_X)",
+        physical_quantity=PhysicalQuantity(
+            location="LF_WHEEL",
+            dimension="dimensionless",
+            positive_direction_def="positive",
+        ),
+    )
+    cmap = ChannelMap(
+        id="cmap-r1-math",
+        name="MathEdge",
+        created_at="2026-12-23T00:00:00Z",
+        created_by="engineer",
+        channels=(ch_x, ch_underflow, ch_trig),
+    )
+    angles = np.array([0.0, math.pi / 2.0, math.pi], dtype=np.float64)
+    res = evaluate_computed_channels(cmap, {"CH_X": angles})
+    assert not res.blocked_channels
+    np.testing.assert_allclose(res.values["UNDERFLOW_OK"], angles, atol=1e-12)
+    np.testing.assert_allclose(res.values["TRIG_NONZERO"], [1.0, 1.0, -1.0], atol=1e-12)
+
+
+def test_r1_store_disk_fallback_id_mismatch_and_non_unit_transform_and_volts_gate(
+    tmp_path: Path,
+) -> None:
+    """R1 regression: disk fallback checks id; non-unit transform applies; Volts blocks."""
+    f1 = make_synthetic_rpc3(
+        tmp_path,
+        "r1_sig.tim",
+        frames="1",
+        pts_per_frame=4,
+        pts_per_group=4,
+        channels_raw=[[2, 4, 6, 8], [1, 1, 1, 1]],
+        scales=["1.0", "1.0"],
+        units=["mm", "Volts"],
+        descs=["LF Disp", "Vert 1 Accel"],
+    )
+    proj_dir = tmp_path / "proj_r1"
+    with ProjectStore.init_project(proj_dir, name="R1Regression") as store:
+        s1 = store.import_raw_signal(f1)
+
+        ch_scaled = LogicalChannel(
+            logical_id="CH_SCALED",
+            source_kind="direct",
+            identification_role="response",
+            physical_quantity=PhysicalQuantity(
+                location="LF_WHEEL",
+                dimension="displacement",
+                positive_direction_def="up_positive",
+            ),
+            rig_side=SideChannelSpec(
+                source_channel_ref=ChannelSourceRef(
+                    signal_id=s1.id, raw_index=1, raw_desc="LF Disp", raw_units="mm"
+                ),
+                project_transforms=(ChannelTransform(kind="scale", factor=2.5),),
+                effective_unit="mm",
+            ),
+        )
+        ch_volts = LogicalChannel(
+            logical_id="CH_VOLTS_ACC",
+            source_kind="direct",
+            identification_role="response",
+            physical_quantity=PhysicalQuantity(
+                location="VERT_1",
+                dimension="acceleration",
+                positive_direction_def="up_positive",
+            ),
+            rig_side=SideChannelSpec(
+                source_channel_ref=ChannelSourceRef(
+                    signal_id=s1.id, raw_index=2, raw_desc="Vert 1 Accel", raw_units="Volts"
+                ),
+                effective_unit="Volts",
+            ),
+        )
+        ch_comp_ok = LogicalChannel(
+            logical_id="COMP_OK",
+            source_kind="computed",
+            identification_role="response",
+            expression="CH_SCALED + 1.0",
+            physical_quantity=PhysicalQuantity(
+                location="LF_WHEEL",
+                dimension="displacement",
+                positive_direction_def="up_positive",
+            ),
+        )
+        ch_comp_volts = LogicalChannel(
+            logical_id="COMP_BAD_VOLTS",
+            source_kind="computed",
+            identification_role="response",
+            expression="CH_VOLTS_ACC * 2.0",
+            physical_quantity=PhysicalQuantity(
+                location="VERT_1",
+                dimension="acceleration",
+                positive_direction_def="up_positive",
+            ),
+        )
+
+        cmap = store.save_channel_map(
+            "R1EvalMap", (ch_scaled, ch_volts, ch_comp_ok, ch_comp_volts)
+        )
+        res = store.evaluate_channel_map_computed(cmap.id)
+        # Non-unit transform factor=2.5 applied: [2,4,6,8]*2.5 + 1 = [6, 11, 16, 21]
+        np.testing.assert_allclose(res.values["COMP_OK"], [6.0, 11.0, 16.0, 21.0], atol=1e-12)
+        # Uncalibrated Volts channel is gated out and blocks dependent computed channel!
+        assert "COMP_BAD_VOLTS" in res.blocked_channels
+        assert "COMP_BAD_VOLTS" not in res.values
+        assert any(d.code == "UNIT_VOLTS_NO_SENSITIVITY" for d in res.diagnostics)
+
+        # Corrupt disk fallback where file stem != JSON id -> CHANNEL_MAP_MANIFEST_CORRUPT.
+        bad_path = proj_dir / "profiles" / "channel_maps" / "wrong-stem-id.json"
+        bad_path.write_text(cmap.model_dump_json(), encoding="utf-8")
+        with pytest.raises(ProjectStoreError) as err_info:
+            store.get_channel_map("wrong-stem-id")
+        assert err_info.value.code == "CHANNEL_MAP_MANIFEST_CORRUPT"
+
 
 

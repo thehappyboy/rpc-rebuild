@@ -688,6 +688,7 @@ class ProjectStore:
             try:
                 cmap = query_channel_map(self.index_path, channel_map_id)
             except (sqlite3.DatabaseError, OSError, ProjectStoreError):
+                self._index_needs_rebuild = True
                 cmap = None
 
         if cmap is None:
@@ -698,6 +699,10 @@ class ProjectStore:
             if cmap_path.is_file():
                 try:
                     cmap = ChannelMap.model_validate_json(cmap_path.read_text(encoding="utf-8"))
+                    if cmap.id != channel_map_id:
+                        raise ValueError(
+                            f"ChannelMap id {cmap.id!r} != filename stem {channel_map_id!r}"
+                        )
                 except (OSError, ValidationError, ValueError) as exc:
                     raise ProjectStoreError(
                         "CHANNEL_MAP_MANIFEST_CORRUPT",
@@ -723,18 +728,7 @@ class ProjectStore:
                 pass
         committed_cmaps = load_committed_channel_maps(self._root)
         return tuple(
-            ChannelMapSummary(
-                id=cm.id,
-                parent_id=cm.parent_id,
-                name=cm.name,
-                channel_count=len(cm.channels),
-                drive_count=sum(1 for ch in cm.channels if ch.identification_role == "drive"),
-                response_count=sum(1 for ch in cm.channels if ch.identification_role == "response"),
-                monitor_count=sum(1 for ch in cm.channels if ch.identification_role == "monitor"),
-                computed_count=sum(1 for ch in cm.channels if ch.source_kind == "computed"),
-                created_at=cm.created_at,
-                created_by=cm.created_by,
-            )
+            cm.to_summary()
             for cm, _ in sorted(committed_cmaps, key=lambda pair: pair[0].id)
         )
 
@@ -753,11 +747,32 @@ class ProjectStore:
     ) -> ComputedEvaluationResult:
         """Evaluate computed channels for a committed ChannelMap from committed raw signals."""
         cmap = self.get_channel_map(channel_map_id)
+        validation = validate_channel_map(cmap)
+        gating_codes = {
+            "DOUBLE_SIGN_FLIP_RISK",
+            "UNIT_VOLTS_NO_SENSITIVITY",
+            "LOCATION_MISMATCH",
+            "UNIT_DIMENSION_INCOMPATIBLE",
+            "REFERENCE_END_REVERSED",
+        }
+        blocked_direct_ids: set[str] = set()
+        gated_diagnostics = []
+        for diag in validation.diagnostics:
+            if diag.severity != "block" or diag.code not in gating_codes:
+                continue
+            diag_side = diag.evidence.get("side")
+            if diag_side is not None and diag_side != side:
+                continue
+            lid = diag.evidence.get("logical_id")
+            if isinstance(lid, str):
+                blocked_direct_ids.add(lid)
+                gated_diagnostics.append(diag)
+
         direct_series: dict[str, NDArray[np.float64]] = {}
         slice_cache: dict[str, TimeHistorySlice] = {}
 
         for ch in cmap.channels:
-            if ch.source_kind != "direct":
+            if ch.source_kind != "direct" or ch.logical_id in blocked_direct_ids:
                 continue
             side_spec = ch.road_side if side == "road_side" else ch.rig_side
             if side_spec is None or side_spec.source_channel_ref is None:
@@ -784,7 +799,14 @@ class ProjectStore:
                 series = series * transform.factor
             direct_series[ch.logical_id] = series
 
-        return evaluate_computed_channels(cmap, direct_series)
+        eval_res = evaluate_computed_channels(cmap, direct_series)
+        if not gated_diagnostics:
+            return eval_res
+        return ComputedEvaluationResult(
+            values=eval_res.values,
+            blocked_channels=eval_res.blocked_channels,
+            diagnostics=(*gated_diagnostics, *eval_res.diagnostics),
+        )
 
     def resolve_signal_source(self, signal_id: str) -> Path:
         """Resolve a signal's backing file path, raising clear guidance if missing."""
