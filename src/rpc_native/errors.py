@@ -37,4 +37,23 @@ class Rpc3DecodeError(RpcNativeError):
     """Structured error raised when an RPC III file violates format or slicing rules."""
 
 
-__all__ = ["EvidenceScalar", "Rpc3DecodeError", "RpcNativeError"]
+class ProjectStoreError(RpcNativeError):
+    """Structured error raised for portable project storage operations."""
+
+
+class ProjectLockError(ProjectStoreError):
+    """Structured error raised when single-writer lock prevents a write operation."""
+
+
+class ProjectIntegrityError(ProjectStoreError):
+    """Structured error raised when hash or manifest integrity checks fail."""
+
+
+__all__ = [
+    "EvidenceScalar",
+    "ProjectIntegrityError",
+    "ProjectLockError",
+    "ProjectStoreError",
+    "Rpc3DecodeError",
+    "RpcNativeError",
+]

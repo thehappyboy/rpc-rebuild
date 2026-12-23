@@ -12,8 +12,15 @@ from pathlib import Path
 import numpy as np
 
 from rpc_native.errors import RpcNativeError
-from rpc_native.models import ChannelStats, InspectReport, TimeHistoryData
+from rpc_native.models import ChannelStats, InspectReport, SourceMode, TimeHistoryData
 from rpc_native.ports import create_default_registry
+from rpc_native.project import (
+    IntegrityReport,
+    ProjectManifest,
+    ProjectStore,
+    RebuildIndexReport,
+    StoredRawSignalManifest,
+)
 
 
 def _finite_or_none(value: float) -> float | None:
@@ -132,6 +139,144 @@ def _cmd_inspect(file_path: Path, *, as_json: bool) -> int:
     return 0
 
 
+def _format_project_manifest(manifest: ProjectManifest, root: Path) -> str:
+    return "\n".join(
+        [
+            f"project:    {manifest.name} ({manifest.id})",
+            f"root:       {root.resolve()}",
+            f"schema:     {manifest.schema_version}",
+            f"created_at: {manifest.created_at} by {manifest.created_by}",
+        ]
+    )
+
+
+def _format_imported_signal(record: StoredRawSignalManifest) -> str:
+    loc = record.source_relpath or record.external_source_path or "unknown"
+    return "\n".join(
+        [
+            f"signal_id:     {record.id}",
+            f"file:          {record.original_filename}",
+            f"source_mode:   {record.source_mode} ({loc})",
+            f"sha256:        {record.sha256}",
+            f"valid_samples: {record.valid_samples} (tail_pad_samples={record.tail_pad_samples})",
+            f"channels:      {len(record.channels)}",
+            f"diagnostics:   {len(record.diagnostics)}",
+        ]
+    )
+
+
+def _format_integrity_report(report: IntegrityReport) -> str:
+    status = "OK" if report.ok else ("BLOCKED" if report.blocked else "WARN")
+    lines = [
+        f"project_id:      {report.project_id}",
+        f"status:          {status}",
+        f"checked_signals: {report.checked_signals}",
+        f"issues:          {len(report.issues)}",
+    ]
+    for issue in report.issues:
+        sig = f" signal={issue.signal_id}" if issue.signal_id else ""
+        lines.append(f"  [{issue.severity.upper()}] {issue.code}{sig}: {issue.message}")
+    return "\n".join(lines)
+
+
+def _format_rebuild_report(report: RebuildIndexReport) -> str:
+    return "\n".join(
+        [
+            f"project_id:   {report.project_id}",
+            f"signals:      {report.signal_count}",
+            f"channels:     {report.channel_count}",
+            f"diagnostics:  {report.diagnostic_count}",
+            f"lineage:      {report.lineage_count}",
+            f"elapsed_ms:   {report.elapsed_ms:.3f}",
+            f"index_sha256: {report.index_sha256}",
+        ]
+    )
+
+
+def _cmd_init(
+    project_dir: Path,
+    *,
+    name: str | None,
+    created_by: str,
+    as_json: bool,
+) -> int:
+    try:
+        with ProjectStore.init_project(
+            project_dir,
+            name=name,
+            created_by=created_by,
+        ) as store:
+            manifest = store.manifest
+            root = store.root
+    except RpcNativeError as err:
+        _emit_error(err, as_json=as_json)
+        return 1
+
+    if as_json:
+        print(manifest.model_dump_json(indent=2))
+    else:
+        print(_format_project_manifest(manifest, root))
+    return 0
+
+
+def _cmd_import(
+    project_dir: Path,
+    file_path: Path,
+    *,
+    source_mode: SourceMode,
+    parent_id: str | None,
+    created_by: str,
+    as_json: bool,
+) -> int:
+    try:
+        with ProjectStore.open(project_dir, require_writer=True) as store:
+            record = store.import_raw_signal(
+                file_path,
+                source_mode=source_mode,
+                created_by=created_by,
+                parent_id=parent_id,
+            )
+    except RpcNativeError as err:
+        _emit_error(err, as_json=as_json)
+        return 1
+
+    if as_json:
+        print(record.model_dump_json(indent=2))
+    else:
+        print(_format_imported_signal(record))
+    return 0
+
+
+def _cmd_verify(project_dir: Path, *, as_json: bool) -> int:
+    try:
+        with ProjectStore.open(project_dir, read_only=True) as store:
+            report = store.verify_integrity()
+    except RpcNativeError as err:
+        _emit_error(err, as_json=as_json)
+        return 1
+
+    if as_json:
+        print(report.model_dump_json(indent=2))
+    else:
+        print(_format_integrity_report(report))
+    return 0 if report.ok else 1
+
+
+def _cmd_rebuild_index(project_dir: Path, *, as_json: bool) -> int:
+    try:
+        with ProjectStore.open(project_dir, require_writer=True) as store:
+            report = store.rebuild_index()
+    except RpcNativeError as err:
+        _emit_error(err, as_json=as_json)
+        return 1
+
+    if as_json:
+        print(report.model_dump_json(indent=2))
+    else:
+        print(_format_rebuild_report(report))
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rpc-native",
@@ -150,6 +295,81 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="as_json",
         help="Output machine-readable JSON",
     )
+
+    init_parser = subparsers.add_parser(
+        "init",
+        help="Initialize a portable rpc-native project directory.",
+    )
+    init_parser.add_argument("project", type=Path, help="Target project directory")
+    init_parser.add_argument("--name", type=str, default=None, help="Project display name")
+    init_parser.add_argument(
+        "--created-by",
+        type=str,
+        default="engineer",
+        help="Author identifier recorded in project.json",
+    )
+    init_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Output machine-readable JSON",
+    )
+
+    import_parser = subparsers.add_parser(
+        "import",
+        help="Import a raw time-history file into a portable project.",
+    )
+    import_parser.add_argument("project", type=Path, help="Existing project directory")
+    import_parser.add_argument("file", type=Path, help="Raw time-history file to import")
+    import_parser.add_argument(
+        "--mode",
+        choices=("managed_copy", "external_ref"),
+        default="managed_copy",
+        help="Import storage mode (default: managed_copy)",
+    )
+    import_parser.add_argument(
+        "--parent-id",
+        type=str,
+        default=None,
+        help="Optional parent signal ID for immutable version lineage",
+    )
+    import_parser.add_argument(
+        "--created-by",
+        type=str,
+        default="engineer",
+        help="Author identifier recorded in manifest.json",
+    )
+    import_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Output machine-readable JSON",
+    )
+
+    verify_parser = subparsers.add_parser(
+        "verify",
+        help="Verify project manifests, SHA-256 checksums, orphans, and SQLite index.",
+    )
+    verify_parser.add_argument("project", type=Path, help="Project directory to verify")
+    verify_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Output machine-readable JSON",
+    )
+
+    rebuild_parser = subparsers.add_parser(
+        "rebuild-index",
+        help="Deterministically rebuild project.sqlite from committed manifests.",
+    )
+    rebuild_parser.add_argument("project", type=Path, help="Project directory")
+    rebuild_parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Output machine-readable JSON",
+    )
+
     return parser
 
 
@@ -159,6 +379,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
     if args.command == "inspect":
         return _cmd_inspect(args.file, as_json=bool(args.as_json))
+    if args.command == "init":
+        return _cmd_init(
+            args.project,
+            name=args.name,
+            created_by=str(args.created_by),
+            as_json=bool(args.as_json),
+        )
+    if args.command == "import":
+        return _cmd_import(
+            args.project,
+            args.file,
+            source_mode=args.mode,
+            parent_id=args.parent_id,
+            created_by=str(args.created_by),
+            as_json=bool(args.as_json),
+        )
+    if args.command == "verify":
+        return _cmd_verify(args.project, as_json=bool(args.as_json))
+    if args.command == "rebuild-index":
+        return _cmd_rebuild_index(args.project, as_json=bool(args.as_json))
     return 2
 
 
