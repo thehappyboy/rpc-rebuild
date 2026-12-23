@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from rpc_native.project.atomic import WRITER_LOCK_FILENAME, read_writer_lock
 from rpc_native.project.index import INDEX_FILENAME
+from rpc_native.project.lock import WRITER_LOCK_FILENAME, read_writer_lock
 from rpc_native.project.models import (
     PROJECT_SCHEMA_VERSION,
     SQLITE_INDEX_SCHEMA_VERSION,

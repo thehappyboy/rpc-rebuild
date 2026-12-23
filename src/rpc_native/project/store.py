@@ -14,15 +14,11 @@ from rpc_native.errors import EvidenceScalar, ProjectLockError, ProjectStoreErro
 from rpc_native.models import SourceMode, TimeHistorySlice
 from rpc_native.ports import ImporterRegistry, create_default_registry
 from rpc_native.project.atomic import (
-    WriterLock,
     atomic_copy_file,
     atomic_write_bytes,
-    force_release_stale_lock,
-    is_pid_alive_local,
-    make_writable_if_exists,
+    make_tree_writable,
     new_entity_id,
     new_txid,
-    read_writer_lock,
     resolve_safe_relpath,
     to_posix_relpath,
     utc_now_iso,
@@ -36,6 +32,12 @@ from rpc_native.project.index import (
     query_raw_signal_summaries,
     rebuild_index_atomic,
     upsert_raw_signal,
+)
+from rpc_native.project.lock import (
+    WriterLock,
+    force_release_stale_lock,
+    is_pid_alive_local,
+    read_writer_lock,
 )
 from rpc_native.project.models import (
     IntegrityReport,
@@ -349,6 +351,7 @@ class ProjectStore:
         try:
             quarantined = scan_and_quarantine(project_root, mutate=(mode == "read_write"))
             index_rebuilt = False
+            index_rebuild_report: RebuildIndexReport | None = None
             if mode == "read_write" and auto_rebuild_index:
                 committed = load_committed_raw_manifests(project_root)
                 committed_ids = {m.id for m, _ in committed}
@@ -358,7 +361,7 @@ class ProjectStore:
                     committed_ids=committed_ids,
                 )
                 if not healthy:
-                    rebuild_index_atomic(
+                    index_rebuild_report = rebuild_index_atomic(
                         store.index_path,
                         project_id=manifest.id,
                         manifests=committed,
@@ -367,6 +370,7 @@ class ProjectStore:
             store._recovery_report = RecoveryReport(
                 quarantined=tuple(quarantined),
                 index_rebuilt=index_rebuilt,
+                index_rebuild_report=index_rebuild_report,
             )
         except Exception:
             store.close()
@@ -472,16 +476,14 @@ class ProjectStore:
             manifest_relpath = to_posix_relpath(self._root, manifest_path)
         except Exception:
             if not (signal_dir / "manifest.json").exists():
-                for child in signal_dir.rglob("*"):
-                    if child.is_file():
-                        make_writable_if_exists(child)
+                make_tree_writable(signal_dir)
                 shutil.rmtree(signal_dir, ignore_errors=True)
             raise
 
         # Step 4 of atomic commit protocol: incremental SQLite index update (non-fatal on failure).
         try:
             upsert_raw_signal(self.index_path, stored, manifest_relpath)
-        except sqlite3.DatabaseError:
+        except (sqlite3.DatabaseError, OSError):
             self._index_needs_rebuild = True
 
         return stored
@@ -507,10 +509,14 @@ class ProjectStore:
     def list_raw_signals(self) -> tuple[SignalSummary, ...]:
         """List committed raw signals (using project.sqlite when healthy, fallback to manifests)."""
         self._ensure_open()
-        summaries: list[SignalSummary]
-        try:
-            summaries = query_raw_signal_summaries(self.index_path)
-        except (sqlite3.DatabaseError, OSError):
+        summaries: list[SignalSummary] | None = None
+        if not self._index_needs_rebuild:
+            try:
+                summaries = query_raw_signal_summaries(self.index_path)
+            except (sqlite3.DatabaseError, OSError):
+                summaries = None
+
+        if summaries is None:
             committed = load_committed_raw_manifests(self._root)
             summaries = [
                 SignalSummary(
@@ -591,15 +597,17 @@ class ProjectStore:
     def get_lineage(self) -> tuple[tuple[str, str, str], ...]:
         """Return indexed (child_id, parent_id, relation) version relationships."""
         self._ensure_open()
-        try:
-            return tuple(query_lineage(self.index_path))
-        except (sqlite3.DatabaseError, OSError):
-            committed = load_committed_raw_manifests(self._root)
-            return tuple(
-                (m.id, m.parent_id, "version_parent")
-                for m, _ in committed
-                if m.parent_id is not None
-            )
+        if not self._index_needs_rebuild:
+            try:
+                return tuple(query_lineage(self.index_path))
+            except (sqlite3.DatabaseError, OSError):
+                pass
+        committed = load_committed_raw_manifests(self._root)
+        return tuple(
+            (m.id, m.parent_id, "version_parent")
+            for m, _ in committed
+            if m.parent_id is not None
+        )
 
     def resolve_signal_source(self, signal_id: str) -> Path:
         """Resolve a signal's backing file path, raising clear guidance if missing."""

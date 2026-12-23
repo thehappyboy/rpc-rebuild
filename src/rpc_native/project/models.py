@@ -142,6 +142,20 @@ class QuarantinedArtifact(BaseModel):
     reason: str
 
 
+class RebuildIndexReport(BaseModel):
+    """Result of deterministically rebuilding project.sqlite from committed manifests."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    project_id: str
+    signal_count: int
+    channel_count: int
+    diagnostic_count: int
+    lineage_count: int
+    elapsed_ms: float
+    index_sha256: str
+
+
 class RecoveryReport(BaseModel):
     """Outcome of crash-recovery scan on project open or explicit recovery."""
 
@@ -149,6 +163,7 @@ class RecoveryReport(BaseModel):
 
     quarantined: tuple[QuarantinedArtifact, ...] = ()
     index_rebuilt: bool = False
+    index_rebuild_report: RebuildIndexReport | None = None
 
 
 class IntegrityIssue(BaseModel):
@@ -175,20 +190,6 @@ class IntegrityReport(BaseModel):
     blocked: bool
     checked_signals: int
     issues: tuple[IntegrityIssue, ...] = ()
-
-
-class RebuildIndexReport(BaseModel):
-    """Result of deterministically rebuilding project.sqlite from committed manifests."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    project_id: str
-    signal_count: int
-    channel_count: int
-    diagnostic_count: int
-    lineage_count: int
-    elapsed_ms: float
-    index_sha256: str
 
 
 __all__ = [

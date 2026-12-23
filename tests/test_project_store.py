@@ -403,6 +403,11 @@ def test_tamper_detection_managed_and_external_and_sqlite_rebuild(tmp_path: Path
     (proj_dir / INDEX_FILENAME).unlink()
     with ProjectStore.open(proj_dir, require_writer=True) as reopened:
         assert reopened.recovery_report.index_rebuilt
+        auto_rep = reopened.recovery_report.index_rebuild_report
+        assert auto_rep is not None
+        assert auto_rep.signal_count == 3
+        assert auto_rep.elapsed_ms >= 0.0
+        assert len(auto_rep.index_sha256) == 64
         assert len(reopened.list_raw_signals()) == 3
         assert reopened.get_lineage() == ((r2.id, r1.id, "version_parent"),)
 
@@ -534,6 +539,8 @@ def test_incremental_index_failure_exposes_index_needs_rebuild(tmp_path: Path) -
         # Committed truth on disk succeeds, and caller is explicitly notified index needs rebuild.
         assert (proj_dir / "signals" / "raw" / rec.id / "manifest.json").is_file()
         assert store.index_needs_rebuild is True
+        # Listing must reflect committed truth even while index_needs_rebuild is True.
+        assert [s.id for s in store.list_raw_signals()] == [rec.id]
 
         # Rebuilding restores healthy index and clears flag.
         store.rebuild_index()

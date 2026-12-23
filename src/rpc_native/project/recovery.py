@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 import shutil
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from pydantic import ValidationError
 
-from rpc_native.errors import ProjectStoreError
+from rpc_native.errors import EvidenceScalar, ProjectStoreError
 from rpc_native.models import DiagnosticSeverity
 from rpc_native.project.atomic import (
-    make_writable_if_exists,
+    make_tree_writable,
     new_txid,
     resolve_safe_relpath,
     sha256_file,
@@ -43,17 +43,12 @@ def _is_temp_artifact_name(name: str) -> bool:
 def _move_or_merge(target: Path, dest: Path) -> None:
     """Move file or directory into quarantine without double-nesting if dest already exists."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if target.is_dir():
-        for child in target.rglob("*"):
-            if child.is_file():
-                make_writable_if_exists(child)
-        if dest.exists() and dest.is_dir():
-            for child in list(target.iterdir()):
-                _move_or_merge(child, dest / child.name)
-            target.rmdir()
-            return
-    else:
-        make_writable_if_exists(target)
+    make_tree_writable(target)
+    if target.is_dir() and dest.exists() and dest.is_dir():
+        for child in list(target.iterdir()):
+            _move_or_merge(child, dest / child.name)
+        target.rmdir()
+        return
     shutil.move(str(target), str(dest))
 
 
@@ -118,7 +113,7 @@ def scan_and_quarantine(root: Path, *, mutate: bool) -> list[QuarantinedArtifact
                     continue
                 expected_files = {"manifest.json"}
                 if parsed.source_mode == "managed_copy" and parsed.source_relpath:
-                    expected_files.add(Path(parsed.source_relpath).name)
+                    expected_files.add(PurePosixPath(parsed.source_relpath).name)
                 for child in sorted(entry.iterdir()):
                     if child.name not in expected_files:
                         _quarantine_path(child, "ORPHAN_UNREFERENCED_FILE")
@@ -224,7 +219,7 @@ def _verify_signal_source(
                 "(请重定位原文件或打包入库)."
             )
         )
-        evidence: dict[str, str | int | float | bool | None] = {
+        evidence: dict[str, EvidenceScalar] = {
             "signal_id": manifest.id,
             "original_filename": manifest.original_filename,
             "expected_sha256": manifest.sha256,

@@ -12,10 +12,9 @@ from pathlib import Path
 
 from rpc_native.errors import ProjectStoreError
 from rpc_native.project.atomic import (
-    fsync_directory_best_effort,
-    make_writable_if_exists,
-    new_txid,
+    commit_staged_file,
     sha256_file,
+    staged_temp_file,
 )
 from rpc_native.project.models import (
     SQLITE_INDEX_SCHEMA_VERSION,
@@ -213,15 +212,12 @@ def rebuild_index_atomic(
 ) -> RebuildIndexReport:
     """Deterministically rebuild project.sqlite from committed manifests via atomic replace."""
     t0 = time.perf_counter()
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = db_path.parent / f"{db_path.name}.tmp.{new_txid()}"
-
     total_channels = 0
     total_diagnostics = 0
     total_lineage = 0
     sorted_items = sorted(manifests, key=lambda pair: pair[0].id)
 
-    try:
+    with staged_temp_file(db_path) as tmp_path:
         with closing(sqlite3.connect(tmp_path)) as conn:
             conn.executescript(_SCHEMA_SQL)
             for manifest, relpath in sorted_items:
@@ -243,14 +239,7 @@ def rebuild_index_atomic(
         with tmp_path.open("r+b") as fh:
             os.fsync(fh.fileno())
         index_sha = sha256_file(tmp_path)
-        make_writable_if_exists(db_path)
-        os.replace(tmp_path, db_path)
-        fsync_directory_best_effort(db_path.parent)
-    except Exception:
-        make_writable_if_exists(tmp_path)
-        if tmp_path.exists():
-            tmp_path.unlink(missing_ok=True)
-        raise
+        commit_staged_file(tmp_path, db_path)
 
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     return RebuildIndexReport(
